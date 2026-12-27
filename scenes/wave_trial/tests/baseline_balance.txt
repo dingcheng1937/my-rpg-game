@@ -1,0 +1,19 @@
+Seeds 4317..4326, difficulty 1, stationary Q/W/R bot, boon mismatches: 0.
+no_shop: 0/10 wins; wins only: - s, - HP
+ W1 reached 10 cleared 10; means over clears: 11.4 s, 70.9% min HP, 71.1% end HP before recovery
+ W2 reached 10 cleared 8; means over clears: 28.6 s, 15.0% min HP, 15.8% end HP before recovery
+ W3 reached 8 cleared 1; means over clears: 22.5 s, 0.7% min HP, 0.8% end HP before recovery
+ W4 reached 1 cleared 0; no clears
+ W5 reached 0 cleared 0; no clears
+physical: 7/10 wins; wins only: 112.4 s, 508.8 HP
+ W1 reached 10 cleared 10; means over clears: 11.4 s, 70.9% min HP, 71.1% end HP before recovery
+ W2 reached 10 cleared 10; means over clears: 25.7 s, 29.7% min HP, 30.7% end HP before recovery
+ W3 reached 10 cleared 10; means over clears: 28.2 s, 37.6% min HP, 44.1% end HP before recovery
+ W4 reached 10 cleared 10; means over clears: 22.9 s, 65.9% min HP, 81.8% end HP before recovery
+ W5 reached 10 cleared 7; means over clears: 23.7 s, 33.9% min HP, 51.7% end HP before recovery
+caster: 3/10 wins; wins only: 108.2 s, 596.0 HP
+ W1 reached 10 cleared 10; means over clears: 11.4 s, 70.9% min HP, 71.1% end HP before recovery
+ W2 reached 10 cleared 9; means over clears: 28.8 s, 20.4% min HP, 21.5% end HP before recovery
+ W3 reached 9 cleared 7; means over clears: 19.1 s, 40.0% min HP, 55.3% end HP before recovery
+ W4 reached 7 cleared 5; means over clears: 23.9 s, 69.6% min HP, 87.5% end HP before recovery
+ W5 reached 5 cleared 3; means over clears: 27.5 s, 40.3% min HP, 51.4% end HP before recovery

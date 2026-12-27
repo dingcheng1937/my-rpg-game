@@ -13,7 +13,7 @@ var failures := 0
 func _initialize() -> void:
 	await preload("res://tools/wave_trial/headless.gd").silence(self)
 	_check(Gen.generate(Gen.SOURCE, Gen.OUTPUT, true), "生成物与设计表一致")
-	for test in [_legacy, _heroes, _skills, _enemies, _gear, _triggers, _boundaries]:
+	for test in [_legacy, _heroes, _skills, _enemies, _gear, _triggers, _boundaries, _hunter]:
 		if test.call() != true: _check(false, "%s 未正常结束" % test.get_method())
 	print("Wave data: %d checks, %d failure(s)" % [checks, failures])
 	quit(1 if failures else 0)
@@ -251,4 +251,42 @@ func _boundaries() -> bool:
 	lab.units[1].hp = 0.0
 	lab.step(DT)
 	_check(lab.total_cost == 0 and lab.cast_slot == -1, "前摇中目标消失取消施法")
+	return true
+
+
+func _hunter() -> bool:
+	# Spawn in reverse order. A long step must not tunnel or hit a fourth target.
+	var b := Battle.new(true, SEED, 1, "wind_hunter", "slime")
+	b.units = [b.hero]
+	for distance in [360, 285, 210, 135]:
+		b.units.append(b._unit("slime", b.hero.pos + Vector2(distance, -8), 5000.0))
+	b.cast(0, b.center(b.units[1]))
+	b._casting(0.5)
+	b._projectiles(1.0)
+	_check(b.units[1].hp == 5000.0 and b.total_damage == 495.0, "穿林箭按距离穿透，最多命中三个目标")
+	for i in [2,3,4]: _check(b.units[i].hp == 4835.0, "穿林箭命中一次")
+	for w in Data.WAVES:
+		_check(not w.enemies.has("slime"), "示例敌人不进入原五波")
+	var initial: float = b.hero.ias
+	b.cast(1, Vector2.ZERO)
+	b._casting(0.2)
+	b._projectiles(3.0)
+	b.cooldowns[1] = 0.0
+	b.cast(1, Vector2.ZERO)
+	b._casting(0.2)
+	b._projectiles(3.0)
+	_check(b.hero.ias == initial + 40 and b.effects.size() == 1, "同槽刷新增益，不叠加")
+	b._projectiles(2.1)
+	_check(b.hero.ias == initial, "刷新后按新时长还原")
+	b.hero.hp = 100.0
+	b.hero.spell = 1.25
+	b.cast(3, Vector2.ZERO)
+	b._casting(0.3)
+	_check(b.hero.hp == 400.0, "治疗受法伤加成")
+	var fight := Battle.new(false, SEED, 1, "wind_hunter")
+	fight.start()
+	fight.cast(1, Vector2.ZERO)
+	fight._casting(0.2)
+	fight._finish(true)
+	_check(fight.hero.ias == initial + 3 * Data.HEROES.wind_hunter.growth.ias and fight.effects.is_empty(), "增益不带入商店")
 	return true

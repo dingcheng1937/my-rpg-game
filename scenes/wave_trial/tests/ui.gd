@@ -68,6 +68,8 @@ func _selection() -> bool:
 		_check(game.sim.units[1].kind == game.dummy_ids[1], "Reset retains practice enemy")
 		_key(KEY_B)
 		_check(game.sim.hero_id == other and game.sim.skill_ids == h.skills, "Practice loadout retains hero")
+		if other == "wind_hunter":
+			_check(await _practice_hunter() == true, "Hunter practice actions complete")
 		_key(KEY_F2)
 		game.sim._damage(game.sim.hero, 9999999)
 		game.sim.step(1.0/60)
@@ -82,8 +84,40 @@ func _selection() -> bool:
 	_click(Vector2(152,481))
 	await _frame("dummy-click")
 	_check(game.sim.units[1].kind == game.dummy_ids[1], "Mouse selects next dummy")
+	for i in range(2, game.dummy_ids.size() + 1):
+		var id: String = game.dummy_ids[i % game.dummy_ids.size()]
+		_key(KEY_N)
+		await _frame("dummy-" + id)
+		_check(game.sim.units[1].kind == id and game.sim.phase == "lab", "Practice dummy " + id)
+	_check(game.sim.units[1].kind == Data.RULES.lab_dummy, "The dummy list wraps around")
 	_key(KEY_F2)
 	await _frame("ready-again")
+	return true
+
+func _practice_hunter() -> bool:
+	var run = game.sim
+	var point: Vector2 = run.center(run.units[1])
+	_key(KEY_Q)
+	_check(game.aiming == 0, "Projectile asks for a direction")
+	_click(point)
+	for i in 20: run.step(1.0 / 60.0)
+	await _frame("arrow")
+	for i in 35: run.step(1.0 / 60.0)
+	_check(run.total_damage == 165.0 and run.total_cost == 100, "Q hits the chosen dummy once")
+	var initial: float = run.hero.ias
+	_key(KEY_W)
+	_check(game.aiming == -1 and run.cast_slot == 1, "W starts without a click")
+	for i in 15: run.step(1.0 / 60.0)
+	await _frame("buff")
+	_check(run.hero.ias == initial + 40, "W applies attack speed")
+	_key(KEY_X)
+	_check(run.hero.hp < run.hero.max_hp, "Lab can lower health to test healing")
+	_key(KEY_R)
+	for i in 18: run.step(1.0 / 60.0)
+	await _frame("heal")
+	_check(run.hero.hp == run.hero.max_hp and run.total_cost == 325, "R heals without exceeding maximum HP")
+	for i in 310: run.step(1.0 / 60.0)
+	_check(run.hero.ias == initial, "W expires")
 	return true
 
 func _run() -> void:
@@ -150,9 +184,15 @@ func _run() -> void:
 		_click(Vector2(585,297))
 		await _frame("market-more")
 		_check(game.hud.action_at(Vector2(207,362)) == ["shop",6], "Second shop page starts with item 6")
-		while game.shop_page != 0:
+		if old.item_price(6) <= old.coins:
+			_click(Vector2(207,362))
+			_check(old.inventory == [6], "Second page buys the correct item")
+			_click(Vector2(900,662),true)
+			_check(old.inventory.is_empty(), "Selling before returning to first page")
+		for page in ceili(Data.ITEMS.size() / 6.0) - 1:
 			_click(Vector2(585,297))
 			await process_frame
+		_check(game.shop_page == 0, "Shop pages wrap around")
 		await _frame("market-first")
 	_click(Vector2(234,226))
 	_click(Vector2(207,362))

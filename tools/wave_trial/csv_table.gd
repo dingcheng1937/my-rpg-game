@@ -8,10 +8,14 @@ static func read_table(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return {"header": PackedStringArray(), "rows": [], "error": "无法打开文件（%s）" % error_string(FileAccess.get_open_error())}
-	var text := file.get_as_text().replace("\r\n", "\n").replace("\r", "\n")
+	var bytes := file.get_buffer(file.get_length())
 	file.close()
-	if text.begins_with("\uFEFF"):
-		text = text.substr(1)
+	if bytes.slice(0, 3) == PackedByteArray([0xef, 0xbb, 0xbf]):
+		bytes = bytes.slice(3)
+	var text := bytes.get_string_from_utf8()
+	if text.to_utf8_buffer() != bytes:
+		return {"header": PackedStringArray(), "rows": [], "error": "文件编码有误，请另存为 CSV UTF-8（逗号分隔）"}
+	text = text.replace("\r\n", "\n").replace("\r", "\n")
 	var parse_errors: Array = []
 	var records := parse(text, parse_errors)
 	var header := PackedStringArray()
@@ -28,6 +32,8 @@ static func read_table(path: String) -> Dictionary:
 		if header.is_empty():
 			header_line = record.line
 			for c in cells:
+				if c.strip_edges().begins_with("_"):
+					return {"header": header, "rows": rows, "error": "表头不能使用保留列名 " + c, "line": header_line}
 				header.append(c.strip_edges())
 			continue
 		var row := {"_line": record.line}
@@ -151,7 +157,7 @@ static func write_table(path: String, header: PackedStringArray, rows: Array) ->
 	var lines := PackedStringArray([_join(header)])
 	for row in rows:
 		lines.append(_join(PackedStringArray(row)))
-	var ok := file.store_string("\uFEFF" + "\r\n".join(lines) + "\r\n")
+	var ok := file.store_string("\uFEFF" + "\n".join(lines) + "\n")
 	file.close()
 	return OK if ok else ERR_FILE_CANT_WRITE
 

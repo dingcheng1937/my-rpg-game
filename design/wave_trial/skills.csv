@@ -3,3 +3,6 @@ tidal_wave,潮汐波,Spell/WaterCanon,line_sweep,direction,0,0.45,110|180|250|32
 light_seal,光阵,Spell/Explosion,area_delayed,ground,300,0.45,120|160|200|240,100|110|120|130,7.0,,seal,Magic & Skill/Magic3,radius=90;delay=0.5;stun=1.6|1.9|2.2|2.5,延迟 {delay} 秒 · {power} 伤害并眩晕 {stun} 秒
 crit,暴击,Spell/AttackUpgrade,passive_crit,passive,0,0,10|16|22|28,0,0,,,,mult=2,普攻有 {power}% 概率造成 {mult} 倍伤害
 thunder,落雷,Spell/BookThunder,target_strike,enemy,288,0.45,450|675|950,280|420|680,70|60|50,1|11|16,strike,Elemental/Explosion3,delay=0.25,锁定一个敌人 · 造成 {power} 点法术伤害
+wind_arrow,穿林箭,Items & Weapon/Arrow,projectile,direction,540,0.28,90|155|220|285,70|85|100|115,5.5,,projectile,Magic & Skill/Magic2,speed=720;pierce=2;radius=24,穿透 {pierce} 名敌人 · 每个目标 {power} 点伤害
+haste,疾风,Spell/BookWind,self_buff,self,0,0.15,0|0|0|0,60|65|70|75,12,,buff,Magic & Skill/Magic4,stat=ias;amount=40|55|70|85;duration=5,攻速提高 {amount} 点，持续 {duration} 秒
+spring_heal,回春,Spell/Heal,heal,self,0,0.25,240|365|520,165|200|245,24|21|18,1|11|16,heal,Magic & Skill/Heal2,,为自己恢复 {power} 点生命

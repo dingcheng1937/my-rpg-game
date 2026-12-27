@@ -197,7 +197,7 @@ func _skill(r: Dictionary) -> Dictionary:
 		if levels[i] < levels[i - 1]:
 			_error(r, "level_req", "等级门槛应按非递减顺序填写")
 			break
-	var params := _kv(r, "params", definition[1], true)
+	var params := _kv(r, "params", definition[1], true) if behavior in BEHAVIORS else {}
 	for key in params:
 		match key:
 			"stat":
@@ -221,7 +221,7 @@ func _skill(r: Dictionary) -> Dictionary:
 	}
 	if passive and (skill.cost.max() > 0 or skill.cd.max() > 0 or skill.windup > 0 or skill.sfx != null):
 		_error(r, "target", "被动技能的耗蓝、冷却和前摇应为 0，音效留空")
-	if target in ["ground", "enemy", "direction"] and behavior != "line_sweep" and skill.cast_range <= 0:
+	if behavior in BEHAVIORS and target in ["ground", "enemy", "direction"] and behavior != "line_sweep" and skill.cast_range <= 0:
 		_error(r, "cast_range", "该技能需要正射程")
 	return skill
 

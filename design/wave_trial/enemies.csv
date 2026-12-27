@@ -4,3 +4,4 @@ rex,灰霸王龙,3,grid,Sprites/Actor/Monsters/Grey Trex/SpriteSheet.png,3.0,0,2
 dragon,幼龙,2,grid,Sprites/Actor/Monsters/Dragon/SpriteSheet.png,3.0,0,154,154|224|256|280|320,22,47,192,2.25,0.35,48,1,ranged,232,34,22,59,33,,,0.13,
 eye,独眼卫兵,4,grid,Sprites/Actor/Monsters/Eye/Eye.png,3.0,6,342,342|396|480|550|605,37,41,47,1.85,0.35,69,3,melee,,34,22,65,33,,,0.13,
 boss,赤甲统领,9,boss,Sprites/Actor/Boss/GiantRedSamurai,2.5,0,1950,1950|1950|1950|1950|2850,78,45,62,1.75,0.57,320,5,melee,,60,48,114,51,slam,interval=4.8;first=3.2;telegraph=1.35;radius=105;dmg=196|340|410,0,1.4
+slime,水滴史莱姆,2,grid,Sprites/Actor/Monsters/Slime/Slime.png,3.5,0,155,155|190|225|250|290,19,55,145,2.1,0.45,34,1,ranged,210,34,22,65,33,,,0.13,
