@@ -1,25 +1,7 @@
 extends Node2D
 ## The simulation owns the units. This layer only retains short-lived animation state.
 
-const HERO_IDLE := preload("res://Sprites/Actor/Characters/NinjaMageOrange/SeparateAnim/Idle.png")
-const HERO_WALK := preload("res://Sprites/Actor/Characters/NinjaMageOrange/SeparateAnim/Walk.png")
-const HERO_CAST := preload("res://Sprites/Actor/Characters/NinjaMageOrange/SeparateAnim/Attack.png")
-const MONSTERS := {
-	"mouse": preload("res://Sprites/Actor/Monsters/Mouse/SpriteSheet.png"),
-	"rex": preload("res://Sprites/Actor/Monsters/Grey Trex/SpriteSheet.png"),
-	"eye": preload("res://Sprites/Actor/Monsters/Eye/Eye.png"),
-	"dragon": preload("res://Sprites/Actor/Monsters/Dragon/SpriteSheet.png"),
-}
-const BOSS_IDLE := preload("res://Sprites/Actor/Boss/GiantRedSamurai/Idle.png")
-const BOSS_WALK := preload("res://Sprites/Actor/Boss/GiantRedSamurai/Walk.png")
-const BOSS_RAISE := [
-	preload("res://Sprites/Actor/Boss/GiantRedSamurai/ChargeLeft.png"),
-	preload("res://Sprites/Actor/Boss/GiantRedSamurai/ChargeRight.png"),
-]
-const BOSS_CUT := [
-	preload("res://Sprites/Actor/Boss/GiantRedSamurai/AttackLeft.png"),
-	preload("res://Sprites/Actor/Boss/GiantRedSamurai/AttackRight.png"),
-]
+const Data = preload("res://scenes/wave_trial/wave_data.gd")
 const CYAN := Color("#5bf8f3")
 const GOLD := Color("#f7c86a")
 const INK := Color("#09141e")
@@ -36,10 +18,11 @@ var _masks := {}
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# One white silhouette per sheet for bright hit flashes and selection outlines.
-	var sheets := [HERO_IDLE, HERO_WALK, HERO_CAST, BOSS_IDLE, BOSS_WALK]
-	sheets.append_array(MONSTERS.values())
-	sheets.append_array(BOSS_RAISE)
-	sheets.append_array(BOSS_CUT)
+	var sheets := {}
+	for catalog in [Data.HEROES, Data.ENEMIES]:
+		for definition in catalog.values():
+			for key in definition.tex:
+				if key != "face": sheets[definition.tex[key]] = true
 	for sheet: Texture2D in sheets:
 		var alpha := sheet.get_image()
 		if alpha == null or alpha.is_empty():
@@ -84,8 +67,8 @@ func _draw() -> void:
 
 func _draw_base(u: Dictionary) -> void:
 	var pos: Vector2 = u.pos.round()
-	var hero: bool = u.kind == "hero"
-	var boss: bool = u.kind == "boss"
+	var hero: bool = u.id == 0
+	var boss: bool = u.id != 0 and Data.ENEMIES[u.kind].sprite_mode == "boss"
 	var radius := 55.0 if boss else (27.0 if hero else 20.0)
 	var depth := roundf(radius * 0.32)
 	var shadow := Color("05141d92")
@@ -112,8 +95,10 @@ func _draw_actor(u: Dictionary, pose: Dictionary) -> void:
 	var pos: Vector2 = u.pos
 	var facing: Vector2 = u.dir
 	var phase := _time + float(u.id) * 0.637
-	var hero: bool = u.kind == "hero"
-	var boss: bool = u.kind == "boss"
+	var hero: bool = u.id == 0
+	var boss: bool = u.id != 0 and Data.ENEMIES[u.kind].sprite_mode == "boss"
+	var stats: Dictionary = Data.HEROES[u.hero_id] if hero else Data.ENEMIES[u.kind]
+	var tex: Dictionary = stats.tex
 	var charge: float = u.windup
 	var swing: float = pose.swing / 0.2
 	var stunned: bool = u.stun > 0.0
@@ -124,28 +109,27 @@ func _draw_actor(u: Dictionary, pose: Dictionary) -> void:
 		pos -= facing * (5.0 if boss else 3.0) * charge
 	elif swing > 0.0:
 		pos += facing * (10.0 if boss else 6.0) * swing
-	if u.kind == "eye":
-		pos.y -= 6.0 + sin(phase * 4.0) * 3.0
+	if not hero and stats.hover > 0:
+		pos.y -= stats.hover + sin(phase * 4.0) * 3.0
 	elif not u.moving and not boss:
 		pos.y -= sin(phase * 3.6) * 1.1
 
 	var texture: Texture2D
 	var region: Rect2
-	var scale_px := 3.0
+	var scale_px: float = stats.scale
 	var pivot := Vector2(8, 16)
 	if boss:
-		var side := 0 if facing.x < 0.0 else 1
+		var side := "left" if facing.x < 0.0 else "right"
 		if charge >= 0.0 or swing > 0.0:
-			texture = BOSS_RAISE[side] if charge >= 0.0 else BOSS_CUT[side]
+			texture = tex["charge_" + side] if charge >= 0.0 else tex["attack_" + side]
 			var frame := mini(2, int(charge * 3.0)) if charge >= 0.0 else mini(3, int((1.0 - swing) * 4.0))
 			region = Rect2(frame * 96, 0, 96, 96)
 			pivot = Vector2(48, 77)
 		else:
-			texture = BOSS_WALK if u.moving else BOSS_IDLE
+			texture = tex.walk if u.moving else tex.idle
 			var frame := int(phase * (10.0 if u.moving else 6.0)) % 6
 			region = Rect2(frame * 96, 0, 96, 48)
 			pivot = Vector2(48, 43)
-		scale_px = 2.5
 	else:
 		# The source sheets encode down/up/left/right in columns and steps in rows.
 		var column := 1 if facing.y < 0.0 else 0
@@ -153,19 +137,17 @@ func _draw_actor(u: Dictionary, pose: Dictionary) -> void:
 			column = 2 if facing.x < 0.0 else 3
 		var row := 0
 		if hero:
-			scale_px = 4.0
 			if swing > 0.0 or charge >= 0.5:
-				texture = HERO_CAST
+				texture = tex.attack
 			elif u.moving:
-				texture = HERO_WALK
+				texture = tex.walk
 				row = int(phase * 10.0) % 4
 			else:
-				texture = HERO_IDLE
+				texture = tex.idle
 		else:
-			texture = MONSTERS[u.kind]
-			row = int(phase * (8.0 if u.moving else 3.0)) % 4
-			if u.kind == "mouse":
-				scale_px = 3.5
+			texture = tex.grid
+			var frames := texture.get_height() >> 4
+			row = int(phase * (8.0 if u.moving else 3.0)) % frames
 		region = Rect2(column * 16, row * 16, 16, 16)
 	var rect := Rect2((pos - pivot * scale_px).round(), region.size * scale_px)
 	var silhouette: Texture2D = _masks.get(texture, texture)
@@ -181,13 +163,11 @@ func _draw_actor(u: Dictionary, pose: Dictionary) -> void:
 
 
 func _draw_bar(u: Dictionary, pose: Dictionary) -> void:
-	var boss: bool = u.kind == "boss"
-	var hero: bool = u.kind == "hero"
+	var boss: bool = u.id != 0 and Data.ENEMIES[u.kind].sprite_mode == "boss"
+	var hero: bool = u.id == 0
 	var width := 100.0 if boss else (56.0 if hero else 38.0)
 	var height := 6.0 if boss else (5.0 if hero else 4.0)
-	var lift := 114.0 if boss else (76.0 if hero else 59.0)
-	if u.kind == "eye" or u.kind == "mouse":
-		lift += 6.0
+	var lift: float = 76.0 if hero else Data.ENEMIES[u.kind].bar_lift
 	var pos := Vector2(roundf(u.pos.x - width * 0.5), maxf(4.0, roundf(u.pos.y - lift)))
 	var ratio := clampf(u.hp / float(u.max_hp), 0.0, 1.0)
 	var tint := CYAN if hero else (Color("#ff5254") if boss else Color("#fa7a69"))

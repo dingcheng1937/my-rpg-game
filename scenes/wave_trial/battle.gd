@@ -173,22 +173,25 @@ func skill(i: int) -> Dictionary:
 	return Data.SKILLS[skill_ids[i]]
 
 func params(i: int, rank := 0) -> Dictionary:
+	return skill_params(skill(i), rank if rank > 0 else skills[i])
+
+static func skill_params(s: Dictionary, level: int) -> Dictionary:
 	var p := {}
-	var values: Dictionary = skill(i).params
-	var level: int = rank if rank > 0 else skills[i]
+	var values: Dictionary = s.params
 	for key in values:
 		p[key] = values[key][level - 1] if values[key] is Array else values[key]
 	return p
 
 func description(i: int, rank := 0) -> String:
-	var s := skill(i)
-	var level: int = rank if rank > 0 else skills[i]
-	var values := params(i, level)
+	return skill_description(skill(i), rank if rank > 0 else skills[i], hero.spell)
+
+static func skill_description(s: Dictionary, level: int, spell_power: float) -> String:
+	var values := skill_params(s, level)
 	values.cost = s.cost[level - 1]
 	values.cd = s.cd[level - 1]
 	values.power = s.power[level - 1]
 	if s.behavior not in ["passive_crit", "self_buff"]:
-		values.power = roundi(values.power * hero.spell)
+		values.power = roundi(values.power * spell_power)
 	var result: String = s.desc
 	for key in values:
 		var v: Variant = values[key]

@@ -6,10 +6,7 @@ const OUTPUT := "res://scenes/wave_trial/wave_data.gd"
 
 
 func _initialize() -> void:
-	await process_frame
-	var music := root.get_node_or_null("SoundManager/Music") as AudioStreamPlayer
-	if music: music.stop()
-	await process_frame
+	await preload("res://tools/wave_trial/headless.gd").silence(self)
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty() and args != PackedStringArray(["--check"]):
 		printerr("用法：gen_data.gd [-- --check]")

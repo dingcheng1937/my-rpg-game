@@ -1,6 +1,7 @@
 extends SceneTree
 ## Input-level smoke test. Optional -- --capture=<existing-directory> saves gameplay frames.
 const Trial := preload("res://scenes/wave_trial/main.tscn")
+const Data := preload("res://scenes/wave_trial/wave_data.gd")
 var game
 var out_dir := ""
 var failures := 0
@@ -35,6 +36,56 @@ func _frame(file: String) -> void:
 	var err := root.get_texture().get_image().save_png(out_dir.path_join("wave-"+file+".png"))
 	_check(err==OK,"Capture "+file)
 
+func _selection() -> bool:
+	var first: String = Data.RULES.default_hero
+	_check(game.hud.portrait() == Data.HEROES[first].tex.face, "Initial portrait")
+	if game.hero_ids.size() > 1:
+		var other: String = game.hero_ids[1]
+		var h: Dictionary = Data.HEROES[other]
+		_key(KEY_RIGHT)
+		await _frame("hero")
+		_check(game.sim.hero_id == other and game.hud.portrait() == h.tex.face, "Right selects hero and portrait")
+		_key(KEY_LEFT)
+		await _frame("hero-back")
+		_check(game.sim.hero_id == first, "Left returns to first hero")
+		_click(Vector2(930,270))
+		await _frame("hero-click")
+		_check(game.sim.hero_id == other, "Click on second hero card")
+		_key(KEY_SPACE)
+		_key(KEY_LEFT)
+		await _frame("hero-fight")
+		_check(game.sim.phase == "fight" and game.sim.hero_id == other and game.hud.portrait() == h.tex.face, "Hero locked on start")
+		for slot in 4:
+			var s: Dictionary = Data.SKILLS[h.skills[slot]]
+			_check(game.hud.skill_tip(slot)[0].begins_with(s.name) and game.sim.skill(slot).icon == s.icon, "Skill bar follows hero")
+		_key(KEY_F2)
+		await _frame("hero-lab")
+		_check(game.sim.hero_id == other and game.hud.portrait() == h.tex.face, "Practice uses selected hero")
+		_key(KEY_N)
+		await _frame("dummy")
+		_check(game.sim.units[1].kind == game.dummy_ids[1] and game.sim.units[1].kind != Data.RULES.lab_dummy, "Practice cycles enemies")
+		_key(KEY_T)
+		_check(game.sim.units[1].kind == game.dummy_ids[1], "Reset retains practice enemy")
+		_key(KEY_B)
+		_check(game.sim.hero_id == other and game.sim.skill_ids == h.skills, "Practice loadout retains hero")
+		_key(KEY_F2)
+		game.sim._damage(game.sim.hero, 9999999)
+		game.sim.step(1.0/60)
+		_key(KEY_SPACE)
+		await _frame("hero-replay")
+		_check(game.sim.phase == "ready" and game.sim.hero_id == other, "Restart retains hero")
+		_key(KEY_LEFT)
+		await _frame("hero-default")
+		_check(game.sim.hero_id == first and game.hud.portrait() == Data.HEROES[first].tex.face, "Default hero restored")
+	_key(KEY_F2)
+	await _frame("default-lab")
+	_click(Vector2(152,481))
+	await _frame("dummy-click")
+	_check(game.sim.units[1].kind == game.dummy_ids[1], "Mouse selects next dummy")
+	_key(KEY_F2)
+	await _frame("ready-again")
+	return true
+
 func _run() -> void:
 	if not out_dir.is_empty():
 		root.mode = Window.MODE_WINDOWED
@@ -44,6 +95,7 @@ func _run() -> void:
 	root.add_child(game)
 	game.muted = true
 	await _frame("ready")
+	if await _selection() != true: _check(false, "Hero selection did not finish")
 	_key(KEY_D)
 	_check(game.sim.difficulty==2,"Difficulty cycles on ready screen")
 	_key(KEY_D)
@@ -94,6 +146,14 @@ func _run() -> void:
 		old.step(1.0/60)
 	await _frame("market")
 	_check(old.phase=="break","Reached the wave shop")
+	if Data.ITEMS.size() > 6:
+		_click(Vector2(585,297))
+		await _frame("market-more")
+		_check(game.hud.action_at(Vector2(207,362)) == ["shop",6], "Second shop page starts with item 6")
+		while game.shop_page != 0:
+			_click(Vector2(585,297))
+			await process_frame
+		await _frame("market-first")
 	_click(Vector2(234,226))
 	_click(Vector2(207,362))
 	_click(Vector2(480,630))

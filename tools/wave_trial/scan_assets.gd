@@ -8,10 +8,7 @@ var failed := false
 
 
 func _initialize() -> void:
-	await process_frame
-	var music := root.get_node_or_null("SoundManager/Music") as AudioStreamPlayer
-	if music: music.stop()
-	await process_frame
+	await preload("res://tools/wave_trial/headless.gd").silence(self)
 	if DirAccess.make_dir_recursive_absolute(OUT) != OK:
 		printerr("无法创建 " + OUT)
 		quit(1)

@@ -4,7 +4,8 @@ extends Node2D
 const LIFETIME := {
 	"move": 0.44, "attack": 0.50, "hit": 0.23, "kill": 0.52,
 	"damage": 0.77, "hurt": 0.75, "magic": 0.82, "gold": 1.0, "heal": 0.75,
-	"wave": 0.45, "seal": 0.57, "strike": 0.54, "boss": 0.62,
+	"wave": 0.22, "seal": 0.57, "strike": 0.54, "boss": 0.62,
+	"projectile": 0.21, "buff": 0.58,
 }
 const INK := Color("192039")
 const FROST := Color("68faff")
@@ -27,6 +28,7 @@ const GLYPHS := [
 ]
 
 var bolts: Array = []
+var spells: Array = []
 var _active: Array[Dictionary] = []
 var _digits: ImageTexture
 var _had_bolts := false
@@ -60,13 +62,14 @@ func burst(kind: String, pos: Vector2, dest: Vector2 = Vector2.ZERO, amount: flo
 func reset() -> void:
 	_active.clear()
 	bolts = []
+	spells = []
 	_had_bolts = false
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if _active.is_empty() and bolts.is_empty() and not _had_bolts:
+	if _active.is_empty() and bolts.is_empty() and spells.is_empty() and not _had_bolts:
 		return
-	_had_bolts = not bolts.is_empty()
+	_had_bolts = not bolts.is_empty() or not spells.is_empty()
 	for i in range(_active.size() - 1, -1, -1):
 		var fx := _active[i]
 		fx.t += delta / LIFETIME[fx.kind]
@@ -82,11 +85,25 @@ func _draw() -> void:
 			"move", "attack": _marker(p, t, fx.kind == "attack")
 			"hit": _sparks(p, t, 28.0, EMBER, 7)
 			"kill": _dissolve(p, t)
-			"wave": _wave(p, fx.dest, t)
-			"seal": _impact(p, t, fx.amount, EMBER, Color("ff652e"))
+			"wave": _sparks(p, t, 25.0, FROST, 7)
+			"projectile": _sparks(p, t, 31.0, MINT, 9)
+			"buff": _buff(p, t)
+			"seal": _impact(p, t, fx.amount if fx.amount > 0 else 90.0, EMBER, Color("ff652e"))
 			"boss": _impact(p, t, fx.amount, Color("ff485d"), Color("8d3acc"))
 			"strike": _lightning(p, t)
 			"heal": _heal(p, t)
+	for e in spells:
+		if e.type in ["line_sweep", "projectile"]:
+			if e.fx == "wave":
+				_wave(e.origin, e.origin + e.dir * e.length, 1.0 - e.t / e.duration, e.get("width", e.get("radius", 1.0)))
+			else:
+				_projectile(e.pos, e.dir, e.get("radius", e.get("width", 1.0)))
+		elif e.type == "self_buff":
+			var center: Vector2 = e.pos + Vector2(0, 28)
+			for i in 4:
+				var d := Vector2.from_angle(i * PI * 0.5 - e.t * 4.0)
+				var at := center + d * Vector2(31, 11)
+				draw_line(at.round(), (at + d.orthogonal() * Vector2(13, 5)).round(), MINT, 3.0)
 	for bolt in bolts:
 		_bolt(bolt.pos, bolt.dir, bolt.friendly)
 	# Keep values legible even during a spell flash.
@@ -170,7 +187,26 @@ func _dissolve(p: Vector2, t: float) -> void:
 		var hue := EMBER if i % 4 == 0 else INK.lerp(PINK, (i % 3) * 0.23)
 		draw_rect(Rect2(at.round(), Vector2(s, s)), Color(hue, 1.0 - t * t))
 
-func _wave(p: Vector2, dest: Vector2, t: float) -> void:
+func _projectile(p: Vector2, d: Vector2, r: float) -> void:
+	var side := d.orthogonal()
+	var radius := clampf(r, 5.0, 24.0)
+	draw_circle(p, radius * 1.2, Color(MINT, 0.22))
+	for i in [-1, 1]:
+		var wing: Vector2 = p - d * 10.0 + side * radius * 0.55 * i
+		draw_line(wing.round(), (wing - d * 20.0).round(), Color(MINT, 0.6), 3.0)
+	var head := p + d * radius
+	draw_line(p - d * 42.0, head, Color(MINT, 0.28), 9.0)
+	draw_line(p - d * 33.0, head, Color("efffbc"), 4.0)
+	draw_polyline(PackedVector2Array([p + side * radius * 0.55, head, p - side * radius * 0.55]), MINT, 5.0)
+
+func _buff(p: Vector2, t: float) -> void:
+	for i in 6:
+		var at := p + Vector2((i - 2.5) * 12.0, 36.0 - 65.0 * t - (i % 3) * 9.0)
+		var tint := Color(MINT, sin(PI * t))
+		draw_polyline(PackedVector2Array([at + Vector2(-4, 4), at, at + Vector2(4, 4)]), tint, 3.0)
+		draw_line(at, at + Vector2(0, 14), tint, 3.0)
+
+func _wave(p: Vector2, dest: Vector2, t: float, width: float) -> void:
 	var d := p.direction_to(dest)
 	if d == Vector2.ZERO:
 		return
@@ -180,7 +216,7 @@ func _wave(p: Vector2, dest: Vector2, t: float) -> void:
 	var crest := PackedVector2Array()
 	for i in range(-14, 15):
 		var f := i / 14.0
-		var tip := front + side * 58.0 * f - d * 18.0 * f * f
+		var tip := front + side * width * f - d * 18.0 * f * f
 		crest.append(tip.round())
 		var trail := 24.0 + 16.0 * cos(2.0 * i + 31.0 * t) + 20.0 * (1.0 - absf(f))
 		var back := tip - d * trail
@@ -199,7 +235,7 @@ func _impact(p: Vector2, t: float, radius: float, hue: Color, rim: Color) -> voi
 	draw_circle(p, radius, Color(hue, 0.63 * a), false, 2.0)
 	draw_circle(p, r, Color(rim, a * 0.46), false, 17.0)
 	draw_circle(p, r, Color(hue, a), false, 6.0)
-	draw_circle(p, r - 3.0, Color(Color.WHITE, a), false, 2.0)
+	draw_circle(p, maxf(0.1, r - 3.0), Color(Color.WHITE, a), false, 2.0)
 	for i in 16:
 		var d := Vector2.RIGHT.rotated(i * TAU / 16.0)
 		var side := d.orthogonal() * (3.0 + a * 4.0)

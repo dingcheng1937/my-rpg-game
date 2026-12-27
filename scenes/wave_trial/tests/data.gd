@@ -11,10 +11,7 @@ var failures := 0
 
 
 func _initialize() -> void:
-	await process_frame
-	var music := root.get_node_or_null("SoundManager/Music") as AudioStreamPlayer
-	if music: music.stop()
-	await process_frame
+	await preload("res://tools/wave_trial/headless.gd").silence(self)
 	_check(Gen.generate(Gen.SOURCE, Gen.OUTPUT, true), "生成物与设计表一致")
 	for test in [_legacy, _heroes, _skills, _enemies, _gear, _triggers, _boundaries]:
 		if test.call() != true: _check(false, "%s 未正常结束" % test.get_method())

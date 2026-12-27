@@ -10,10 +10,7 @@ var failures := 0
 
 
 func _initialize() -> void:
-	await process_frame
-	var music := root.get_node_or_null("SoundManager/Music") as AudioStreamPlayer
-	if music: music.stop()
-	await process_frame
+	await preload("res://tools/wave_trial/headless.gd").silence(self)
 	if _run() != true: _check(false, "测试未正常结束")
 	for name in Schema.TABLES:
 		DirAccess.remove_absolute(folder.path_join(name + ".csv"))

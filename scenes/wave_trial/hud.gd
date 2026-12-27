@@ -1,5 +1,6 @@
 extends Node2D
 ## All regions use the same 1280 x 720 coordinate system as pointer commands.
+const Battle = preload("res://scenes/wave_trial/battle.gd")
 const Data = preload("res://scenes/wave_trial/wave_data.gd")
 const MONEY := preload("res://Sprites/Ui/Skill Icon/Items & Weapon/Money.png")
 const INK := Color("0a131f")
@@ -44,7 +45,11 @@ func _draw() -> void:
 	if g.toast_left>0 and not g.paused:
 		_notice(g.toast,RED if g.toast.contains("不足") else LIGHT)
 	elif g.aiming>=0 and not g.paused:
-		_notice(["潮汐波  ·  选择方向","光阵  ·  选择区域","","落雷  ·  选择敌人","攻击移动  ·  选择位置"][g.aiming]+"    左键确认 / 右键取消",AQUA)
+		var label := "攻击移动  ·  选择位置"
+		if g.aiming < 4:
+			var skill: Dictionary = b.skill(g.aiming)
+			label = skill.name + "  ·  " + {"direction":"选择方向", "ground":"选择区域", "enemy":"选择敌人"}[skill.target]
+		_notice(label + "    左键确认 / 右键取消", AQUA)
 	if not tip.is_empty() and not g.paused: _tooltip()
 
 func action_at(p: Vector2) -> Array:
@@ -61,6 +66,14 @@ func _txt(s: String, x: float, y: float, size := 16, color := TEXT, center := fa
 	if center: start -= font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*0.5
 	var p := Vector2(start,y+(font.get_ascent(size)-font.get_descent(size))*0.5).round()
 	draw_string(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+
+func _fit(s: String, x: float, y: float, width: float, size: int, color: Color, centered := false) -> void:
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if w > width:
+		size = maxi(12, floori(size * width / w))
+		while s.length() > 1 and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+			s = s.left(-2) + "…"
+	_txt(s, x, y, size, color, centered)
 
 func _box(r: Rect2, color: Color, cut := 5) -> void:
 	var a := r.position
@@ -112,12 +125,13 @@ func _top() -> void:
 	if b.phase=="lab": title="练 习 场     /     伤害测试"
 	elif g.trial_shop!=null:
 		title="%s试打   /   第 %d 波   %.1f 秒" % ["空装" if g.trial_bare else "带装",b.wave+1,b.wave_time]
-	_txt(title,640,36,21,LIGHT,true)
-	for j in 5:
-		var x := 505+55*j
+	_fit(title,640,36,280,21,LIGHT,true)
+	var step := 275.0 / Data.WAVES.size()
+	for j in Data.WAVES.size():
+		var x := 505.0 + step * j
 		var tint := AQUA if j<b.wave or b.phase=="victory" else (GOLD if b.wave==j else RULE)
 		if b.phase=="lab": tint = SKY
-		_box(Rect2(x,58,50,6),tint,2)
+		draw_rect(Rect2(x,58,maxf(1.0,step-minf(5.0,step*0.15)),6),tint)
 	_gem(Vector2(488,38),5,TRIM)
 	_gem(Vector2(792,38),5,TRIM)
 	_panel(Rect2(950,17,123,52))
@@ -133,11 +147,14 @@ func _bar(x: int,y: int,w: int, value: float, cap: float, high: Color, low: Colo
 		draw_rect(Rect2(x+2,y+2,extent,19),low)
 		draw_rect(Rect2(x+2,y+2,extent,9),high)
 		draw_rect(Rect2(x+2,y+2,extent,2),Color("ffffff30"))
-	for i in int(cap/100):
+	for i in mini(int(cap/100), w / 3):
 		draw_rect(Rect2(x+2+roundf((i+1)*100*(w-4)/cap),y+2,1,5),Color("040d1f85"))
 	var label := "%d  /  %d" % [ceili(value),roundi(cap)]
 	_txt(label,x+w/2.0,y+12,15,INK,true)
 	_txt(label,x+w/2.0,y+11,15,Color.WHITE,true)
+
+func portrait() -> Texture2D:
+	return Data.HEROES[b.hero_id].tex.face
 
 func _footer() -> void:
 	var h: Dictionary = b.hero
@@ -149,22 +166,24 @@ func _footer() -> void:
 		_gem(Vector2(x+1,605),5,GOLD)
 		_gem(Vector2(x+1,700),5,GOLD)
 	_panel(Rect2(18,601,97,99),Color("284659"),GOLD)
-	draw_texture_rect(Data.HEROES[b.hero_id].tex.face,Rect2(26,607,82,82),false)
+	draw_texture_rect(portrait(),Rect2(26,607,82,82),false)
 	_panel(Rect2(38,675,60,34),INK,TRIM)
 	_txt("Lv.%d" % h.level,68,691,16,GOLD,true)
-	_txt(Data.HEROES[b.hero_id].name,130,608,19,LIGHT)
-	_txt("攻击 %d–%d" % [h.dmg-9,h.dmg+9],256,609,16,GOLD)
+	_fit(Data.HEROES[b.hero_id].name,130,608,119,19,LIGHT)
+	_txt("攻击 %d–%d" % [maxf(0,h.dmg-9),h.dmg+9],256,609,16,GOLD)
 	_bar(130,626,270,h.hp,h.max_hp,Color("2eac82"),Color("177457"))
 	_bar(130,651,270,h.mp,h.max_mp,Color("3189ce"),Color("245495"))
 	_txt("护甲 %.1f     攻速 %d     移速 %d" % [h.armor,h.ias,h.speed],132,692,15,MUTED)
 	for i in 4: _spell(i)
 	_txt("随身装备",880,611,18,LIGHT)
 	_txt("%d / 6" % b.inventory.size(),971,612,15,MUTED)
+	var stride := minf(32.0, 130.0 / maxi(b.boons.size(), 1))
 	for i in b.boons.size():
 		var boon: Dictionary = Data.BOONS[b.boons[i]]
-		var x: int = 1032+i*32
-		if Rect2(x,597,28,28).has_point(g.cursor): tip=[boon.name,boon.desc,"本局强化"]
-		_icon(boon.icon,x,598,25)
+		var x: float = 1032 + i * stride
+		if Rect2(x,597,stride,28).has_point(g.cursor): tip=[boon.name,boon.desc,"本局强化"]
+		var side := minf(25.0, stride)
+		_icon(boon.icon,x,611 - side * 0.5,side)
 	_button(Rect2(1165,593,99,35),"返回 F2" if b.phase=="lab" else "练习 F2","lab",false,15)
 	for i in 6:
 		var r := Rect2(879+65*i,634,58,55)
@@ -200,21 +219,65 @@ func _spell(i: int) -> void:
 		_box(Rect2(x+57,595,27,26),AQUA,4)
 		_txt("+",x+71,607,22,INK,true)
 	var count: int = b.skill(i).power.size()
+	var stride := minf(18.0, 80.0 / count)
 	for j in count:
-		draw_rect(Rect2(x+41-count*9+j*18,676,15,4),GOLD if j<b.skills[i] else RULE)
-	_txt(b.skill(i).name,x+41,697,16,AQUA if up else TEXT,true)
-	if over:
-		var skill: Dictionary = b.skill(i)
-		var line := "被动技能" if skill.target == "passive" else "法力 %d     冷却 %.1f 秒" % [b.cost(i), b.delay(i)]
-		if up: line = "升级后    " + b.description(i, b.skills[i] + 1)
-		tip = ["%s    等级 %d" % [skill.name, b.skills[i]], b.description(i), line]
+		draw_rect(Rect2(x+41-count*stride*0.5+j*stride,676,stride*0.84,4),GOLD if j<b.skills[i] else RULE)
+	_fit(b.skill(i).name,x+41,697,94,16,AQUA if up else TEXT,true)
+	if over: tip = skill_tip(i)
+
+func skill_tip(i: int) -> Array:
+	var s: Dictionary = b.skill(i)
+	var line := _spell_cost(s, b.skills[i])
+	if b.phase == "break" and b.points > 0:
+		if b.can_upgrade(i): line = "升级后    " + b.description(i, b.skills[i] + 1)
+		elif b.skills[i] < s.power.size(): line = "下次升级需要英雄达到 %d 级" % s.level_req[b.skills[i]]
+	return ["%s    等级 %d" % [s.name, b.skills[i]], b.description(i), line]
+
+func _spell_cost(s: Dictionary, level: int) -> String:
+	if s.target == "passive": return "被动技能  ·  普攻触发"
+	var mode := "自身施放    " if s.target == "self" else ""
+	return mode + "法力 %d     冷却 %s 秒" % [s.cost[level - 1], str(s.cd[level - 1]).trim_suffix(".0")]
 
 func _ready_prompt() -> void:
+	var total: int = g.hero_ids.size()
+	if total > 1:
+		var index: int = g.hero_ids.find(b.hero_id)
+		var start := mini(index - index % 2, total - 2)
+		_hero_card(202, start)
+		_hero_card(838, start + 1)
+		_panel(Rect2(508,388,264,46),INK,RULE)
+		_button(Rect2(510,390,48,42),"←","hero_prev",false,21)
+		_button(Rect2(722,390,48,42),"→","hero_next",false,21)
+		_txt("选择英雄   %d / %d" % [index + 1, total],640,410,16,LIGHT,true)
 	_button(Rect2(508,458,264,57),"迎战第 1 波     空格","go",true,21)
 	if g.toast_left>0 or g.aiming>=0: return
 	_panel(Rect2(398,528,484,42),INK,RULE)
-	var keys := "Q W R 指向鼠标快捷施法" if g.quick else "Q W R 选技能，左键施放"
+	var keys := "指向鼠标快捷施法" if g.quick else "悬停技能查看说明"
 	_txt("右键移动或攻击     ·     "+keys,640,548,17,LIGHT,true)
+
+func _hero_card(x: float, index: int) -> void:
+	var id: String = g.hero_ids[index]
+	var h: Dictionary = Data.HEROES[id]
+	var selected: bool = b.hero_id == id
+	var rect := Rect2(x,237,240,139)
+	var over := _region(rect, "hero", index)
+	var trim := AQUA if selected else (GOLD if over else RULE)
+	_panel(rect, Color("143938") if selected else (LIFT if over else PANEL), trim, 9)
+	_panel(Rect2(x+14,249,60,60), Color("265057") if selected else INK, trim, 5)
+	_icon(h.tex.face,x+17,252,54)
+	_fit(h.name,x+86,264,91,20,LIGHT)
+	_fit(h.title,x+86,293,138,15,AQUA if selected else MUTED)
+	_box(Rect2(x+179,251,47,26),AQUA if selected else RULE,4)
+	_txt("出战" if selected else "选择",x+202,264,14,INK if selected else TEXT,true)
+	for i in 4:
+		var skill: Dictionary = Data.SKILLS[h.skills[i]]
+		var rank: int = h.skill_levels[i]
+		var box := Rect2(x+15+i*54,318,48,46)
+		_panel(box, INK, GOLD if box.has_point(g.cursor) else RULE, 5)
+		_icon(skill.icon, box.position.x+5,box.position.y+4,38)
+		if box.has_point(g.cursor):
+			tip = ["%s    %s  ·  等级 %d" % ["QWER"[i], skill.name, rank],
+				Battle.skill_description(skill, rank, h.base.spell), _spell_cost(skill, rank)]
 
 func _combat_info() -> void:
 	var total: int = Data.WAVES[b.wave].enemies.size()
@@ -225,7 +288,7 @@ func _combat_info() -> void:
 	_txt(info,640,102,16,TEXT,true)
 	if not b.marks.is_empty():
 		_panel(Rect2(913,85,346,37),INK,TRIM)
-		_txt("赤甲重击即将落下，离开红圈！",1086,103,16,RED,true)
+		_fit("%s 即将重击，离开红圈！" % b.marks[0].source,1086,103,320,16,RED,true)
 	elif g.selected>=0:
 		var mob: Dictionary = b.enemy(g.selected)
 		if not mob.is_empty():
@@ -244,7 +307,9 @@ func _market() -> void:
 	draw_rect(Rect2(0,80,1280,502),Color("06132688"))
 	_panel(Rect2(113,88,1054,433),PANEL,TRIM,10)
 	_txt("清场 %.1f 秒   ·   余血 %d%%   ·   +%d 金币" % [b.wave_time,maxi(1,roundi(b.end_hp*100)),b.earned],144,119,19,GOLD)
-	_txt("英雄 +3 级      生命和法力 +30%      冷却减少 20 秒",680,119,17,AQUA)
+	_fit("英雄 +%d 级      生命和法力 +%d%%      冷却减少 %s 秒" % [
+		Data.RULES.clear_levels, roundi(Data.RULES.clear_recover * 100),
+		str(Data.RULES.clear_cd_refund).trim_suffix(".0")],680,119,455,17,AQUA)
 	draw_rect(Rect2(144,144,990,1),RULE)
 	_txt("选择一项强化" if b.chosen<0 else "已获得强化",145,166,17,LIGHT)
 	_txt("本局持续生效",282,166,15,MUTED)
@@ -258,22 +323,33 @@ func _market() -> void:
 		var x := r.position.x
 		_icon(choice.icon,x+14,205,48,Color.WHITE if available else Color("778188"))
 		_txt(choice.name+("   ·   已选" if active else ""),x+74,211,18,AQUA if active else (GOLD if available else MUTED))
-		_txt(choice.desc,x+74,245,14,TEXT if available else MUTED)
+		_fit(choice.desc,x+74,245,240,14,TEXT if available else MUTED)
+		if over: tip = [choice.name, choice.desc, "本局强化"]
 	_txt("补给商店",145,299,17,LIGHT)
 	_txt("左键购买，右键下方装备可退回",245,299,15,MUTED)
+	if Data.ITEMS.size() > 6:
+		_button(Rect2(507,280,164,35),"翻页    %d / %d" % [g.shop_page + 1, ceili(Data.ITEMS.size()/6.0)],"page",false,15)
 	var enemies: Array = Data.WAVES[b.wave+1].enemies
-	var focus := "boss" if enemies.has("boss") else ("eye" if enemies.has("eye") else "rex")
-	var label: String = {"boss":"赤甲统领","eye":"独眼卫兵","rex":"灰霸王龙"}[focus]
-	_txt("下波 %s   %d 生命    ·    当前 Q 伤害 %d" % [label,ceili(b.enemy_health(focus,b.wave+1)),roundi(b.power(0)*b.hero.spell)],939,299,15,AQUA,true)
-	for i in Data.ITEMS.size():
+	var focus: String = enemies[0]
+	for id in enemies:
+		if Data.ENEMIES[id].threat > Data.ENEMIES[focus].threat: focus = id
+	var label: String = "下波 %s   %d 生命" % [Data.ENEMIES[focus].name,ceili(b.enemy_health(focus,b.wave+1))]
+	for slot in 4:
+		if _is_damage_spell(slot):
+			label += "    ·    当前 %s 伤害 %d" % ["QWER"[slot],roundi(b.power(slot)*b.hero.spell)]
+			break
+	_fit(label,939,299,398,15,AQUA,true)
+	var start: int = g.shop_page * 6
+	for i in range(start, mini(start + 6, Data.ITEMS.size())):
 		var item: Dictionary = Data.ITEMS[i]
-		var r := Rect2(141+i*167.5,319,157,101)
+		var r := Rect2(141+(i-start)*167.5,319,157,101)
 		var over := _region(r,"shop",i)
 		_panel(r,LIFT if over else INK,GOLD if over else RULE)
 		_icon(item.icon,r.position.x+15,333,42)
-		_txt(item.name,r.position.x+65,343,16,TEXT)
+		_fit(item.name,r.position.x+65,343,85,16,TEXT)
 		_txt("%d 金" % item.price,r.position.x+65,368,15,GOLD if b.coins>=item.price else MUTED)
-		_txt(item.desc,r.get_center().x,397,13,MUTED,true)
+		_fit(item.desc,r.get_center().x,397,143,13,MUTED,true)
+		if over: tip = [item.name, item.desc, "左键购买    %d 金币" % item.price]
 	draw_rect(Rect2(144,439,990,1),RULE)
 	var text := "点击下方带 + 的技能升级" if b.points>0 else "可试打下一波，胜负不影响进度"
 	if b.chosen<0: text="先选一项强化，再升级下方技能" if b.points>0 else "再选一项强化即可开战"
@@ -302,8 +378,11 @@ func _trial_record(bare: bool, x: int) -> void:
 	for j in info.gear.size():
 		_icon(Data.ITEMS[info.gear[j]].icon,x+305+j*29,538,26)
 
+func _is_damage_spell(slot: int) -> bool:
+	return b.skill(slot).behavior in ["line_sweep", "area_delayed", "target_strike", "projectile"]
+
 func _lab() -> void:
-	_panel(Rect2(24,104,268,424))
+	_panel(Rect2(24,91,268,476))
 	var preset := "本局配置" if g.lab_equipped else "初始配置"
 	_txt("%s    /    等级 %d" % [preset,b.hero.level],47,135,19,LIGHT)
 	_txt("固定靶    ·    不自动回蓝",48,169,15,MUTED)
@@ -313,11 +392,21 @@ func _lab() -> void:
 	for i in b.log_lines.size(): _txt(b.log_lines[i],49,292+27*i,16,TEXT)
 	_button(Rect2(45,367,224,39),"切换至初始配置   B" if g.lab_equipped else "切换至本局配置   B","build")
 	_button(Rect2(45,416,224,39),"靶子魔抗   %d%%   切换" % [roundi(b.test_resist*100)],"resist")
-	_button(Rect2(45,465,224,40),"重置测试    T","reset",true)
-	_panel(Rect2(345,475,590,42),INK,RULE)
-	var dmg: float = (b.power(0)+b.power(1)+b.power(3))*b.hero.spell*(1.0-b.test_resist)
-	var mana: int = b.cost(0)+b.cost(1)+b.cost(3)
-	_txt("依次施放 Q、W、R    ·    预期伤害 %.1f    ·    耗蓝 %d" % [dmg,mana],640,496,16,LIGHT,true)
+	_button(Rect2(45,465,224,39),"换靶   %s    N" % Data.ENEMIES[g.lab_dummy].name,"dummy")
+	_button(Rect2(45,514,224,39),"重置测试    T","reset",true)
+	var dmg := 0.0
+	var mana := 0
+	var keys := PackedStringArray()
+	for i in 4:
+		if _is_damage_spell(i):
+			dmg += b.power(i) * b.hero.spell * (1.0 - b.test_resist)
+			mana += b.cost(i)
+			keys.append("QWER"[i])
+		elif b.skill(i).behavior == "heal":
+			_button(Rect2(960,475,268,42),"练习治疗    扣 30% 生命    X","wound")
+	if not keys.is_empty():
+		_panel(Rect2(345,475,590,42),INK,RULE)
+		_txt("施放 %s    ·    预期伤害 %.1f    ·    耗蓝 %d" % ["、".join(keys),dmg,mana],640,496,16,LIGHT,true)
 	if g.aiming<0 and g.toast_left<=0: _notice("F2 返回原对局    ·    C 切换施法方式",MUTED)
 
 func _result() -> void:
@@ -337,8 +426,8 @@ func _help() -> void:
 		["右键","移动至地面或追击敌人"],
 		["A + 左键","攻击移动，途中主动迎敌"],
 		["S  /  H","停止当前指令  /  原地警戒"],
-		["Q  W  R","选定技能后左键施放，右键取消"],
-		["E","普攻有概率造成双倍伤害"],
+		["Q W E R","选择技能，左键确认指向，右键取消"],
+		["←  /  →","开战前选英雄，自身技能按键即施放"],
 		["空格","开启下一波。清场后选择强化，升级技能"],
 		["F2  /  T","练习场与对局切换  /  重置练习场"],
 		["M  /  F11","开关音效  /  切换全屏"]]
@@ -351,9 +440,13 @@ func _help() -> void:
 	_button(Rect2(644,560,278,45),"继续    Esc","pause",true)
 
 func _tooltip() -> void:
-	var x := clampf(g.cursor.x-176,12,912)
-	var y := minf(g.cursor.y-138,450)
-	_panel(Rect2(x,y,356,116),INK,TRIM)
-	_txt(tip[0],x+18,y+25,18,GOLD)
-	_txt(tip[1],x+18,y+58,16,TEXT)
-	_txt(tip[2],x+18,y+91,15,AQUA)
+	var width := 356.0
+	for line in tip:
+		width = maxf(width, font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x + 44)
+	width = minf(width, 620.0)
+	var x := clampf(g.cursor.x - width * 0.5, 12, 1268 - width)
+	var y := clampf(g.cursor.y - 134, 8, 454)
+	_panel(Rect2(x,y,width,116),INK,TRIM)
+	_fit(tip[0],x+18,y+25,width-36,18,GOLD)
+	_fit(tip[1],x+18,y+58,width-36,16,TEXT)
+	_fit(tip[2],x+18,y+91,width-36,15,AQUA)
