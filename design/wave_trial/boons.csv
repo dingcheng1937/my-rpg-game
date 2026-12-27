@@ -1,0 +1,9 @@
+﻿id,name,desc,icon,mods,triggers
+wind,追风,攻速 +36，移速 +12,Spell/BookWind,ias=36;speed=12,
+hunt,狩猎,普攻伤害 +25,Items & Weapon/Arrow,dmg=25,
+spark,星火,法术伤害 +25%,Spell/OrbFire,spell=0.25,
+wall,坚壁,生命 +180，护甲 +4,Spell/DefenseUpgrade,hp=180;armor=4,
+spring,泉涌,每次击杀回复 40 魔法,Spell/OrbWater,,on_kill_mana=40
+ember,余烬,普攻命中时减少技能冷却 1 秒,Spell/AttackUpgrade,,on_hit_cdr=1
+drain,汲取,造成伤害时恢复 10% 生命,Spell/Heal,,drain=0.1
+frost,霜痕,普攻使目标减速 40%，持续 2 秒,Spell/BookIce,,on_hit_slow=2

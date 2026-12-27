@@ -1,0 +1,133 @@
+﻿sfx,path
+Alert/Alert,Audio/Sounds/Alert/Alert.wav
+Alert/Alert2,Audio/Sounds/Alert/Alert2.wav
+Alert/Alert3,Audio/Sounds/Alert/Alert3.wav
+Alert/Alert4,Audio/Sounds/Alert/Alert4.wav
+Alert/Alert5,Audio/Sounds/Alert/Alert5.wav
+Alert/Alert6,Audio/Sounds/Alert/Alert6.wav
+Ambient/Rain,Audio/Sounds/Ambient/Rain.wav
+Ambient/Rain2,Audio/Sounds/Ambient/Rain2.wav
+Ambient/Rain3,Audio/Sounds/Ambient/Rain3.wav
+Ambient/River,Audio/Sounds/Ambient/River.wav
+Ambient/Storm,Audio/Sounds/Ambient/Storm.wav
+Ambient/Wave,Audio/Sounds/Ambient/Wave.wav
+Ambient/WaveFar,Audio/Sounds/Ambient/WaveFar.wav
+Ambient/Wind,Audio/Sounds/Ambient/Wind.wav
+Ambient/Wind2,Audio/Sounds/Ambient/Wind2.wav
+Bonus/Bonus,Audio/Sounds/Bonus/Bonus.wav
+Bonus/Bonus2,Audio/Sounds/Bonus/Bonus2.wav
+Bonus/Bonus3,Audio/Sounds/Bonus/Bonus3.wav
+Bonus/Coin,Audio/Sounds/Bonus/Coin.wav
+Bonus/Coin2,Audio/Sounds/Bonus/Coin2.wav
+Bonus/Coin3,Audio/Sounds/Bonus/Coin3.wav
+Bonus/Gold1,Audio/Sounds/Bonus/Gold1.wav
+Bonus/Gold2,Audio/Sounds/Bonus/Gold2.wav
+Bonus/PowerUp1,Audio/Sounds/Bonus/PowerUp1.wav
+Bonus/PowerUp2,Audio/Sounds/Bonus/PowerUp2.wav
+Creature/Bird,Audio/Sounds/Creature/Bird.wav
+Creature/Dog,Audio/Sounds/Creature/Dog.wav
+Creature/Duck,Audio/Sounds/Creature/Duck.wav
+Creature/Wings,Audio/Sounds/Creature/Wings.wav
+Creature/Wings2,Audio/Sounds/Creature/Wings2.wav
+Elemental/Bubble,Audio/Sounds/Elemental/Bubble.wav
+Elemental/Bubble2,Audio/Sounds/Elemental/Bubble2.wav
+Elemental/Explosion,Audio/Sounds/Elemental/Explosion.wav
+Elemental/Explosion2,Audio/Sounds/Elemental/Explosion2.wav
+Elemental/Explosion3,Audio/Sounds/Elemental/Explosion3.wav
+Elemental/Explosion4,Audio/Sounds/Elemental/Explosion4.wav
+Elemental/Explosion5,Audio/Sounds/Elemental/Explosion5.wav
+Elemental/Explosion6,Audio/Sounds/Elemental/Explosion6.wav
+Elemental/Fire,Audio/Sounds/Elemental/Fire.wav
+Elemental/Fire2,Audio/Sounds/Elemental/Fire2.wav
+Elemental/Fire3,Audio/Sounds/Elemental/Fire3.wav
+Elemental/Fireball,Audio/Sounds/Elemental/Fireball.wav
+Elemental/Fireball2,Audio/Sounds/Elemental/Fireball2.wav
+Elemental/Grass,Audio/Sounds/Elemental/Grass.wav
+Elemental/Grass2,Audio/Sounds/Elemental/Grass2.wav
+Elemental/Water1,Audio/Sounds/Elemental/Water1.wav
+Elemental/Water10,Audio/Sounds/Elemental/Water10.wav
+Elemental/Water2,Audio/Sounds/Elemental/Water2.wav
+Elemental/Water3,Audio/Sounds/Elemental/Water3.wav
+Elemental/Water4,Audio/Sounds/Elemental/Water4.wav
+Elemental/Water5,Audio/Sounds/Elemental/Water5.wav
+Elemental/Water6,Audio/Sounds/Elemental/Water6.wav
+Elemental/Water7,Audio/Sounds/Elemental/Water7.wav
+Elemental/Water8,Audio/Sounds/Elemental/Water8.wav
+Elemental/Water9,Audio/Sounds/Elemental/Water9.wav
+Elemental/WaterDrop,Audio/Sounds/Elemental/WaterDrop.wav
+Hit & Impact/Hit1,Audio/Sounds/Hit & Impact/Hit1.wav
+Hit & Impact/Hit2,Audio/Sounds/Hit & Impact/Hit2.wav
+Hit & Impact/Hit3,Audio/Sounds/Hit & Impact/Hit3.wav
+Hit & Impact/Hit5,Audio/Sounds/Hit & Impact/Hit5.wav
+Hit & Impact/Hit6,Audio/Sounds/Hit & Impact/Hit6.wav
+Hit & Impact/Hit7,Audio/Sounds/Hit & Impact/Hit7.wav
+Hit & Impact/Hit8,Audio/Sounds/Hit & Impact/Hit8.wav
+Hit & Impact/Hit9,Audio/Sounds/Hit & Impact/Hit9.wav
+Hit & Impact/Impact,Audio/Sounds/Hit & Impact/Impact.wav
+Hit & Impact/Impact2,Audio/Sounds/Hit & Impact/Impact2.wav
+Hit & Impact/Impact3,Audio/Sounds/Hit & Impact/Impact3.wav
+Hit & Impact/Impact4,Audio/Sounds/Hit & Impact/Impact4.wav
+Hit & Impact/Impact5,Audio/Sounds/Hit & Impact/Impact5.wav
+Jump & Bounce/Bounce,Audio/Sounds/Jump & Bounce/Bounce.wav
+Jump & Bounce/Bounce2,Audio/Sounds/Jump & Bounce/Bounce2.wav
+Jump & Bounce/Bounce3,Audio/Sounds/Jump & Bounce/Bounce3.wav
+Jump & Bounce/Bounce4,Audio/Sounds/Jump & Bounce/Bounce4.wav
+Jump & Bounce/Bounce5,Audio/Sounds/Jump & Bounce/Bounce5.wav
+Jump & Bounce/Jump,Audio/Sounds/Jump & Bounce/Jump.wav
+Jump & Bounce/Jump2,Audio/Sounds/Jump & Bounce/Jump2.wav
+Jump & Bounce/Jump3,Audio/Sounds/Jump & Bounce/Jump3.wav
+Magic & Skill/Fx,Audio/Sounds/Magic & Skill/Fx.wav
+Magic & Skill/Heal,Audio/Sounds/Magic & Skill/Heal.wav
+Magic & Skill/Heal2,Audio/Sounds/Magic & Skill/Heal2.wav
+Magic & Skill/Heal3,Audio/Sounds/Magic & Skill/Heal3.wav
+Magic & Skill/Magic1,Audio/Sounds/Magic & Skill/Magic1.wav
+Magic & Skill/Magic2,Audio/Sounds/Magic & Skill/Magic2.wav
+Magic & Skill/Magic3,Audio/Sounds/Magic & Skill/Magic3.wav
+Magic & Skill/Magic4,Audio/Sounds/Magic & Skill/Magic4.wav
+Magic & Skill/Magic5,Audio/Sounds/Magic & Skill/Magic5.wav
+Magic & Skill/Spirit,Audio/Sounds/Magic & Skill/Spirit.wav
+Magic & Skill/Strange,Audio/Sounds/Magic & Skill/Strange.wav
+Menu/Accept,Audio/Sounds/Menu/Accept.wav
+Menu/Accept2,Audio/Sounds/Menu/Accept2.wav
+Menu/Accept3,Audio/Sounds/Menu/Accept3.wav
+Menu/Accept4,Audio/Sounds/Menu/Accept4.wav
+Menu/Accept5,Audio/Sounds/Menu/Accept5.wav
+Menu/Accept6,Audio/Sounds/Menu/Accept6.wav
+Menu/Accept7,Audio/Sounds/Menu/Accept7.wav
+Menu/Accept8,Audio/Sounds/Menu/Accept8.wav
+Menu/Accept9,Audio/Sounds/Menu/Accept9.wav
+Menu/Cancel,Audio/Sounds/Menu/Cancel.wav
+Menu/Cancel2,Audio/Sounds/Menu/Cancel2.wav
+Menu/Menu10,Audio/Sounds/Menu/Menu10.wav
+Menu/Menu11,Audio/Sounds/Menu/Menu11.wav
+Menu/Menu12,Audio/Sounds/Menu/Menu12.wav
+Menu/Menu5,Audio/Sounds/Menu/Menu5.wav
+Menu/Menu6,Audio/Sounds/Menu/Menu6.wav
+Menu/Menu8,Audio/Sounds/Menu/Menu8.wav
+Menu/Move1,Audio/Sounds/Menu/Move1.wav
+Menu/Move2,Audio/Sounds/Menu/Move2.wav
+Menu/Move3,Audio/Sounds/Menu/Move3.wav
+Menu/Move4,Audio/Sounds/Menu/Move4.wav
+Menu/Move5,Audio/Sounds/Menu/Move5.wav
+Menu/Move6,Audio/Sounds/Menu/Move6.wav
+Menu/Move7,Audio/Sounds/Menu/Move7.wav
+Menu/Move8,Audio/Sounds/Menu/Move8.wav
+Voice/Voice1,Audio/Sounds/Voice/Voice1.wav
+Voice/Voice10,Audio/Sounds/Voice/Voice10.wav
+Voice/Voice2,Audio/Sounds/Voice/Voice2.wav
+Voice/Voice3,Audio/Sounds/Voice/Voice3.wav
+Voice/Voice4,Audio/Sounds/Voice/Voice4.wav
+Voice/Voice5,Audio/Sounds/Voice/Voice5.wav
+Voice/Voice6,Audio/Sounds/Voice/Voice6.wav
+Voice/Voice7,Audio/Sounds/Voice/Voice7.wav
+Voice/Voice8,Audio/Sounds/Voice/Voice8.wav
+Voice/Voice9,Audio/Sounds/Voice/Voice9.wav
+Whoosh & Slash/Launch,Audio/Sounds/Whoosh & Slash/Launch.wav
+Whoosh & Slash/Slash,Audio/Sounds/Whoosh & Slash/Slash.wav
+Whoosh & Slash/Slash2,Audio/Sounds/Whoosh & Slash/Slash2.wav
+Whoosh & Slash/Slash3,Audio/Sounds/Whoosh & Slash/Slash3.wav
+Whoosh & Slash/Slash4,Audio/Sounds/Whoosh & Slash/Slash4.wav
+Whoosh & Slash/Slash5,Audio/Sounds/Whoosh & Slash/Slash5.wav
+Whoosh & Slash/Sword2,Audio/Sounds/Whoosh & Slash/Sword2.wav
+Whoosh & Slash/Whoosh,Audio/Sounds/Whoosh & Slash/Whoosh.wav
+Whoosh & Slash/Whoosh2,Audio/Sounds/Whoosh & Slash/Whoosh2.wav

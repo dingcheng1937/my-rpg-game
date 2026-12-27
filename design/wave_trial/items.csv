@@ -1,0 +1,7 @@
+﻿id,name,desc,price,icon,mods,triggers
+sword,短剑,+24 普攻,165,Items & Weapon/Kunai,dmg=24,
+boots,疾风靴,+35 攻速 · +18 移速,205,Items & Weapon/Boot,ias=35;speed=18,
+armor,守卫甲,+175 生命 · +5 护甲,190,Items & Weapon/Armor,hp=175;armor=5,
+ring,聚魔环,+180 法力 · 每秒回 4,185,Items & Weapon/Ring,mp=180;regen=4,
+amulet,赤色吊坠,普攻吸血 15%,235,Items & Weapon/Amulet,leech=0.15,
+book,秘法书,法伤 +25% · 法吸 8%,190,Spell/BookDarkness,spell=0.25,spell_leech=0.08

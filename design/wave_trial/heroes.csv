@@ -1,0 +1,2 @@
+﻿id,name,title,sprite_dir,scale,start_level,hp,mp,dmg,speed,ias,armor,regen,range,hp_lvl,mp_lvl,dmg_lvl,ias_lvl,armor_lvl,skills,skill_levels,bolt_speed
+ninja_mage,烬林术士,远程法师,Sprites/Actor/Characters/NinjaMageOrange,4.0,6,625,559,57,148,123,2.3,3.0,290,30,40,3,1.5,0.2,tidal_wave|light_seal|crit|thunder,3|1|1|1,540

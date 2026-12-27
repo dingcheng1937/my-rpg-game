@@ -1,0 +1,6 @@
+﻿index,name,enemies,reinforce,hit_scale,hard_hp_scale
+1,林间伏击,mouse|mouse|rex|mouse|mouse|rex,1.85,1.0,1.0
+2,龙群来袭,mouse|dragon|rex|mouse|dragon|rex|mouse|dragon,1.6,1.06,1.06
+3,独眼卫队,eye|mouse|mouse|rex|dragon|rex|dragon|eye,1.4,1.15,1.10
+4,古林围猎,dragon|eye|mouse|rex|mouse|eye|rex|dragon|eye|dragon,1.05,1.35,1.12
+5,赤甲统领,boss|rex|mouse|mouse|dragon|rex|eye,1.1,1.38,1.15

@@ -1,0 +1,5 @@
+﻿id,name,icon,behavior,target,cast_range,windup,power,cost,cd,level_req,fx,sfx,params,desc
+tidal_wave,潮汐波,Spell/WaterCanon,line_sweep,direction,0,0.45,110|180|250|320,100|115|130|145,8.5,,wave,Magic & Skill/Magic1,length=460;width=58;duration=0.45,直线穿透 · 造成 {power} 点法术伤害
+light_seal,光阵,Spell/Explosion,area_delayed,ground,300,0.45,120|160|200|240,100|110|120|130,7.0,,seal,Magic & Skill/Magic3,radius=90;delay=0.5;stun=1.6|1.9|2.2|2.5,延迟 {delay} 秒 · {power} 伤害并眩晕 {stun} 秒
+crit,暴击,Spell/AttackUpgrade,passive_crit,passive,0,0,10|16|22|28,0,0,,,,mult=2,普攻有 {power}% 概率造成 {mult} 倍伤害
+thunder,落雷,Spell/BookThunder,target_strike,enemy,288,0.45,450|675|950,280|420|680,70|60|50,1|11|16,strike,Elemental/Explosion3,delay=0.25,锁定一个敌人 · 造成 {power} 点法术伤害
