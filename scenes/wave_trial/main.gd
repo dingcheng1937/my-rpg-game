@@ -1,6 +1,7 @@
 extends Node2D
 
 const Battle = preload("res://scenes/wave_trial/battle.gd")
+const Data = preload("res://scenes/wave_trial/wave_data.gd")
 const Arena = preload("res://scenes/wave_trial/arena.gd")
 const Actors = preload("res://scenes/wave_trial/actors.gd")
 const Effects = preload("res://scenes/wave_trial/effects.gd")
@@ -11,9 +12,6 @@ const SOUNDS := {
 	"bonus":preload("res://Audio/Sounds/Bonus/PowerUp1.wav"),
 	"win":preload("res://Audio/Sounds/Magic & Skill/Heal.wav"),
 	"loss":preload("res://Audio/Sounds/Menu/Cancel.wav"),
-	"q":preload("res://Audio/Sounds/Magic & Skill/Magic1.wav"),
-	"w":preload("res://Audio/Sounds/Magic & Skill/Magic3.wav"),
-	"r":preload("res://Audio/Sounds/Elemental/Explosion3.wav"),
 	"hit":preload("res://Audio/Sounds/Hit & Impact/Hit1.wav"),
 	"bow":preload("res://Audio/Sounds/Whoosh & Slash/Launch.wav"),
 	"warn":preload("res://Audio/Sounds/Menu/Cancel2.wav"),
@@ -126,10 +124,14 @@ func notify(line: String) -> void:
 	toast_left = 1.8
 
 func play(kind: String) -> void:
-	if muted or not SOUNDS.has(kind): return
+	if muted: return
+	var sound: AudioStream = SOUNDS.get(kind)
+	if kind.begins_with("skill/"):
+		sound = Data.SKILLS[kind.trim_prefix("skill/")].sfx
+	if not sound: return
 	for v in voices:
 		if v.playing: continue
-		v.stream = SOUNDS[kind]
+		v.stream = sound
 		v.volume_db = -21 if kind in ["hit","bow"] else -13
 		v.pitch_scale = 0.73 if kind in ["warn","loss"] else 1.0
 		v.play()

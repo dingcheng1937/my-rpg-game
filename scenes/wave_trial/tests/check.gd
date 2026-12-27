@@ -181,7 +181,7 @@ func _waves() -> bool:
 				and b.hero.level == 6 + index * 3 and b.boons.size() == index,
 				"Wave %d cannot pay out while reinforcements remain" % (index + 1))
 		_clear_wave(b)
-		_check(b.pending.is_empty() and b.wave_kills == Battle.WAVES[index].size(), "Count all kills in wave %d" % (index + 1))
+		_check(b.pending.is_empty() and b.wave_kills == Battle.wave_enemies(index).size(), "Count all kills in wave %d" % (index + 1))
 		if index == 4:
 			break
 		_check(b.phase == "break" and b.offer.size() == 3, "Three offers at wave end")
@@ -275,7 +275,7 @@ func _simulate(use_spells: bool) -> Battle:
 		if b.phase == "break":
 			for index in range(b.inventory.size(), shopping.size()):
 				var item: int = shopping[index]
-				if b.coins < Battle.SHOP[item][2]:
+				if b.coins < Battle.item_price(item):
 					break
 				b.buy(item)
 			var pick := 0

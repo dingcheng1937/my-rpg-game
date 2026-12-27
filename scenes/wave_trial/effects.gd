@@ -4,7 +4,7 @@ extends Node2D
 const LIFETIME := {
 	"move": 0.44, "attack": 0.50, "hit": 0.23, "kill": 0.52,
 	"damage": 0.77, "hurt": 0.75, "magic": 0.82, "gold": 1.0, "heal": 0.75,
-	"q": 0.45, "w": 0.57, "r": 0.54, "boss": 0.62,
+	"wave": 0.45, "seal": 0.57, "strike": 0.54, "boss": 0.62,
 }
 const INK := Color("192039")
 const FROST := Color("68faff")
@@ -82,10 +82,10 @@ func _draw() -> void:
 			"move", "attack": _marker(p, t, fx.kind == "attack")
 			"hit": _sparks(p, t, 28.0, EMBER, 7)
 			"kill": _dissolve(p, t)
-			"q": _wave(p, fx.dest, t)
-			"w": _impact(p, t, 90.0, EMBER, Color("ff652e"))
-			"boss": _impact(p, t, 105.0, Color("ff485d"), Color("8d3acc"))
-			"r": _lightning(p, t)
+			"wave": _wave(p, fx.dest, t)
+			"seal": _impact(p, t, fx.amount, EMBER, Color("ff652e"))
+			"boss": _impact(p, t, fx.amount, Color("ff485d"), Color("8d3acc"))
+			"strike": _lightning(p, t)
 			"heal": _heal(p, t)
 	for bolt in bolts:
 		_bolt(bolt.pos, bolt.dir, bolt.friendly)

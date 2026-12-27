@@ -6,56 +6,13 @@ signal message(line: String)
 
 const MID := Vector2(640, 337)
 const BOUNDS := Rect2(110, 103, 1060, 430)
-const WAVE_NAMES := ["林间伏击", "龙群来袭", "独眼卫队", "古林围猎", "赤甲统领"]
+const Data = preload("res://scenes/wave_trial/wave_data.gd")
+const Behaviors = preload("res://scenes/wave_trial/skill_behaviors.gd")
 const DIFFICULTIES := ["轻松","进阶","险境"]
-const WAVES := [
-	["mouse","mouse","rex","mouse","mouse","rex"],
-	["mouse","dragon","rex","mouse","dragon","rex","mouse","dragon"],
-	["eye","mouse","mouse","rex","dragon","rex","dragon","eye"],
-	["dragon","eye","mouse","rex","mouse","eye","rex","dragon","eye","dragon"],
-	["boss","rex","mouse","mouse","dragon","rex","eye"]
-]
-# Max health, attack, speed, attack range, attack time, reward, armor.
-const MOBS := {
-	"mouse":[110, 17, 69, 36, 1.55, 26, 0],
-	"rex":[215, 29, 53, 40, 1.65, 43, 2],
-	"dragon":[154, 22, 47, 192, 2.25, 48, 1],
-	"eye":[342, 37, 41, 47, 1.85, 69, 3],
-	"boss":[1950, 78, 45, 62, 1.75, 320, 5]
-}
-# Fixed opponents, independent of purchases. W2 at level 9 without boons:
-# 160 HP takes three ordinary hits or two with a sword. Q4 crosses 324 with a book.
-const HP_BY_WAVE := {
-	"mouse":  [110,160,176,188,200],
-	"rex":    [215,324,366,416,460],
-	"dragon": [154,224,256,280,320],
-	"eye":    [342,396,480,550,605],
-	"boss":   [1950,1950,1950,1950,2850]
-}
-const HIT_SCALE := [1.0,1.06,1.15,1.35,1.38]
-const REINFORCEMENTS := [1.85,1.60,1.40,1.05,1.10]
-const SKILLS := ["潮汐波","光阵","暴击","落雷"]
-const POWER := [[110,180,250,320],[120,160,200,240],[10,16,22,28],[450,675,950]]
-const COST := [[100,115,130,145],[100,110,120,130],[0,0,0,0],[280,420,680]]
-const CD := [[8.5,8.5,8.5,8.5],[7.0,7.0,7.0,7.0],[0.0,0.0,0.0,0.0],[70.0,60.0,50.0]]
-const SHOP := [
-	["短剑","+24 普攻",165,"Items & Weapon/Kunai"],
-	["疾风靴","+35 攻速 · +18 移速",205,"Items & Weapon/Boot"],
-	["守卫甲","+175 生命 · +5 护甲",190,"Items & Weapon/Armor"],
-	["聚魔环","+180 法力 · 每秒回 4",185,"Items & Weapon/Ring"],
-	["赤色吊坠","普攻吸血 15%",235,"Items & Weapon/Amulet"],
-	["秘法书","法伤 +25% · 法吸 8%",190,"Spell/BookDarkness"]
-]
-const BOONS := [
-	["追风","攻速 +36，移速 +12","Spell/BookWind"],
-	["狩猎","普攻伤害 +25","Items & Weapon/Arrow"],
-	["星火","法术伤害 +25%","Spell/OrbFire"],
-	["坚壁","生命 +180，护甲 +4","Spell/DefenseUpgrade"],
-	["泉涌","每次击杀回复 40 魔法","Spell/OrbWater"],
-	["余烬","普攻命中时减少技能冷却 1 秒","Spell/AttackUpgrade"],
-	["汲取","造成伤害时恢复 10% 生命","Spell/Heal"],
-	["霜痕","普攻使目标减速 40%，持续 2 秒","Spell/BookIce"]
-]
+
+var hero_id: String
+var skill_ids: Array
+var triggers := {}
 var rng := RandomNumberGenerator.new()
 var spawn_rng := RandomNumberGenerator.new()
 var offer_rng := RandomNumberGenerator.new()
@@ -81,7 +38,7 @@ var inventory: Array = []
 var boons: Array = []
 var offer: Array = []
 var chosen := -1
-var skills := [3,1,1,1]
+var skills: Array
 var points := 0
 var cooldowns := [0.0,0.0,0.0,0.0]
 var atk_time := 0.0
@@ -97,24 +54,40 @@ var total_damage := 0.0
 var total_cost := 0
 var log_lines: Array = []
 var test_resist := 0.25
-var boss_wait := 4.0
 
-func _init(practice := false, seed_value := 0, mode := 1) -> void:
+static func wave_count() -> int:
+	return Data.WAVES.size()
+
+static func wave_enemies(index: int) -> Array:
+	return Data.WAVES[index].enemies
+
+static func item_price(index: int) -> int:
+	return Data.ITEMS[index].price
+
+func _init(practice := false, seed_value := 0, mode := 1, hero_key: String = Data.RULES.default_hero,
+		dummy_key: String = Data.RULES.lab_dummy) -> void:
 	difficulty = clampi(mode,0,DIFFICULTIES.size()-1)
 	if seed_value != 0: rng.seed = seed_value
 	else: rng.randomize()
 	# An extra basic attack must never change the next reinforcement or boon.
 	spawn_rng.seed = rng.seed ^ 0x142857
 	offer_rng.seed = rng.seed ^ 0x30719
-	hero = _unit("hero", MID, 625.0)
-	hero.merge({"max_mp":559.0, "mp":559.0, "dmg":57.0, "speed":148.0, "ias":123.0, "spell":1.0, "armor":2.3, "leech":0.0, "regen":3.0, "range":290.0}, true)
-	hero.level = 6
+	hero_id = hero_key
+	var definition: Dictionary = Data.HEROES[hero_id]
+	skill_ids = definition.skills.duplicate()
+	skills = definition.skill_levels.duplicate()
+	hero = _unit("hero", MID, definition.base.hp)
+	hero.hero_id = hero_id
+	hero.level = definition.start_level
+	hero.mp = definition.base.mp
+	hero.max_mp = hero.mp
+	_recalc()
 	units.append(hero)
 	if practice:
 		phase = "lab"
 		hero.pos = Vector2(523,337)
 		hero.dir = Vector2.RIGHT
-		var dummy := _unit("eye",Vector2(748,337),5000.0)
+		var dummy := _unit(dummy_key,Vector2(748,337),5000.0)
 		dummy.dir = Vector2.LEFT
 		dummy.armor = 0.0
 		units.append(dummy)
@@ -127,29 +100,31 @@ func _unit(kind: String, pos: Vector2, health: float) -> Dictionary:
 	return result
 
 func _prepare() -> void:
-	pending = WAVES[wave].duplicate()
+	pending = wave_enemies(wave).duplicate()
 	next_spawn = 3.0 if wave==0 or difficulty==0 else 2.5
 	wave_time = 0.0
 	wave_kills = 0
 	earned = 0
-	boss_wait = 3.2
 	for spot in [Vector2(179,209),Vector2(1070,201),Vector2(1000,467),Vector2(272,470)]:
+		if pending.is_empty(): break
 		_spawn(spot)
 
 func enemy_health(kind: String, index: int) -> float:
-	if difficulty==0:
-		return MOBS[kind][0]*(1.0+index*0.13 if kind!="boss" else 1.0)
-	return HP_BY_WAVE[kind][index]*([1.0,1.06,1.10,1.12,1.15][index] if difficulty==2 else 1.0)
+	var stats: Dictionary = Data.ENEMIES[kind]
+	if difficulty == 0:
+		return stats.hp * (1.0 + index * stats.easy_growth)
+	return stats.hp_by_wave[index] * (Data.WAVES[index].hard_hp_scale if difficulty == 2 else 1.0)
 
 func _spawn(pos: Vector2) -> void:
 	var kind: String = pending.pop_front()
-	var stats: Array = MOBS[kind]
-	var mob := _unit(kind, pos, enemy_health(kind,wave))
-	mob.dmg = stats[1]*(1.0 if difficulty==0 else HIT_SCALE[wave])
-	if difficulty==2 and wave>0: mob.dmg *= 1.12
+	var stats: Dictionary = Data.ENEMIES[kind]
+	var mob := _unit(kind, pos, enemy_health(kind, wave))
+	mob.dmg = stats.dmg * (1.0 if difficulty == 0 else Data.WAVES[wave].hit_scale)
+	if difficulty == 2 and wave > 0: mob.dmg *= 1.12
 	mob.dir = pos.direction_to(hero.pos)
-	mob.level = wave+1
-	mob.armor = float(stats[6])
+	mob.level = wave + 1
+	mob.armor = stats.armor
+	mob.ability_wait = stats.ability_params.get("first", 0.0)
 	units.append(mob)
 
 func start() -> void:
@@ -169,21 +144,21 @@ func start() -> void:
 	audio.emit("start")
 
 func buy(i: int) -> void:
-	if phase != "break": return
+	if phase != "break" or i < 0 or i >= Data.ITEMS.size(): return
 	if inventory.size() >= 6:
 		message.emit("装备栏已满，右键装备可全价退回")
 		return
-	if coins < SHOP[i][2]:
-		message.emit("金币还差 %d" % (SHOP[i][2] - coins))
+	if coins < item_price(i):
+		message.emit("金币还差 %d" % (item_price(i) - coins))
 		return
 	inventory.append(i)
-	coins -= SHOP[i][2]
+	coins -= item_price(i)
 	_recalc()
 	audio.emit("coin")
 
 func sell(i: int) -> void:
 	if phase != "break" or i < 0 or i >= inventory.size(): return
-	coins += SHOP[inventory.pop_at(i)][2]
+	coins += item_price(inventory.pop_at(i))
 	_recalc()
 	audio.emit("coin")
 
@@ -194,37 +169,85 @@ func choose(i: int) -> void:
 		_recalc()
 		audio.emit("bonus")
 
+func skill(i: int) -> Dictionary:
+	return Data.SKILLS[skill_ids[i]]
+
+func params(i: int, rank := 0) -> Dictionary:
+	var p := {}
+	var values: Dictionary = skill(i).params
+	var level: int = rank if rank > 0 else skills[i]
+	for key in values:
+		p[key] = values[key][level - 1] if values[key] is Array else values[key]
+	return p
+
+func description(i: int, rank := 0) -> String:
+	var s := skill(i)
+	var level: int = rank if rank > 0 else skills[i]
+	var values := params(i, level)
+	values.cost = s.cost[level - 1]
+	values.cd = s.cd[level - 1]
+	values.power = s.power[level - 1]
+	if s.behavior not in ["passive_crit", "self_buff"]:
+		values.power = roundi(values.power * hero.spell)
+	var result: String = s.desc
+	for key in values:
+		var v: Variant = values[key]
+		var label := str(v).trim_suffix(".0") if v is float else str(v)
+		result = result.replace("{" + key + "}", label)
+	return result
+
 func can_upgrade(i: int) -> bool:
-	return skills[i]<POWER[i].size() and (i!=3 or hero.level >= (11 if skills[3]==1 else 16))
+	if i < 0 or i >= skills.size(): return false
+	var s := skill(i)
+	return skills[i] < s.power.size() and hero.level >= s.level_req[skills[i]]
 
 func upgrade(i: int) -> void:
-	if phase!="break" or points<=0: return
+	if phase != "break" or points <= 0 or i < 0 or i >= skills.size(): return
 	if not can_upgrade(i):
-		if skills[i]>=POWER[i].size(): message.emit("该技能已经满级")
-		else: message.emit("终极技能下次升级需要 %d 级" % (11 if skills[3]==1 else 16))
+		var s := skill(i)
+		if skills[i] >= s.power.size(): message.emit("该技能已经满级")
+		else: message.emit("%s 下次升级需要 %d 级" % [s.name, s.level_req[skills[i]]])
 		return
 	points -= 1
 	skills[i] += 1
 	audio.emit("bonus")
 
 func _recalc() -> void:
-	var lvl: int = hero.level - 6
+	var h: Dictionary = Data.HEROES[hero_id]
+	var lvl: int = hero.level - h.start_level
 	var ratio: float = hero.hp / hero.max_hp
 	var mana_ratio: float = hero.mp / hero.max_mp
-	hero.max_hp = 625.0 + 30*lvl + 175*inventory.count(2) + 180*boons.count(3)
-	hero.max_mp = 559.0 + 40*lvl + 180*inventory.count(3)
+	var stats := {}
+	for key in h.base:
+		stats[key] = h.base[key] + h.growth.get(key, 0.0) * lvl
+	triggers.clear()
+	_apply_modifiers(stats, Data.ITEMS, inventory)
+	_apply_modifiers(stats, Data.BOONS, boons)
+	for effect in effects:
+		if effect.type == "self_buff":
+			stats[effect.stat] += effect.amount
+	for key in stats:
+		if key in ["hp", "mp"]: hero["max_" + key] = stats[key]
+		else: hero[key] = stats[key]
 	hero.hp = hero.max_hp * ratio
 	hero.mp = hero.max_mp * mana_ratio
-	hero.armor = 2.3 + 0.2*lvl + 5*inventory.count(2) + 4*boons.count(3)
-	hero.dmg = 57.0 + 3*lvl + 24*inventory.count(0) + 25*boons.count(1)
-	hero.ias = 123.0 + 1.5*lvl + 35*inventory.count(1) + 36*boons.count(0)
-	hero.speed = 148.0 + 18*inventory.count(1) + 12*boons.count(0)
-	hero.spell = 1.0 + 0.25*(inventory.count(5)+boons.count(2))
-	hero.leech = 0.15*inventory.count(4)
-	hero.regen = 3.0 + 4*inventory.count(3)
+
+# Apply each row once in shop order, even when the same item is bought repeatedly.
+func _apply_modifiers(stats: Dictionary, catalog: Array, held: Array) -> void:
+	for i in catalog.size():
+		var count := held.count(i)
+		if not count: continue
+		var row: Dictionary = catalog[i]
+		for key in row.mods:
+			stats[key] += row.mods[key] * count
+		for key in row.triggers:
+			triggers[key] = triggers.get(key, 0.0) + row.triggers[key] * count
 
 func equip_for_practice(run) -> void:
 	if phase!="lab": return
+	hero_id = run.hero_id
+	hero.hero_id = hero_id
+	skill_ids = run.skill_ids.duplicate()
 	hero.level = run.hero.level
 	inventory = run.inventory.duplicate()
 	boons = run.boons.duplicate()
@@ -240,6 +263,9 @@ func preview_wave(shop, bare: bool) -> void:
 	phase = "break"
 	difficulty = shop.difficulty
 	wave = shop.wave
+	hero_id = shop.hero_id
+	skill_ids = shop.skill_ids.duplicate()
+	triggers = shop.triggers.duplicate()
 	hero = shop.hero.duplicate(true)
 	units = [hero]
 	seq = shop.seq
@@ -256,40 +282,46 @@ func preview_wave(shop, bare: bool) -> void:
 	start()
 
 func power(i: int) -> int:
-	return POWER[i][skills[i]-1]
+	return skill(i).power[skills[i]-1]
 
 func cost(i: int) -> int:
-	return COST[i][skills[i]-1]
+	return skill(i).cost[skills[i]-1]
 
 func delay(i: int) -> float:
-	return CD[i][skills[i]-1]
+	return skill(i).cd[skills[i]-1]
 
 func _finish(win: bool) -> void:
 	end_hp = hero.hp / hero.max_hp
 	stop()
 	bolts.clear()
+	var had_buff := effects.any(func(e): return e.type == "self_buff")
 	effects.clear()
+	if had_buff: _recalc()
 	marks.clear()
 	hero.moving = false
 	if not win:
 		phase = "defeat"
 		audio.emit("loss")
-	elif wave == WAVES.size()-1:
+	elif wave == wave_count()-1:
 		phase = "victory"
 		audio.emit("win")
 	else:
 		phase = "break"
-		hero.level += 3
-		points = 1
+		hero.level += Data.RULES.clear_levels
+		points = 0
+		for i in skills.size():
+			if can_upgrade(i):
+				points = 1
+				break
 		_recalc()
-		hero.hp = minf(hero.max_hp, hero.hp+hero.max_hp*0.30)
-		hero.mp = minf(hero.max_mp, hero.mp+hero.max_mp*0.30)
-		for i in 4: cooldowns[i] = maxf(0,cooldowns[i]-20.0)
+		hero.hp = minf(hero.max_hp, hero.hp+hero.max_hp*Data.RULES.clear_recover)
+		hero.mp = minf(hero.max_mp, hero.mp+hero.max_mp*Data.RULES.clear_recover)
+		for i in 4: cooldowns[i] = maxf(0,cooldowns[i]-Data.RULES.clear_cd_refund)
 		atk_time = 0.0
 		chosen = -1
 		offer.clear()
 		var pool: Array = []
-		for j in BOONS.size():
+		for j in Data.BOONS.size():
 			if not boons.has(j): pool.append(j)
 		for j in 3: offer.append(pool.pop_at(offer_rng.randi_range(0,pool.size()-1)))
 		audio.emit("bonus")
@@ -315,13 +347,13 @@ func pick(pos: Vector2, tolerance := 0.0) -> Dictionary:
 	for u in units:
 		if u.id==0 or u.hp<=0: continue
 		var d := pos.distance_to(center(u))
-		if d < (60 if u.kind=="boss" else 34)+tolerance and d<limit:
+		if d < Data.ENEMIES[u.kind].pick_radius+tolerance and d<limit:
 			limit=d
 			best=u
 	return best
 
 func center(u: Dictionary) -> Vector2:
-	return u.pos-Vector2(0, 48 if u.kind=="boss" else (30 if u.id==0 else 22))
+	return u.pos-Vector2(0, 30 if u.id==0 else Data.ENEMIES[u.kind].center_y)
 
 func stop(mode := "idle") -> void:
 	intent = mode
@@ -354,24 +386,25 @@ func issue(pos: Vector2, attack_move := false) -> void:
 		cue.emit("move",destination,Vector2.ZERO,0.0)
 
 func cast(i: int, pos: Vector2) -> void:
-	if phase not in ["fight","lab"]: return
-	if i==2:
-		message.emit("暴击为被动技能，普攻自动触发")
+	if phase not in ["fight", "lab"] or i < 0 or i >= skills.size(): return
+	var s := skill(i)
+	if s.target == "passive":
+		message.emit("%s 为被动技能，普攻自动触发" % s.name)
 		return
-	if cooldowns[i]>0:
+	if cooldowns[i] > 0:
 		message.emit("技能冷却中 · %.1f 秒" % cooldowns[i])
 		return
 	if hero.mp < cost(i):
 		message.emit("法力不足")
 		return
-	var v := pick(pos,38.0)
-	if i==3 and v.is_empty():
-		message.emit("落雷需要选中敌人")
+	var victim := pick(pos, 38.0) if s.target == "enemy" else {}
+	if s.target == "enemy" and victim.is_empty():
+		message.emit("%s 需要选中敌人" % s.name)
 		return
 	stop("cast")
 	cast_slot = i
-	cast_pos = pos
-	cast_id = v.id if i==3 else -1
+	cast_pos = center(hero) if s.target == "self" else pos
+	cast_id = victim.get("id", -1)
 
 func _walk(point: Vector2, dt: float) -> void:
 	hero.dir = hero.pos.direction_to(point)
@@ -379,42 +412,31 @@ func _walk(point: Vector2, dt: float) -> void:
 	hero.pos = hero.pos.move_toward(point,hero.speed*dt).clamp(BOUNDS.position,BOUNDS.end)
 
 func _casting(dt: float) -> void:
-	var v := enemy(cast_id)
-	if cast_slot==3:
+	var i := cast_slot
+	var s := skill(i)
+	if s.target == "enemy":
+		var v := enemy(cast_id)
 		if v.is_empty():
 			stop()
 			return
 		cast_pos = center(v)
 	var from := center(hero)
-	var dir := from.direction_to(cast_pos)
-	if dir==Vector2.ZERO: dir = Vector2.RIGHT
-	if cast_wait<0 and cast_slot!=0 and from.distance_to(cast_pos)>[0,300,0,288][cast_slot]:
-		_walk(cast_pos+Vector2(0,30),dt)
+	var dir: Vector2 = hero.dir if s.target == "self" else from.direction_to(cast_pos)
+	if dir == Vector2.ZERO: dir = Vector2.RIGHT
+	if cast_wait < 0 and s.target in ["enemy", "ground"] and from.distance_to(cast_pos) > s.cast_range:
+		_walk(cast_pos + Vector2(0, 30), dt)
 		return
 	hero.dir = dir
-	hero.windup = -1.0
-	if cast_wait<0: cast_wait = 0.45
+	if cast_wait < 0: cast_wait = s.windup
 	cast_wait -= dt
-	hero.windup = clampf(1.0-cast_wait/0.45,0.0,1.0)
-	if cast_wait>0: return
-	var i := cast_slot
-	var damage: float = power(i)*hero.spell
+	hero.windup = clampf(1.0 - cast_wait / s.windup, 0.0, 1.0) if s.windup > 0 else 1.0
+	if cast_wait > 0: return
 	hero.mp -= cost(i)
 	total_cost += cost(i)
 	cooldowns[i] = delay(i)
-	match i:
-		0:
-			var end := from+dir*460.0
-			effects.append({"type":"wave","pos":from,"origin":from,"dir":dir,"dmg":damage,"hit":[],"t":0.45})
-			cue.emit("q",from,end,0.0)
-			audio.emit("q")
-		1:
-			effects.append({"type":"seal","pos":cast_pos,"dmg":damage,"t":0.50,"stun":[1.6,1.9,2.2,2.5][skills[1]-1]})
-			audio.emit("w")
-		3:
-			effects.append({"type":"strike","pos":cast_pos,"dmg":damage,"t":0.25,"target":cast_id})
-			audio.emit("r")
-	stop("idle" if phase=="lab" else "hold")
+	Behaviors.release(self, i, from, dir)
+	if s.sfx: audio.emit("skill/" + skill_ids[i])
+	stop("idle" if phase == "lab" else "hold")
 
 func _hero_step(dt: float) -> void:
 	hero.moving = false
@@ -452,13 +474,13 @@ func _hero_step(dt: float) -> void:
 	if hero.windup>=1:
 		hero.windup = -1.0
 		atk_time = 92.0/hero.ias
-		var crit := rng.randf()*100 < power(2)
-		var amount: float = (hero.dmg+rng.randi_range(-9,9))*(2.0 if crit else 1.0)
-		_bolt(center(hero),v,amount,true)
+		var mult := Behaviors.attack_multiplier(self)
+		var amount: float = maxf(0.0, hero.dmg + rng.randi_range(-9, 9)) * mult
+		_bolt(center(hero), v, amount, true, Data.HEROES[hero_id].bolt_speed)
 		audio.emit("bow")
 
-func _bolt(origin: Vector2, v: Dictionary, amount: float, friendly: bool) -> void:
-	bolts.append({"pos":origin, "dir":origin.direction_to(center(v)), "id":v.id, "friendly":friendly, "dmg":amount})
+func _bolt(origin: Vector2, v: Dictionary, amount: float, friendly: bool, speed: float) -> void:
+	bolts.append({"pos":origin, "dir":origin.direction_to(center(v)), "id":v.id, "friendly":friendly, "dmg":amount, "speed":speed})
 
 func _damage(v: Dictionary, amount: float, spell := -1) -> void:
 	if v.hp<=0.0: return
@@ -477,18 +499,18 @@ func _damage(v: Dictionary, amount: float, spell := -1) -> void:
 		return
 	cue.emit("damage" if spell<0 else "magic",p,Vector2.ZERO,amount)
 	total_damage += amount
-	var drain: float = 0.1 if boons.has(6) else 0.0
-	if spell<0:
+	var drain: float = triggers.get("drain", 0.0)
+	if spell < 0:
 		drain += hero.leech
-		if boons.has(7): v.slow = 2.0
-		if boons.has(5):
-			for i in 4: cooldowns[i] = maxf(0,cooldowns[i]-1)
+		if triggers.has("on_hit_slow"): v.slow = triggers.on_hit_slow
+		if triggers.has("on_hit_cdr"):
+			for i in skills.size(): cooldowns[i] = maxf(0, cooldowns[i] - triggers.on_hit_cdr)
 	else:
-		drain += 0.08*inventory.count(5)
+		drain += triggers.get("spell_leech", 0.0)
 	if drain>0 and hero.hp>0:
 		hero.hp = minf(hero.max_hp,hero.hp+amount*drain)
 	if target_dummy:
-		log_lines.push_front(("%s    %.1f" % [SKILLS[spell] if spell>=0 else "普攻",amount]).trim_suffix(".0"))
+		log_lines.push_front(("%s    %.1f" % [skill(spell).name if spell>=0 else "普攻",amount]).trim_suffix(".0"))
 		if log_lines.size()>3: log_lines.pop_back()
 		if v.hp<=0: v.hp = v.max_hp
 		return
@@ -496,11 +518,11 @@ func _damage(v: Dictionary, amount: float, spell := -1) -> void:
 	cue.emit("kill",p,Vector2.ZERO,0.0)
 	kill_count += 1
 	wave_kills += 1
-	var reward: int = MOBS[v.kind][5]
+	var reward: int = Data.ENEMIES[v.kind].reward
 	coins += reward
 	earned += reward
 	cue.emit("gold",p+Vector2(0,21),Vector2.ZERO,float(reward))
-	if boons.has(4): hero.mp = minf(hero.max_mp,hero.mp+40)
+	if triggers.has("on_kill_mana"): hero.mp = minf(hero.max_mp, hero.mp + triggers.on_kill_mana)
 	audio.emit("hit")
 
 func _projectiles(dt: float) -> void:
@@ -512,80 +534,61 @@ func _projectiles(dt: float) -> void:
 			continue
 		var p := center(v)
 		b.dir = b.pos.direction_to(p)
-		b.pos = b.pos.move_toward(p,dt*(540 if b.friendly else 232))
+		b.pos = b.pos.move_toward(p,dt * b.speed)
 		if b.pos.distance_squared_to(p)<1:
 			_damage(v,b.dmg)
 			bolts.remove_at(j)
-	for j in range(effects.size()-1,-1,-1):
+	# Released spells advance in this same frame, in reverse insertion order.
+	for j in range(effects.size() - 1, -1, -1):
 		var e: Dictionary = effects[j]
-		e.t -= dt
-		match e.type:
-			"wave":
-				var a: Vector2 = e.pos
-				e.pos = e.origin+e.dir*460.0*(1.0-maxf(0,e.t)/0.45)
-				for u in units:
-					if u.id==0 or e.hit.has(u.id) or u.hp<=0: continue
-					var hit := Geometry2D.get_closest_point_to_segment(center(u),a,e.pos)
-					if hit.distance_to(center(u))<=58:
-						e.hit.append(u.id)
-						_damage(u,e.dmg,0)
-			"seal":
-				if e.t<=0:
-					cue.emit("w",e.pos,Vector2.ZERO,0.0)
-					for u in units:
-						if u.id>0 and u.hp>0 and center(u).distance_to(e.pos)<=90:
-							u.stun = e.stun
-							u.windup = -1.0
-							_damage(u,e.dmg,1)
-			"strike":
-				if e.t<=0:
-					var v := enemy(e.target)
-					if not v.is_empty():
-						cue.emit("r",center(v),Vector2.ZERO,0.0)
-						_damage(v,e.dmg,3)
-		if e.t<=0: effects.remove_at(j)
+		Behaviors.tick(self, e, dt)
+		if e.t <= 0:
+			effects.remove_at(j)
+			if e.type == "self_buff": _recalc()
 	for j in range(marks.size()-1,-1,-1):
 		var m: Dictionary = marks[j]
 		m.t -= dt
 		if m.t<=0:
-			cue.emit("boss",m.pos,Vector2.ZERO,0.0)
+			cue.emit("boss",m.pos,Vector2.ZERO,m.radius)
 			audio.emit("slam")
-			if hero.pos.distance_to(m.pos)<=105: _damage(hero,[196.0,340.0,410.0][difficulty])
+			if hero.pos.distance_to(m.pos) <= m.radius: _damage(hero, m.dmg)
 			marks.remove_at(j)
 
 func _mob_step(mob: Dictionary, dt: float) -> void:
 	mob.moving = false
 	if mob.stun>0 or mob.hp<=0: return
-	var stats: Array = MOBS[mob.kind]
+	var stats: Dictionary = Data.ENEMIES[mob.kind]
 	var p: Vector2 = mob.pos
 	var d := p.distance_to(hero.pos)
-	var reach: float = stats[3]
+	var reach: float = stats.reach
 	mob.dir = p.direction_to(hero.pos)
 	mob.timer = maxf(0,mob.timer-dt)
-	if mob.kind=="boss":
-		boss_wait -= dt
-		if boss_wait<=0:
-			boss_wait=4.8
-			marks.append({"pos":hero.pos,"t":1.35})
+	if stats.ability == "slam":
+		mob.ability_wait -= dt
+		if mob.ability_wait <= 0:
+			var params: Dictionary = stats.ability_params
+			mob.ability_wait = params.interval
+			marks.append({"pos": hero.pos, "t": params.telegraph, "duration": params.telegraph,
+				"radius": params.radius, "dmg": params.dmg[difficulty], "source": stats.name})
 			audio.emit("warn")
-	if mob.windup>=0:
-		mob.windup += dt/(0.57 if mob.kind=="boss" else 0.35)
-		if mob.windup>=1:
-			mob.timer = stats[4]-0.35
+	if mob.windup >= 0:
+		mob.windup += dt / stats.windup
+		if mob.windup >= 1:
+			mob.timer = stats.recovery
 			mob.windup = -1.0
-			if mob.kind=="dragon": _bolt(center(mob),hero,mob.dmg,false)
+			if stats.attack == "ranged": _bolt(center(mob), hero, mob.dmg, false, stats.bolt_speed)
 			elif d<reach+24: _damage(hero,mob.dmg)
 		return
 	var push := Vector2.ZERO
 	for other in units:
 		if other.id==0 or other.id==mob.id or other.hp<=0: continue
-		var space := 51 if "boss" in [other.kind,mob.kind] else 33
+		var space := maxf(stats.spacing, Data.ENEMIES[other.kind].spacing)
 		var gap := p.distance_to(other.pos)
 		if gap<space:
 			push += other.pos.direction_to(p)*(space-gap)*4.0
 	if d>reach:
 		mob.moving=true
-		p += mob.dir*stats[2]*(0.6 if mob.slow>0 else 1.0)*dt
+		p += mob.dir * stats.speed * (1.0 - Data.RULES.slow_ratio if mob.slow > 0 else 1.0) * dt
 	elif mob.timer<=0:
 		mob.windup=0.0
 	mob.pos = (p+push*dt).clamp(BOUNDS.position,BOUNDS.end)
@@ -613,7 +616,7 @@ func step(dt: float) -> void:
 			var spawn: Vector2 = spots[spawn_rng.randi_range(0,3)]
 			if spawn.distance_to(hero.pos)<240: spawn = 2*MID-spawn
 			_spawn(spawn.clamp(BOUNDS.position,BOUNDS.end))
-			next_spawn = 1.85 if difficulty==0 else REINFORCEMENTS[wave]
+			next_spawn = 1.85 if difficulty==0 else Data.WAVES[wave].reinforce
 	for i in 4: cooldowns[i] = maxf(0,cooldowns[i]-dt)
 	atk_time = maxf(0,atk_time-dt)
 	_hero_step(dt)

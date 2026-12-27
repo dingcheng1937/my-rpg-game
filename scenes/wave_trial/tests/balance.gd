@@ -59,7 +59,7 @@ func _play(seed_value: int, purchases: Array) -> Dictionary:
 		if b.phase == "break":
 			for index in range(b.inventory.size(), purchases.size()):
 				var item: int = purchases[index]
-				if b.coins < Battle.SHOP[item][2]:
+				if b.coins < Battle.item_price(item):
 					break
 				b.buy(item)
 			for boon in [1, 6, 0, 5, 4, 2, 3, 7]:
@@ -102,7 +102,7 @@ func _report(label: String, runs: Array) -> void:
 			seconds += run.time
 			hp += run.hp
 	print("%s: %d/%d wins; wins only: %s s, %s HP" % [label, wins, runs.size(), _mean(seconds, wins), _mean(hp, wins)])
-	for wave in Battle.WAVES.size():
+	for wave in Battle.wave_count():
 		var reached := 0
 		var cleared := 0
 		var elapsed := 0.0

@@ -1,27 +1,7 @@
 extends Node2D
 ## All regions use the same 1280 x 720 coordinate system as pointer commands.
-const FACE := preload("res://Sprites/Actor/Characters/NinjaMageOrange/Faceset.png")
-const ICONS := {
-	"Spell/WaterCanon":preload("res://Sprites/Ui/Skill Icon/Spell/WaterCanon.png"),
-	"Spell/Explosion":preload("res://Sprites/Ui/Skill Icon/Spell/Explosion.png"),
-	"Spell/AttackUpgrade":preload("res://Sprites/Ui/Skill Icon/Spell/AttackUpgrade.png"),
-	"Spell/BookThunder":preload("res://Sprites/Ui/Skill Icon/Spell/BookThunder.png"),
-	"Items & Weapon/Money":preload("res://Sprites/Ui/Skill Icon/Items & Weapon/Money.png"),
-	"Items & Weapon/Kunai":preload("res://Sprites/Ui/Skill Icon/Items & Weapon/Kunai.png"),
-	"Items & Weapon/Boot":preload("res://Sprites/Ui/Skill Icon/Items & Weapon/Boot.png"),
-	"Items & Weapon/Armor":preload("res://Sprites/Ui/Skill Icon/Items & Weapon/Armor.png"),
-	"Items & Weapon/Ring":preload("res://Sprites/Ui/Skill Icon/Items & Weapon/Ring.png"),
-	"Items & Weapon/Amulet":preload("res://Sprites/Ui/Skill Icon/Items & Weapon/Amulet.png"),
-	"Spell/BookDarkness":preload("res://Sprites/Ui/Skill Icon/Spell/BookDarkness.png"),
-	"Spell/BookWind":preload("res://Sprites/Ui/Skill Icon/Spell/BookWind.png"),
-	"Items & Weapon/Arrow":preload("res://Sprites/Ui/Skill Icon/Items & Weapon/Arrow.png"),
-	"Spell/OrbFire":preload("res://Sprites/Ui/Skill Icon/Spell/OrbFire.png"),
-	"Spell/DefenseUpgrade":preload("res://Sprites/Ui/Skill Icon/Spell/DefenseUpgrade.png"),
-	"Spell/OrbWater":preload("res://Sprites/Ui/Skill Icon/Spell/OrbWater.png"),
-	"Spell/Heal":preload("res://Sprites/Ui/Skill Icon/Spell/Heal.png"),
-	"Spell/BookIce":preload("res://Sprites/Ui/Skill Icon/Spell/BookIce.png"),
-}
-const SPELLS := ["Spell/WaterCanon","Spell/Explosion","Spell/AttackUpgrade","Spell/BookThunder"]
+const Data = preload("res://scenes/wave_trial/wave_data.gd")
+const MONEY := preload("res://Sprites/Ui/Skill Icon/Items & Weapon/Money.png")
 const INK := Color("0a131f")
 const PANEL := Color("132532")
 const LIFT := Color("233d4c")
@@ -97,8 +77,8 @@ func _panel(r: Rect2, fill := PANEL, rim := TRIM, cut := 6) -> void:
 	_box(r.grow(-3),fill,cut-2)
 	draw_rect(Rect2(r.position+Vector2(cut,3),Vector2(r.size.x-2*cut,1)),Color("ffffff1f"))
 
-func _icon(k: String, x: float,y: float,side: float, mod := Color.WHITE) -> void:
-	draw_texture_rect(ICONS[k],Rect2(x,y,side,side),false,mod)
+func _icon(texture: Texture2D, x: float,y: float,side: float, mod := Color.WHITE) -> void:
+	draw_texture_rect(texture,Rect2(x,y,side,side),false,mod)
 
 func _gem(p: Vector2, r: int, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([p+Vector2(0,-r),p+Vector2(r,0),p+Vector2(0,r),p+Vector2(-r,0)]),color)
@@ -128,7 +108,7 @@ func _top() -> void:
 		_panel(Rect2(230,23,94,42),INK,RULE)
 		_txt(b.DIFFICULTIES[b.difficulty],277,43,17,GOLD,true)
 	_panel(Rect2(465,10,350,70))
-	var title: String = "第 %d 波     /     %s" % [b.wave+1,b.WAVE_NAMES[b.wave]]
+	var title: String = "第 %d 波     /     %s" % [b.wave+1,Data.WAVES[b.wave].name]
 	if b.phase=="lab": title="练 习 场     /     伤害测试"
 	elif g.trial_shop!=null:
 		title="%s试打   /   第 %d 波   %.1f 秒" % ["空装" if g.trial_bare else "带装",b.wave+1,b.wave_time]
@@ -141,7 +121,7 @@ func _top() -> void:
 	_gem(Vector2(488,38),5,TRIM)
 	_gem(Vector2(792,38),5,TRIM)
 	_panel(Rect2(950,17,123,52))
-	_icon("Items & Weapon/Money",962,25,36)
+	_icon(MONEY,962,25,36)
 	_txt(str(b.coins),1031,42,21,GOLD,true)
 	_button(Rect2(1082,17,78,52),"静音" if g.muted else "音效","audio")
 	_button(Rect2(1168,17,94,52),"暂停  Ⅱ","pause")
@@ -169,10 +149,10 @@ func _footer() -> void:
 		_gem(Vector2(x+1,605),5,GOLD)
 		_gem(Vector2(x+1,700),5,GOLD)
 	_panel(Rect2(18,601,97,99),Color("284659"),GOLD)
-	draw_texture_rect(FACE,Rect2(26,607,82,82),false)
+	draw_texture_rect(Data.HEROES[b.hero_id].tex.face,Rect2(26,607,82,82),false)
 	_panel(Rect2(38,675,60,34),INK,TRIM)
 	_txt("Lv.%d" % h.level,68,691,16,GOLD,true)
-	_txt("烬林术士",130,608,19,LIGHT)
+	_txt(Data.HEROES[b.hero_id].name,130,608,19,LIGHT)
 	_txt("攻击 %d–%d" % [h.dmg-9,h.dmg+9],256,609,16,GOLD)
 	_bar(130,626,270,h.hp,h.max_hp,Color("2eac82"),Color("177457"))
 	_bar(130,651,270,h.mp,h.max_mp,Color("3189ce"),Color("245495"))
@@ -181,19 +161,19 @@ func _footer() -> void:
 	_txt("随身装备",880,611,18,LIGHT)
 	_txt("%d / 6" % b.inventory.size(),971,612,15,MUTED)
 	for i in b.boons.size():
-		var boon: Array = b.BOONS[b.boons[i]]
+		var boon: Dictionary = Data.BOONS[b.boons[i]]
 		var x: int = 1032+i*32
-		if Rect2(x,597,28,28).has_point(g.cursor): tip=[boon[0],boon[1],"本局强化"]
-		_icon(boon[2],x,598,25)
+		if Rect2(x,597,28,28).has_point(g.cursor): tip=[boon.name,boon.desc,"本局强化"]
+		_icon(boon.icon,x,598,25)
 	_button(Rect2(1165,593,99,35),"返回 F2" if b.phase=="lab" else "练习 F2","lab",false,15)
 	for i in 6:
 		var r := Rect2(879+65*i,634,58,55)
 		var over := _region(r,"item",i)
 		_panel(r,INK,GOLD if over else RULE,5)
 		if i<b.inventory.size():
-			var item: Array = b.SHOP[b.inventory[i]]
-			_icon(item[3],r.position.x+5,r.position.y+4,48)
-			if over: tip=[item[0],item[1],"右键退回  %d 金币" % item[2] if b.phase=="break" else "波间可全价退回"]
+			var item: Dictionary = Data.ITEMS[b.inventory[i]]
+			_icon(item.icon,r.position.x+5,r.position.y+4,48)
+			if over: tip=[item.name,item.desc,"右键退回  %d 金币" % item.price if b.phase=="break" else "波间可全价退回"]
 		else:
 			_gem(r.get_center(),9,Color("294053"))
 			_gem(r.get_center(),6,INK)
@@ -206,7 +186,7 @@ func _spell(i: int) -> void:
 	var up: bool = b.phase=="break" and b.points>0 and b.can_upgrade(i)
 	var active: bool = g.aiming==i or b.cast_slot==i
 	_panel(r,INK,AQUA if active or up else (GOLD if over else RULE))
-	_icon(SPELLS[i],x+9,604,64)
+	_icon(b.skill(i).icon,x+9,604,64)
 	if b.cooldowns[i]>0:
 		var grey: float = 64*b.cooldowns[i]/b.delay(i)
 		draw_rect(Rect2(x+9,604,64,grey),Color("0a131fdc"))
@@ -219,21 +199,15 @@ func _spell(i: int) -> void:
 	if up:
 		_box(Rect2(x+57,595,27,26),AQUA,4)
 		_txt("+",x+71,607,22,INK,true)
-	var count: int = b.POWER[i].size()
+	var count: int = b.skill(i).power.size()
 	for j in count:
 		draw_rect(Rect2(x+41-count*9+j*18,676,15,4),GOLD if j<b.skills[i] else RULE)
-	_txt(b.SKILLS[i],x+41,697,16,AQUA if up else TEXT,true)
+	_txt(b.skill(i).name,x+41,697,16,AQUA if up else TEXT,true)
 	if over:
-		var base: int = b.power(i)
-		var p: int = base if i==2 else roundi(base*b.hero.spell)
-		var desc: String = [
-			"直线穿透  ·  %d 点法术伤害" % p,
-			"延迟 0.5 秒  ·  %d 伤害并眩晕 %.1f 秒" % [p,1.6+(b.skills[1]-1)*0.3],
-			"普攻有 %d%% 概率造成双倍伤害" % p,
-			"锁定一个敌人  ·  %d 点法术伤害" % p][i]
-		var line := "被动技能" if i==2 else "法力 %d     冷却 %.1f 秒" % [b.cost(i),b.delay(i)]
-		if up: line = "点击升级    基础数值 %d  →  %d" % [base,b.POWER[i][b.skills[i]]]
-		tip=["%s    等级 %d" % [b.SKILLS[i],b.skills[i]],desc,line]
+		var skill: Dictionary = b.skill(i)
+		var line := "被动技能" if skill.target == "passive" else "法力 %d     冷却 %.1f 秒" % [b.cost(i), b.delay(i)]
+		if up: line = "升级后    " + b.description(i, b.skills[i] + 1)
+		tip = ["%s    等级 %d" % [skill.name, b.skills[i]], b.description(i), line]
 
 func _ready_prompt() -> void:
 	_button(Rect2(508,458,264,57),"迎战第 1 波     空格","go",true,21)
@@ -243,7 +217,7 @@ func _ready_prompt() -> void:
 	_txt("右键移动或攻击     ·     "+keys,640,548,17,LIGHT,true)
 
 func _combat_info() -> void:
-	var total: int = b.WAVES[b.wave].size()
+	var total: int = Data.WAVES[b.wave].enemies.size()
 	var info := "已击败   %d / %d" % [b.wave_kills,total]
 	if b.units.size()==1 and not b.pending.is_empty():
 		info="增援将至   %.1f 秒" % b.next_spawn
@@ -275,31 +249,31 @@ func _market() -> void:
 	_txt("选择一项强化" if b.chosen<0 else "已获得强化",145,166,17,LIGHT)
 	_txt("本局持续生效",282,166,15,MUTED)
 	for i in 3:
-		var choice: Array = b.BOONS[b.offer[i]]
+		var choice: Dictionary = Data.BOONS[b.offer[i]]
 		var r := Rect2(141+i*335,185,325,88)
 		var over := _region(r,"boon",i)
 		var active: bool = b.chosen==i
 		var available: bool = b.chosen<0 or active
 		_panel(r,Color("19403f") if active else (LIFT if available else INK),AQUA if active else (GOLD if available and over else RULE))
 		var x := r.position.x
-		_icon(choice[2],x+14,205,48,Color.WHITE if available else Color("778188"))
-		_txt(choice[0]+("   ·   已选" if active else ""),x+74,211,18,AQUA if active else (GOLD if available else MUTED))
-		_txt(choice[1],x+74,245,14,TEXT if available else MUTED)
+		_icon(choice.icon,x+14,205,48,Color.WHITE if available else Color("778188"))
+		_txt(choice.name+("   ·   已选" if active else ""),x+74,211,18,AQUA if active else (GOLD if available else MUTED))
+		_txt(choice.desc,x+74,245,14,TEXT if available else MUTED)
 	_txt("补给商店",145,299,17,LIGHT)
 	_txt("左键购买，右键下方装备可退回",245,299,15,MUTED)
-	var enemies: Array = b.WAVES[b.wave+1]
+	var enemies: Array = Data.WAVES[b.wave+1].enemies
 	var focus := "boss" if enemies.has("boss") else ("eye" if enemies.has("eye") else "rex")
 	var label: String = {"boss":"赤甲统领","eye":"独眼卫兵","rex":"灰霸王龙"}[focus]
 	_txt("下波 %s   %d 生命    ·    当前 Q 伤害 %d" % [label,ceili(b.enemy_health(focus,b.wave+1)),roundi(b.power(0)*b.hero.spell)],939,299,15,AQUA,true)
-	for i in b.SHOP.size():
-		var item: Array = b.SHOP[i]
+	for i in Data.ITEMS.size():
+		var item: Dictionary = Data.ITEMS[i]
 		var r := Rect2(141+i*167.5,319,157,101)
 		var over := _region(r,"shop",i)
 		_panel(r,LIFT if over else INK,GOLD if over else RULE)
-		_icon(item[3],r.position.x+15,333,42)
-		_txt(item[0],r.position.x+65,343,16,TEXT)
-		_txt("%d 金" % item[2],r.position.x+65,368,15,GOLD if b.coins>=item[2] else MUTED)
-		_txt(item[1],r.get_center().x,397,13,MUTED,true)
+		_icon(item.icon,r.position.x+15,333,42)
+		_txt(item.name,r.position.x+65,343,16,TEXT)
+		_txt("%d 金" % item.price,r.position.x+65,368,15,GOLD if b.coins>=item.price else MUTED)
+		_txt(item.desc,r.get_center().x,397,13,MUTED,true)
 	draw_rect(Rect2(144,439,990,1),RULE)
 	var text := "点击下方带 + 的技能升级" if b.points>0 else "可试打下一波，胜负不影响进度"
 	if b.chosen<0: text="先选一项强化，再升级下方技能" if b.points>0 else "再选一项强化即可开战"
@@ -326,7 +300,7 @@ func _trial_record(bare: bool, x: int) -> void:
 	if not info.cleared: summary = "%.1f 秒阵亡    击败 %d" % [info.time,info.kills]
 	_txt(summary,x+79,551,16,AQUA if info.cleared else RED)
 	for j in info.gear.size():
-		_icon(b.SHOP[info.gear[j]][3],x+305+j*29,538,26)
+		_icon(Data.ITEMS[info.gear[j]].icon,x+305+j*29,538,26)
 
 func _lab() -> void:
 	_panel(Rect2(24,104,268,424))
@@ -351,7 +325,7 @@ func _result() -> void:
 	draw_rect(Rect2(0,80,1280,502),Color("040e1b9a"))
 	_panel(Rect2(355,145,570,340),PANEL,GOLD if win else TRIM,12)
 	_txt("试 炼 完 成" if win else "试 炼 失 败",640,211,38,GOLD if win else RED,true)
-	_txt("第 %d 波   ·   %s" % [b.wave+1,b.WAVE_NAMES[b.wave]],640,270,21,TEXT,true)
+	_txt("第 %d 波   ·   %s" % [b.wave+1,Data.WAVES[b.wave].name],640,270,21,TEXT,true)
 	_txt("击败 %d    ·    总伤害 %d    ·    战斗用时 %.1f 秒" % [b.kill_count,roundi(b.total_damage),b.clock],640,326,18,AQUA,true)
 	_button(Rect2(498,386,284,59),"再来一局     空格","new",true,20)
 
