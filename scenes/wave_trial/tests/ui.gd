@@ -1,0 +1,144 @@
+extends SceneTree
+## Input-level smoke test. Optional -- --capture=<existing-directory> saves gameplay frames.
+const Trial := preload("res://scenes/wave_trial/main.tscn")
+var game
+var out_dir := ""
+var failures := 0
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--capture="): out_dir=arg.trim_prefix("--capture=")
+	call_deferred("_run")
+
+func _key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = code
+	root.push_input(event,true)
+
+func _click(pos: Vector2, right := false) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = pos
+	event.button_index = MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT
+	event.pressed = true
+	root.push_input(event,true)
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(message)
+
+func _frame(file: String) -> void:
+	for i in 3: await process_frame
+	if out_dir.is_empty(): return
+	await RenderingServer.frame_post_draw
+	var err := root.get_texture().get_image().save_png(out_dir.path_join("wave-"+file+".png"))
+	_check(err==OK,"Capture "+file)
+
+func _run() -> void:
+	if not out_dir.is_empty():
+		root.mode = Window.MODE_WINDOWED
+		root.size = Vector2i(1280,720)
+		root.move_to_center()
+	game = Trial.instantiate()
+	root.add_child(game)
+	game.muted = true
+	await _frame("ready")
+	_key(KEY_D)
+	_check(game.sim.difficulty==2,"Difficulty cycles on ready screen")
+	_key(KEY_D)
+	_key(KEY_D)
+	_click(Vector2(645,483))
+	_check(game.sim.phase=="fight","Click starts the fight")
+	_key(KEY_D)
+	_check(game.sim.difficulty==1,"Difficulty locks during a run")
+	_click(Vector2(523,351),true)
+	_check(game.sim.intent=="move","Mouse move order")
+	_key(KEY_A)
+	_click(Vector2(673,280))
+	_check(game.sim.intent=="advance","Attack move order")
+	_key(KEY_S)
+	_check(game.sim.intent=="idle","Stop")
+	_key(KEY_H)
+	_check(game.sim.intent=="hold","Hold")
+	_key(KEY_F1)
+	await _frame("pause")
+	_check(game.paused,"Pause")
+	_key(KEY_ESCAPE)
+	_key(KEY_Q)
+	_click(Vector2(275,430))
+	_check(game.sim.cast_slot==0,"Left click confirms skill")
+	for i in 40: game.sim.step(1.0/60)
+	await _frame("fight")
+	var old = game.sim
+	var cd: float = old.cooldowns[0]
+	var hp: float = old.hero.hp
+	_key(KEY_F2)
+	await _frame("lab")
+	_check(game.sim.phase=="lab","Enter lab")
+	_key(KEY_W)
+	_click(Vector2(748,315))
+	for i in 65: game.sim.step(1.0/60)
+	_check(game.sim.total_damage==90.0,"Stun via key and mouse")
+	_key(KEY_T)
+	_check(game.sim.total_damage==0.0,"Lab reset")
+	_click(Vector2(112,435))
+	_key(KEY_T)
+	_check(game.sim.test_resist==0.0,"Reset preserves resistance")
+	_key(KEY_F2)
+	_check(game.sim==old and cd==old.cooldowns[0] and old.hero.hp==hp,"Return to frozen run")
+	for i in 7:
+		for u in old.units:
+			if u.id>0: old._damage(u,99999)
+		old.next_spawn = 0.0
+		old.step(1.0/60)
+	await _frame("market")
+	_check(old.phase=="break","Reached the wave shop")
+	_click(Vector2(234,226))
+	_click(Vector2(207,362))
+	_click(Vector2(480,630))
+	_check(old.chosen==0 and old.points==0 and old.inventory==[0],"Reward and upgrade buttons")
+	_key(KEY_F2)
+	_key(KEY_B)
+	_check(game.sim.hero.dmg==old.hero.dmg and game.sim.skills==old.skills and game.sim.hero.level==9,"Lab copies gear, boons and skill upgrades")
+	_key(KEY_C)
+	game.cursor = Vector2(748,315)
+	_key(KEY_Q)
+	for i in 60: game.sim.step(1.0/60)
+	_check(is_equal_approx(game.sim.total_damage,320.0*0.75*old.hero.spell),"Quick cast reflects Q upgrade and equipment")
+	_key(KEY_F2)
+	await _frame("upgraded")
+	_click(Vector2(532,472))
+	_check(game.sim!=old and game.sim.wave==1 and game.sim.inventory.is_empty(),"Start a gearless trial")
+	await _frame("trial")
+	_key(KEY_F2)
+	_key(KEY_F3)
+	_check(game.sim.phase=="lab","Practice cannot overwrite the trial checkpoint")
+	_key(KEY_F2)
+	_key(KEY_F3)
+	_check(game.sim==old and game.records.is_empty(),"Abort without recording a result")
+	await _frame("abort")
+	_click(Vector2(532,472))
+	game.sim._damage(game.sim.hero,2000)
+	await _frame("trial_loss")
+	_check(game.sim==old and not game.records[true].cleared and old.coins==25,"Losing a trial returns to the shop")
+	_click(Vector2(691,472))
+	_check(game.sim!=old and game.sim.inventory==[0],"Start the equipped trial")
+	for i in 12:
+		for u in game.sim.units:
+			if u.id>0: game.sim._damage(u,99999)
+		game.sim.next_spawn = 0.0
+		game.sim.step(1.0/60)
+	await _frame("trial_results")
+	_check(game.sim==old and game.records[false].cleared and old.coins==25 and old.kill_count==6, "Trial wins never farm rewards")
+	_click(Vector2(900,662),true)
+	_check(old.inventory.is_empty(),"Right-click sells gear")
+	_key(KEY_SPACE)
+	_check(old.phase=="fight" and old.wave==1 and game.records.is_empty(),"Advance")
+	old._damage(old.hero,2000)
+	old.step(1.0/60)
+	await _frame("end")
+	_key(KEY_SPACE)
+	_check(game.sim.phase=="ready" and game.sim!=old,"Replay")
+	print("UI smoke test completed with %d failure(s)" % failures)
+	quit(1 if failures>0 else 0)
