@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "description": "外部合集的相对路径与校验值。local_copy 相对于 data/dota，空值表示仅在外部归档。",
+  "files": [
+    {
+      "archive_path": "归档/03-娱乐与改版/[未加密]DotA v6.68c 娱乐版-DOTA疑问.txt",
+      "bytes": 474,
+      "sha256": "708bfdb6e28681896984c45b4a89dcfa37f03dbd2cdf4b9b4b70d1c23daf9ae8",
+      "local_copy": null
+    },
+    {
+      "archive_path": "归档/03-娱乐与改版/[未加密]DotA v6.68c 娱乐版.w3x",
+      "bytes": 2637725,
+      "sha256": "a94eac7c2b4bf3a8ffaaf4102134dfac1637853d9ebc918757510131f2f64c7a",
+      "local_copy": null
+    },
+    {
+      "archive_path": "归档/01-旧版对照/[未加密]DotA War v6.80最终汉化版.w3x",
+      "bytes": 3440279,
+      "sha256": "040abb3232e2952b0352bdef531587ecbc237275b8c49e9e4dd044afd2e48ecb",
+      "local_copy": null
+    },
+    {
+      "archive_path": "归档/02-历史与触发器/DOTA 5.84未加密版.w3x",
+      "bytes": 1935255,
+      "sha256": "60f564238b9b48b371188c3fb8baef1475942b0e63dd65c72624605c33daf246",
+      "local_copy": null
+    },
+    {
+      "archive_path": "归档/03-娱乐与改版/DotA 全逆天模拟触发未加密版.w3x",
+      "bytes": 16509178,
+      "sha256": "cb2783e346fbdb8f5d1803a9a70d3dd9cd743bfd1b909ac2fcb342afa6a1c6a7",
+      "local_copy": null
+    },
+    {
+      "archive_path": "归档/03-娱乐与改版/DotA N 2.0.w3x",
+      "bytes": 6251115,
+      "sha256": "5bdcc276107daafc70da0202e7ff7a6731d16cb251360100d8fc55d09234e0f1",
+      "local_copy": null
+    },
+    {
+      "archive_path": "归档/03-娱乐与改版/DotA N.w3x",
+      "bytes": 9234983,
+      "sha256": "ef4b6b361792de6937ea0af33196a802a032e2c6009baabe4483b101deaa2bd0",
+      "local_copy": null
+    },
+    {
+      "archive_path": "归档/03-娱乐与改版/DotA open全英雄未加密开源v2.6.3311.w3x",
+      "bytes": 9790738,
+      "sha256": "b0d204bcae0576536b9f58b4fb18f2fa81a9d619bc65b6f25ceed3359799219e",
+      "local_copy": null
+    },
+    {
+      "archive_path": "归档/01-旧版对照/DotA openObjcet未加密开源v2.0.2784.w3x",
+      "bytes": 9786250,
+      "sha256": "f38da423a952006d26922af6c04bde9dabd9ddeda5daf8265b171e922b32b465",
+      "local_copy": null
+    },
+    {
+      "archive_path": "配套资料/DotA openObjcet未加密开源v2.6.3311_objects.w3o",
+      "bytes": 3239765,
+      "sha256": "0e9ee88ec622896d065ca1fb89221a4d406c643d59eaa458311d94ee6159888c",
+      "local_copy": "sources/openobjects-2.6/DotA openObjcet未加密开源v2.6.3311_objects.w3o"
+    },
+    {
+      "archive_path": "配套资料/DotA openObjcet未加密开源v2.6.3311_triggers.wct",
+      "bytes": 10772,
+      "sha256": "63f33f374db2ebbd14a194ce194965271836f013165d0c9adec55390c844e4e5",
+      "local_copy": "sources/openobjects-2.6/DotA openObjcet未加密开源v2.6.3311_triggers.wct"
+    },
+    {
+      "archive_path": "配套资料/DotA openObjcet未加密开源v2.6.3311_triggers.wtg",
+      "bytes": 4625656,
+      "sha256": "c23bf2306cff4e2cd4e707d1f3571c4a08c341ce32bc358c69ef5abb85a16031",
+      "local_copy": "sources/openobjects-2.6/DotA openObjcet未加密开源v2.6.3311_triggers.wtg"
+    },
+    {
+      "archive_path": "DotA openObjcet未加密开源v2.6.3311.w3x",
+      "bytes": 11506089,
+      "sha256": "cce637404af9aee490080552c29fe2596ef7a384ed712014fff5736bd56d6a28",
+      "local_copy": "sources/openobjects-2.6/DotA openObjcet未加密开源v2.6.3311.w3x"
+    },
+    {
+      "archive_path": "归档/04-优化打包/DotA openObjcet优化版v2.6.3311.w3x",
+      "bytes": 7340987,
+      "sha256": "9303e6c2eb39c052a0b233e9085840192b7549857f9fac846038944adedd79f3",
+      "local_copy": null
+    },
+    {
+      "archive_path": "DotA.Allstars.v6.83d.Open.Ver.0.1.w3x",
+      "bytes": 9260830,
+      "sha256": "2cbf5400edff93d274b2343756f8a79938fc07a7cca24c24f60f066f4b915c5d",
+      "local_copy": "sources/6.83d/DotA.Allstars.v6.83d.Open.Ver.0.1.w3x"
+    },
+    {
+      "archive_path": "归档/02-历史与触发器/DotA纯T - 未加密 (1).w3x",
+      "bytes": 5221427,
+      "sha256": "7ef6302765df6837bf97448972cd099087d568e9366e3364a16ab9ddafa26876",
+      "local_copy": null
+    },
+    {
+      "archive_path": "归档/02-历史与触发器/DotA纯T - 未加密.w3x",
+      "bytes": 4892189,
+      "sha256": "54a4a1b2e9624c6c07e457a04cf3d63b653e0b94d1cca113e304d530ccdaf7be",
+      "local_copy": null
+    }
+  ]
+}

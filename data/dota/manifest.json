@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "baseline": "6.83d",
+  "game": {
+    "heroes": "game/heroes.json",
+    "items": "game/items.json",
+    "lane": "game/lane.json"
+  },
+  "catalog": {
+    "maps": "catalog/maps.json",
+    "heroes": "catalog/dota-heroes-26-vs-683d.csv"
+  },
+  "versions": {
+    "6.83d": {
+      "role": "baseline",
+      "map": "DotA.Allstars.v6.83d.Open.Ver.0.1.w3x",
+      "revision": "4900db4be40fcd591e55c72678482b18abd2a322",
+      "release": "https://github.com/ifshuaishuai/OpenDotA-6.83d/releases/tag/Ver_01",
+      "snapshot": "reference/6.83d/opendota-683d.json",
+      "tables": {
+        "units": "reference/6.83d/units.json",
+        "abilities": "reference/6.83d/abilities.json",
+        "items": "reference/6.83d/items.json",
+        "recipes": "reference/6.83d/recipes.json"
+      },
+      "counts": {
+        "units": 1923,
+        "abilities": 4374,
+        "items": 997,
+        "recipes": 92,
+        "heroes": 112,
+        "skill_slots": 448
+      },
+      "playable": {
+        "H004": {
+          "game_id": "ninja_mage",
+          "aliases": [
+            "火女",
+            "莉娜",
+            "Lina"
+          ],
+          "skills": {
+            "line_sweep": [
+              "A01F"
+            ],
+            "area_delayed": [
+              "A027"
+            ],
+            "embers": [
+              "A18X",
+              "A18Z"
+            ],
+            "target_strike": [
+              "A01P"
+            ]
+          }
+        },
+        "Nfir": {
+          "game_id": "wind_hunter",
+          "aliases": [
+            "SF",
+            "Nevermore"
+          ],
+          "skills": {
+            "gale": [
+              "A0EY",
+              "A0EZ",
+              "A0F0"
+            ],
+            "plumes": [
+              "A0BR"
+            ],
+            "shred": [
+              "A0FU"
+            ],
+            "nova": [
+              "A29J"
+            ]
+          }
+        }
+      }
+    },
+    "openobjects-2.6": {
+      "role": "chinese_reference",
+      "map": "DotA openObjcet未加密开源v2.6.3311.w3x",
+      "snapshot": "reference/openobjects-2.6/openobjects-26.json"
+    },
+    "dotawar-6.80": {
+      "role": "historical_reference",
+      "map": "[未加密]DotA War v6.80最终汉化版.w3x",
+      "snapshot": "reference/dotawar-6.80/dotawar-680.json"
+    }
+  },
+  "reference_sha256_lf": {
+    "catalog/dota-heroes-26-vs-683d.csv": "b83c1d9276e17842346ab1c4b6bbc00f3cf5eb43c6691b235d3136249e821bcc",
+    "catalog/maps.json": "ff7d4b048ab26447a062ccd402eade2af31ed1a8c270e1300afb2a6730bcd8c0",
+    "reference/6.83d/abilities.json": "25d6e66e2c8b44a6e9ae746a83bc538265de1303367fa950050ba3665970dcc5",
+    "reference/6.83d/items.json": "dbc673b2714813cec9bea6ac2bda9e1de8bf3fcfba7a8b3db1f9955104d0aa4f",
+    "reference/6.83d/opendota-683d.json": "22aacf40275640964dd4262a93fbc58107afa4d91e8ce45275649b55372ed7f1",
+    "reference/6.83d/recipes.json": "3f6a388139fd85f6a6bc73b57d04372a667f025ef7f71a38c004d12a11153aa4",
+    "reference/6.83d/units.json": "cfb64a43fefa19e0ff386f304773a6beb8ea3734f613d7ab091a3a517527f2d6",
+    "reference/dotawar-6.80/dotawar-680.json": "0ec158c159759052231a0e784c3b528a62239a882b305070fd85dc2141756a3c",
+    "reference/openobjects-2.6/openobjects-26.json": "1e6442e75fa8aa0034dfa4d5b1775c59ad3c910ea843c8c1b32fb02e50dec17b"
+  }
+}

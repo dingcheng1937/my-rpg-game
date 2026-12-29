@@ -7,6 +7,10 @@ build/**/*.exe
 build/**/*.pck
 build/**/*.zip
 
+# Local Warcraft map inputs. Keep the derived tables in source control.
+/data/dota/sources/
+/tools/dota/__pycache__/
+
 # 临时文件
 *.tmp
 *.bak

@@ -1,0 +1,3418 @@
+{
+  "schema_version": 1,
+  "categories": [
+    "常用装备",
+    "属性装备",
+    "材料",
+    "防具",
+    "兵器",
+    "法器",
+    "支援",
+    "战靴",
+    "进阶",
+    "卷轴"
+  ],
+  "items": [
+    {
+      "index": 0,
+      "id": "flint",
+      "name": "燧石短刃",
+      "category": 0,
+      "price": 105,
+      "parts": [],
+      "mods": {
+        "dmg": 9.0
+      },
+      "desc": "攻击 +9",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Kunai.png",
+      "aliases": []
+    },
+    {
+      "index": 1,
+      "id": "boots",
+      "name": "旅人短靴",
+      "category": 0,
+      "price": 110,
+      "parts": [],
+      "mods": {
+        "speed": 45.0
+      },
+      "desc": "移速 +45",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Boot.png",
+      "aliases": []
+    },
+    {
+      "index": 2,
+      "id": "mail",
+      "name": "织铁护甲",
+      "category": 0,
+      "price": 140,
+      "parts": [],
+      "mods": {
+        "hp": 55.0,
+        "armor": 2.0
+      },
+      "desc": "生命 +55 · 护甲 +2",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Armor.png",
+      "aliases": []
+    },
+    {
+      "index": 3,
+      "id": "ring",
+      "name": "星沙指环",
+      "category": 0,
+      "price": 95,
+      "parts": [],
+      "mods": {
+        "mp": 80.0,
+        "regen": 1.2
+      },
+      "desc": "法力 +80 · 回蓝 +1.2/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Ring.png",
+      "aliases": []
+    },
+    {
+      "index": 4,
+      "id": "pendant",
+      "name": "绯晶吊坠",
+      "category": 0,
+      "price": 135,
+      "parts": [],
+      "mods": {
+        "leech": 0.08
+      },
+      "desc": "普攻吸血 +8%",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Amulet.png",
+      "aliases": []
+    },
+    {
+      "index": 5,
+      "id": "tome",
+      "name": "余烬之书",
+      "category": 0,
+      "price": 125,
+      "parts": [],
+      "mods": {
+        "spell": 0.08
+      },
+      "desc": "法术伤害 +8%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookFire.png",
+      "aliases": []
+    },
+    {
+      "index": 6,
+      "id": "gale",
+      "name": "羽风战靴",
+      "category": 0,
+      "price": 370,
+      "parts": [
+        1,
+        0,
+        12
+      ],
+      "mods": {
+        "speed": 82.0,
+        "dmg": 13.0,
+        "ias": 25.0
+      },
+      "desc": "移速 +82 · 攻击 +13 · 攻速 +25",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Upgrade.png",
+      "aliases": []
+    },
+    {
+      "index": 7,
+      "id": "scales",
+      "name": "护心鳞甲",
+      "category": 0,
+      "price": 480,
+      "parts": [
+        2,
+        2,
+        13
+      ],
+      "mods": {
+        "hp": 245.0,
+        "armor": 6.0
+      },
+      "desc": "生命 +245 · 护甲 +6",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Helmet.png",
+      "aliases": []
+    },
+    {
+      "index": 8,
+      "id": "codex",
+      "name": "星火法典",
+      "category": 0,
+      "price": 430,
+      "parts": [
+        3,
+        5,
+        14
+      ],
+      "mods": {
+        "mp": 150.0,
+        "regen": 2.5,
+        "spell": 0.18
+      },
+      "desc": "法力 +150 · 回蓝 +2.5/秒 · 法伤 +18%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookLight.png",
+      "aliases": []
+    },
+    {
+      "index": 9,
+      "id": "dusk",
+      "name": "暮色长刃",
+      "category": 0,
+      "price": 450,
+      "parts": [
+        0,
+        4,
+        15
+      ],
+      "mods": {
+        "dmg": 24.0,
+        "ias": 10.0,
+        "leech": 0.15
+      },
+      "desc": "攻击 +24 · 攻速 +10 · 普攻吸血 +15%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/MagicWeapon.png",
+      "aliases": []
+    },
+    {
+      "index": 10,
+      "id": "tide",
+      "name": "潮汐灵珠",
+      "category": 0,
+      "price": 890,
+      "parts": [
+        8,
+        4,
+        16
+      ],
+      "mods": {
+        "mp": 220.0,
+        "regen": 3.5,
+        "spell": 0.24,
+        "spell_leech": 0.1,
+        "leech": 0.08
+      },
+      "desc": "法力 +220 · 回蓝 +3.5/秒 · 法伤 +24% · 法吸 +10% · 普攻吸血 +8%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbWater.png",
+      "aliases": []
+    },
+    {
+      "index": 11,
+      "id": "star",
+      "name": "烁星轮",
+      "category": 0,
+      "price": 880,
+      "parts": [
+        9,
+        0,
+        17
+      ],
+      "mods": {
+        "dmg": 43.0,
+        "ias": 35.0,
+        "leech": 0.19
+      },
+      "desc": "攻击 +43 · 攻速 +35 · 普攻吸血 +19%",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Shuriken.png",
+      "aliases": []
+    },
+    {
+      "index": 12,
+      "id": "gale_scroll",
+      "name": "羽风卷轴",
+      "category": 9,
+      "price": 155,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成羽风战靴",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 13,
+      "id": "scales_scroll",
+      "name": "护心卷轴",
+      "category": 9,
+      "price": 200,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成护心鳞甲",
+      "icon": "res://Sprites/Items/Scroll/ScrollRock.png",
+      "aliases": []
+    },
+    {
+      "index": 14,
+      "id": "codex_scroll",
+      "name": "星火卷轴",
+      "category": 9,
+      "price": 210,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成星火法典",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 15,
+      "id": "dusk_scroll",
+      "name": "暮色卷轴",
+      "category": 9,
+      "price": 210,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成暮色长刃",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Scroll.png",
+      "aliases": []
+    },
+    {
+      "index": 16,
+      "id": "tide_scroll",
+      "name": "潮汐卷轴",
+      "category": 9,
+      "price": 325,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成潮汐灵珠",
+      "icon": "res://Sprites/Items/Scroll/ScrollIce.png",
+      "aliases": []
+    },
+    {
+      "index": 17,
+      "id": "star_scroll",
+      "name": "烁星卷轴",
+      "category": 9,
+      "price": 325,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成烁星轮",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 18,
+      "id": "morning",
+      "name": "晨星环",
+      "category": 1,
+      "price": 165,
+      "parts": [],
+      "mods": {
+        "str": 2,
+        "agi": 2,
+        "intel": 2
+      },
+      "desc": "全属性 +2",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbLight.png",
+      "aliases": [
+        "圆环"
+      ]
+    },
+    {
+      "index": 19,
+      "id": "ironfist",
+      "name": "赤铁拳套",
+      "category": 1,
+      "price": 150,
+      "parts": [],
+      "mods": {
+        "str": 3
+      },
+      "desc": "力量 +3",
+      "icon": "res://Sprites/Items/Resource/GemRed.png",
+      "aliases": [
+        "力量手套"
+      ]
+    },
+    {
+      "index": 20,
+      "id": "leaf",
+      "name": "翠叶轻履",
+      "category": 1,
+      "price": 150,
+      "parts": [],
+      "mods": {
+        "agi": 3
+      },
+      "desc": "敏捷 +3",
+      "icon": "res://Sprites/Items/Resource/GemGreen.png",
+      "aliases": [
+        "敏捷便鞋"
+      ]
+    },
+    {
+      "index": 21,
+      "id": "frost",
+      "name": "霜纹披肩",
+      "category": 1,
+      "price": 150,
+      "parts": [],
+      "mods": {
+        "intel": 3
+      },
+      "desc": "智力 +3",
+      "icon": "res://Sprites/Items/Resource/GemPurple.png",
+      "aliases": [
+        "智力斗篷"
+      ]
+    },
+    {
+      "index": 22,
+      "id": "twig",
+      "name": "幼木枝",
+      "category": 1,
+      "price": 50,
+      "parts": [],
+      "mods": {
+        "str": 1,
+        "agi": 1,
+        "intel": 1
+      },
+      "desc": "全属性 +1",
+      "icon": "res://Sprites/Items/Resource/Branch.png",
+      "aliases": [
+        "树枝"
+      ]
+    },
+    {
+      "index": 23,
+      "id": "swiftness",
+      "name": "逐风手套",
+      "category": 1,
+      "price": 500,
+      "parts": [],
+      "mods": {
+        "ias": 15
+      },
+      "desc": "攻速 +15",
+      "icon": "res://Sprites/Items/Resource/feather.png",
+      "aliases": [
+        "加速手套"
+      ]
+    },
+    {
+      "index": 24,
+      "id": "crag",
+      "name": "赤岩护腕",
+      "category": 1,
+      "price": 525,
+      "parts": [
+        18,
+        19,
+        27
+      ],
+      "mods": {
+        "str": 6,
+        "agi": 3,
+        "intel": 3,
+        "dmg": 3
+      },
+      "desc": "力量 +6 · 敏捷 +3 · 智力 +3 · 攻击 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbFire.png",
+      "aliases": [
+        "力量护腕"
+      ]
+    },
+    {
+      "index": 25,
+      "id": "shade",
+      "name": "逐影束带",
+      "category": 1,
+      "price": 485,
+      "parts": [
+        18,
+        20,
+        28
+      ],
+      "mods": {
+        "str": 3,
+        "agi": 6,
+        "intel": 3,
+        "dmg": 3
+      },
+      "desc": "力量 +3 · 敏捷 +6 · 智力 +3 · 攻击 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbPlant.png",
+      "aliases": [
+        "敏捷系带"
+      ]
+    },
+    {
+      "index": 26,
+      "id": "spring",
+      "name": "静泉挂坠",
+      "category": 1,
+      "price": 470,
+      "parts": [
+        18,
+        21,
+        29
+      ],
+      "mods": {
+        "str": 3,
+        "agi": 3,
+        "intel": 6,
+        "dmg": 3
+      },
+      "desc": "力量 +3 · 敏捷 +3 · 智力 +6 · 攻击 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbDarkness.png",
+      "aliases": [
+        "智力挂件"
+      ]
+    },
+    {
+      "index": 27,
+      "id": "crag_scroll",
+      "name": "赤岩卷轴",
+      "category": 1,
+      "price": 210,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成赤岩护腕",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 28,
+      "id": "shade_scroll",
+      "name": "逐影卷轴",
+      "category": 1,
+      "price": 170,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成逐影束带",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 29,
+      "id": "spring_scroll",
+      "name": "静泉卷轴",
+      "category": 1,
+      "price": 155,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成静泉挂坠",
+      "icon": "res://Sprites/Items/Scroll/ScrollIce.png",
+      "aliases": []
+    },
+    {
+      "index": 30,
+      "id": "scepter",
+      "name": "星辉神杖",
+      "category": 5,
+      "price": 4200,
+      "parts": [
+        31,
+        32,
+        33,
+        34
+      ],
+      "mods": {
+        "str": 10,
+        "agi": 10,
+        "intel": 10,
+        "hp": 200,
+        "mp": 150
+      },
+      "desc": "全属性 +10 · 生命 +200 · 法力 +150 · 强化术士大招",
+      "icon": "res://Sprites/Ui/Skill Icon/Meteo/Sun.png",
+      "aliases": [
+        "a杖",
+        "神杖",
+        "阿哈利姆",
+        "蓝杖",
+        "aghanim"
+      ]
+    },
+    {
+      "index": 31,
+      "id": "point",
+      "name": "碧空晶核",
+      "category": 2,
+      "price": 1200,
+      "parts": [],
+      "mods": {
+        "hp": 200,
+        "mp": 150
+      },
+      "desc": "生命 +200 · 法力 +150",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbWater.png",
+      "aliases": [
+        "精气之球"
+      ]
+    },
+    {
+      "index": 32,
+      "id": "force",
+      "name": "岩脊战斧",
+      "category": 2,
+      "price": 1000,
+      "parts": [],
+      "mods": {
+        "str": 10
+      },
+      "desc": "力量 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Cut.png",
+      "aliases": [
+        "食人魔之斧",
+        "力量斧"
+      ]
+    },
+    {
+      "index": 33,
+      "id": "lunar",
+      "name": "追月刃",
+      "category": 2,
+      "price": 1000,
+      "parts": [],
+      "mods": {
+        "agi": 10
+      },
+      "desc": "敏捷 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Kunai.png",
+      "aliases": [
+        "欢欣之刃"
+      ]
+    },
+    {
+      "index": 34,
+      "id": "wisdom",
+      "name": "群星短杖",
+      "category": 2,
+      "price": 1000,
+      "parts": [],
+      "mods": {
+        "intel": 10
+      },
+      "desc": "智力 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/MagicWeapon.png",
+      "aliases": [
+        "魔力法杖"
+      ]
+    },
+    {
+      "index": 35,
+      "id": "ward_sigil",
+      "name": "玄金护符",
+      "category": 3,
+      "price": 3975,
+      "parts": [
+        41,
+        32,
+        71
+      ],
+      "mods": {
+        "str": 10,
+        "dmg": 24
+      },
+      "desc": "力量 +10 · 攻击 +24 · 主动法术免疫",
+      "icon": "res://Sprites/Ui/Skill Icon/Meteo/Moon.png",
+      "aliases": [
+        "bkb",
+        "黑皇杖",
+        "魔免"
+      ]
+    },
+    {
+      "index": 36,
+      "id": "hiker",
+      "name": "旅行布鞋",
+      "category": 2,
+      "price": 450,
+      "parts": [],
+      "mods": {
+        "speed": 50
+      },
+      "desc": "移速 +50",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Boot.png",
+      "aliases": [
+        "速度之靴"
+      ]
+    },
+    {
+      "index": 37,
+      "id": "ribbon",
+      "name": "轻羽缎带",
+      "category": 2,
+      "price": 450,
+      "parts": [],
+      "mods": {
+        "agi": 6
+      },
+      "desc": "敏捷 +6",
+      "icon": "res://Sprites/Items/Resource/feather.png",
+      "aliases": [
+        "精灵皮靴"
+      ]
+    },
+    {
+      "index": 38,
+      "id": "girdle",
+      "name": "巨岩腰带",
+      "category": 2,
+      "price": 450,
+      "parts": [],
+      "mods": {
+        "str": 6
+      },
+      "desc": "力量 +6",
+      "icon": "res://Sprites/Items/Resource/GemRed.png",
+      "aliases": [
+        "巨人力量腰带"
+      ]
+    },
+    {
+      "index": 39,
+      "id": "robe",
+      "name": "星纹法袍",
+      "category": 2,
+      "price": 450,
+      "parts": [],
+      "mods": {
+        "intel": 6
+      },
+      "desc": "智力 +6",
+      "icon": "res://Sprites/Items/Resource/GemPurple.png",
+      "aliases": [
+        "法师长袍"
+      ]
+    },
+    {
+      "index": 40,
+      "id": "steel",
+      "name": "雪钢刃",
+      "category": 2,
+      "price": 450,
+      "parts": [],
+      "mods": {
+        "dmg": 9
+      },
+      "desc": "攻击 +9",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/AttackUpgrade.png",
+      "aliases": [
+        "攻击之爪"
+      ]
+    },
+    {
+      "index": 41,
+      "id": "hammer",
+      "name": "月银锤",
+      "category": 2,
+      "price": 1600,
+      "parts": [],
+      "mods": {
+        "dmg": 24
+      },
+      "desc": "攻击 +24",
+      "icon": "res://Sprites/Items/Resource/BarMithril.png",
+      "aliases": [
+        "秘银锤"
+      ]
+    },
+    {
+      "index": 42,
+      "id": "chain",
+      "name": "锁子甲",
+      "category": 2,
+      "price": 550,
+      "parts": [],
+      "mods": {
+        "armor": 5
+      },
+      "desc": "护甲 +5",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Armor.png",
+      "aliases": [
+        "锁甲"
+      ]
+    },
+    {
+      "index": 43,
+      "id": "twigstaff",
+      "name": "铁木棍",
+      "category": 2,
+      "price": 900,
+      "parts": [],
+      "mods": {
+        "dmg": 10,
+        "ias": 10
+      },
+      "desc": "攻击 +10 · 攻速 +10",
+      "icon": "res://Sprites/Items/Resource/Branch.png",
+      "aliases": [
+        "短棍"
+      ]
+    },
+    {
+      "index": 44,
+      "id": "mask",
+      "name": "月影面具",
+      "category": 2,
+      "price": 325,
+      "parts": [],
+      "mods": {
+        "mana_pct": 0.5
+      },
+      "desc": "回蓝 +50%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Permutation.png",
+      "aliases": [
+        "艺人面罩"
+      ]
+    },
+    {
+      "index": 45,
+      "id": "ringlife",
+      "name": "生息戒",
+      "category": 2,
+      "price": 875,
+      "parts": [],
+      "mods": {
+        "hp_regen": 5
+      },
+      "desc": "回血 +5/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Ring.png",
+      "aliases": [
+        "治疗指环"
+      ]
+    },
+    {
+      "index": 46,
+      "id": "void",
+      "name": "幽谷石",
+      "category": 2,
+      "price": 875,
+      "parts": [],
+      "mods": {
+        "mana_pct": 1
+      },
+      "desc": "回蓝 +100%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbDarkness.png",
+      "aliases": [
+        "虚无宝石"
+      ]
+    },
+    {
+      "index": 47,
+      "id": "regen",
+      "name": "晨露戒",
+      "category": 2,
+      "price": 350,
+      "parts": [],
+      "mods": {
+        "hp_regen": 2
+      },
+      "desc": "回血 +2/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Heal.png",
+      "aliases": [
+        "回复戒指"
+      ]
+    },
+    {
+      "index": 48,
+      "id": "protect",
+      "name": "铁纹环",
+      "category": 2,
+      "price": 200,
+      "parts": [],
+      "mods": {
+        "armor": 3
+      },
+      "desc": "护甲 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Counter.png",
+      "aliases": [
+        "守护指环"
+      ]
+    },
+    {
+      "index": 49,
+      "id": "sword",
+      "name": "长锋剑",
+      "category": 2,
+      "price": 1200,
+      "parts": [],
+      "mods": {
+        "dmg": 18
+      },
+      "desc": "攻击 +18",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Guard.png",
+      "aliases": [
+        "阔剑"
+      ]
+    },
+    {
+      "index": 50,
+      "id": "claymore",
+      "name": "斩岩剑",
+      "category": 2,
+      "price": 1400,
+      "parts": [],
+      "mods": {
+        "dmg": 21
+      },
+      "desc": "攻击 +21",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Cut.png",
+      "aliases": [
+        "大剑"
+      ]
+    },
+    {
+      "index": 51,
+      "id": "demon",
+      "name": "残阳巨剑",
+      "category": 2,
+      "price": 2400,
+      "parts": [],
+      "mods": {
+        "dmg": 46
+      },
+      "desc": "攻击 +46",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/AttackUpgrade.png",
+      "aliases": [
+        "恶魔刀锋"
+      ]
+    },
+    {
+      "index": 52,
+      "id": "eagle",
+      "name": "翎羽弓",
+      "category": 2,
+      "price": 3300,
+      "parts": [],
+      "mods": {
+        "agi": 25
+      },
+      "desc": "敏捷 +25",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Arrow.png",
+      "aliases": [
+        "鹰角弓"
+      ]
+    },
+    {
+      "index": 53,
+      "id": "helm",
+      "name": "玄钢盔",
+      "category": 2,
+      "price": 950,
+      "parts": [],
+      "mods": {
+        "armor": 5,
+        "hp_regen": 3
+      },
+      "desc": "护甲 +5 · 回血 +3/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Helmet.png",
+      "aliases": [
+        "铁意头盔"
+      ]
+    },
+    {
+      "index": 54,
+      "id": "haste",
+      "name": "迅捷晶石",
+      "category": 2,
+      "price": 2000,
+      "parts": [],
+      "mods": {
+        "ias": 55
+      },
+      "desc": "攻速 +55",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Shuriken.png",
+      "aliases": [
+        "振奋宝石"
+      ]
+    },
+    {
+      "index": 55,
+      "id": "death",
+      "name": "噬血面具",
+      "category": 2,
+      "price": 900,
+      "parts": [],
+      "mods": {
+        "leech": 0.15
+      },
+      "desc": "吸血 +15%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookDeath.png",
+      "aliases": [
+        "死亡面具"
+      ]
+    },
+    {
+      "index": 56,
+      "id": "reaver",
+      "name": "山岳巨斧",
+      "category": 2,
+      "price": 3200,
+      "parts": [],
+      "mods": {
+        "str": 25
+      },
+      "desc": "力量 +25",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Cut.png",
+      "aliases": [
+        "掠夺者之斧"
+      ]
+    },
+    {
+      "index": 57,
+      "id": "mystic",
+      "name": "星轨法杖",
+      "category": 2,
+      "price": 2700,
+      "parts": [],
+      "mods": {
+        "intel": 25
+      },
+      "desc": "智力 +25",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookThunder.png",
+      "aliases": [
+        "神秘法杖"
+      ]
+    },
+    {
+      "index": 58,
+      "id": "cloak",
+      "name": "灰雾斗篷",
+      "category": 2,
+      "price": 550,
+      "parts": [],
+      "mods": {
+        "magic_resist": 0.15
+      },
+      "desc": "魔抗 +15%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Mist.png",
+      "aliases": [
+        "抗魔斗篷"
+      ]
+    },
+    {
+      "index": 59,
+      "id": "plate",
+      "name": "霜钢板甲",
+      "category": 2,
+      "price": 1400,
+      "parts": [],
+      "mods": {
+        "armor": 10
+      },
+      "desc": "护甲 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/DefenseUpgrade.png",
+      "aliases": [
+        "板甲"
+      ]
+    },
+    {
+      "index": 60,
+      "id": "relic",
+      "name": "古王遗刃",
+      "category": 2,
+      "price": 3800,
+      "parts": [],
+      "mods": {
+        "dmg": 60
+      },
+      "desc": "攻击 +60",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbLight.png",
+      "aliases": [
+        "圣者遗物"
+      ]
+    },
+    {
+      "index": 61,
+      "id": "orb",
+      "name": "万象宝珠",
+      "category": 2,
+      "price": 2100,
+      "parts": [],
+      "mods": {
+        "str": 10,
+        "agi": 10,
+        "intel": 10
+      },
+      "desc": "全属性 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbLight.png",
+      "aliases": [
+        "极限法球"
+      ]
+    },
+    {
+      "index": 62,
+      "id": "life",
+      "name": "血焰晶核",
+      "category": 2,
+      "price": 1100,
+      "parts": [],
+      "mods": {
+        "hp": 250
+      },
+      "desc": "生命 +250",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbFire.png",
+      "aliases": [
+        "活力之球"
+      ]
+    },
+    {
+      "index": 63,
+      "id": "energy",
+      "name": "魔光晶核",
+      "category": 2,
+      "price": 1000,
+      "parts": [],
+      "mods": {
+        "mp": 250
+      },
+      "desc": "法力 +250",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbWater.png",
+      "aliases": [
+        "能量之球"
+      ]
+    },
+    {
+      "index": 64,
+      "id": "javelin",
+      "name": "穿云枪",
+      "category": 2,
+      "price": 1500,
+      "parts": [],
+      "mods": {
+        "dmg": 21
+      },
+      "desc": "攻击 +21",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/RockSpike.png",
+      "aliases": [
+        "标枪"
+      ]
+    },
+    {
+      "index": 65,
+      "id": "stout",
+      "name": "白木盾",
+      "category": 2,
+      "price": 250,
+      "parts": [],
+      "mods": {
+        "block": 6
+      },
+      "desc": "格挡 +6",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/DefenseUpgrade.png",
+      "aliases": [
+        "圆盾"
+      ]
+    },
+    {
+      "index": 66,
+      "id": "amulet",
+      "name": "迷踪坠饰",
+      "category": 2,
+      "price": 1400,
+      "parts": [],
+      "mods": {
+        "ias": 30
+      },
+      "desc": "攻速 +30",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Amulet.png",
+      "aliases": [
+        "暗影护符"
+      ]
+    },
+    {
+      "index": 67,
+      "id": "venom",
+      "name": "棘刺珠",
+      "category": 2,
+      "price": 275,
+      "parts": [],
+      "mods": {
+        "dmg": 3
+      },
+      "desc": "攻击 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Camouflage.png",
+      "aliases": [
+        "淬毒之珠"
+      ]
+    },
+    {
+      "index": 68,
+      "id": "evade",
+      "name": "幻影符",
+      "category": 2,
+      "price": 1800,
+      "parts": [],
+      "mods": {
+        "evasion": 0.25
+      },
+      "desc": "闪避 +25%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/LuckUpgrade.png",
+      "aliases": [
+        "闪避护符"
+      ]
+    },
+    {
+      "index": 69,
+      "id": "ghost",
+      "name": "灵体符",
+      "category": 2,
+      "price": 1600,
+      "parts": [],
+      "mods": {
+        "str": 7,
+        "agi": 7,
+        "intel": 7
+      },
+      "desc": "全属性 +7",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Permutation.png",
+      "aliases": [
+        "幽魂权杖"
+      ]
+    },
+    {
+      "index": 70,
+      "id": "stick",
+      "name": "晨木短杖",
+      "category": 2,
+      "price": 200,
+      "parts": [],
+      "mods": {
+        "regen": 0.4
+      },
+      "desc": "回蓝 +0.4/秒",
+      "icon": "res://Sprites/Items/Resource/Branch.png",
+      "aliases": [
+        "魔棒"
+      ]
+    },
+    {
+      "index": 71,
+      "id": "ward_plan",
+      "name": "玄金卷轴",
+      "category": 9,
+      "price": 1375,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成玄金护符",
+      "icon": "res://Sprites/Items/Scroll/ScrollRock.png",
+      "aliases": []
+    },
+    {
+      "index": 72,
+      "id": "tread_a",
+      "name": "翠羽战靴",
+      "category": 7,
+      "price": 1400,
+      "parts": [
+        36,
+        37,
+        23
+      ],
+      "mods": {
+        "speed": 50,
+        "agi": 8,
+        "ias": 30
+      },
+      "desc": "移速 +50 · 敏捷 +8 · 攻速 +30",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbPlant.png",
+      "aliases": [
+        "假腿",
+        "动力鞋",
+        "敏捷"
+      ]
+    },
+    {
+      "index": 73,
+      "id": "tread_s",
+      "name": "赤岩战靴",
+      "category": 7,
+      "price": 1400,
+      "parts": [
+        36,
+        38,
+        23
+      ],
+      "mods": {
+        "speed": 50,
+        "str": 8,
+        "ias": 30
+      },
+      "desc": "移速 +50 · 力量 +8 · 攻速 +30",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbFire.png",
+      "aliases": [
+        "假腿",
+        "动力鞋",
+        "力量"
+      ]
+    },
+    {
+      "index": 74,
+      "id": "tread_i",
+      "name": "靛星战靴",
+      "category": 7,
+      "price": 1400,
+      "parts": [
+        36,
+        39,
+        23
+      ],
+      "mods": {
+        "speed": 50,
+        "intel": 8,
+        "ias": 30
+      },
+      "desc": "移速 +50 · 智力 +8 · 攻速 +30",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbWater.png",
+      "aliases": [
+        "假腿",
+        "动力鞋",
+        "智力"
+      ]
+    },
+    {
+      "index": 75,
+      "id": "stride",
+      "name": "逐光行靴",
+      "category": 7,
+      "price": 2450,
+      "parts": [
+        36,
+        76
+      ],
+      "mods": {
+        "speed": 100
+      },
+      "desc": "移速 +100",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Upgrade.png",
+      "aliases": [
+        "飞鞋",
+        "远行鞋"
+      ]
+    },
+    {
+      "index": 76,
+      "id": "stride_plan",
+      "name": "逐光卷轴",
+      "category": 9,
+      "price": 2000,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成逐光行靴",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 77,
+      "id": "phase",
+      "name": "疾风刃靴",
+      "category": 7,
+      "price": 1350,
+      "parts": [
+        36,
+        40,
+        40
+      ],
+      "mods": {
+        "speed": 50,
+        "dmg": 24
+      },
+      "desc": "移速 +50 · 攻击 +24",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/AttackUpgrade.png",
+      "aliases": [
+        "相位鞋"
+      ]
+    },
+    {
+      "index": 78,
+      "id": "arcane",
+      "name": "星泉法靴",
+      "category": 7,
+      "price": 1450,
+      "parts": [
+        36,
+        63
+      ],
+      "mods": {
+        "speed": 55,
+        "mp": 250
+      },
+      "desc": "移速 +55 · 法力 +250",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookWind.png",
+      "aliases": [
+        "秘法鞋"
+      ]
+    },
+    {
+      "index": 79,
+      "id": "quiet",
+      "name": "青苔软靴",
+      "category": 7,
+      "price": 1000,
+      "parts": [
+        36,
+        48,
+        47
+      ],
+      "mods": {
+        "speed": 90,
+        "armor": 4,
+        "hp_regen": 12
+      },
+      "desc": "移速 +90 · 护甲 +4 · 回血 +12/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookPlant.png",
+      "aliases": [
+        "绿鞋",
+        "静谧之鞋"
+      ]
+    },
+    {
+      "index": 80,
+      "id": "spirit",
+      "name": "澄心珠",
+      "category": 6,
+      "price": 1750,
+      "parts": [
+        45,
+        46
+      ],
+      "mods": {
+        "mana_pct": 1.25,
+        "hp_regen": 5,
+        "dmg": 10
+      },
+      "desc": "回蓝 +125% · 回血 +5/秒 · 攻击 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbLight.png",
+      "aliases": [
+        "坚韧球"
+      ]
+    },
+    {
+      "index": 81,
+      "id": "hood",
+      "name": "草木头环",
+      "category": 6,
+      "price": 600,
+      "parts": [
+        47,
+        22,
+        82
+      ],
+      "mods": {
+        "str": 2,
+        "agi": 2,
+        "intel": 2,
+        "hp_regen": 3
+      },
+      "desc": "全属性 +2 · 回血 +3/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbPlant.png",
+      "aliases": [
+        "回复头巾"
+      ]
+    },
+    {
+      "index": 82,
+      "id": "hood_plan",
+      "name": "草木卷轴",
+      "category": 9,
+      "price": 200,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成草木头环",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 83,
+      "id": "buckler",
+      "name": "行军圆盾",
+      "category": 3,
+      "price": 800,
+      "parts": [
+        42,
+        22,
+        84
+      ],
+      "mods": {
+        "armor": 5,
+        "str": 2,
+        "agi": 2,
+        "intel": 2
+      },
+      "desc": "护甲 +5 · 全属性 +2",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/DefenseUpgrade.png",
+      "aliases": [
+        "玄冥盾牌"
+      ]
+    },
+    {
+      "index": 84,
+      "id": "buckler_plan",
+      "name": "行军卷轴",
+      "category": 9,
+      "price": 200,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成行军圆盾",
+      "icon": "res://Sprites/Items/Scroll/ScrollRock.png",
+      "aliases": []
+    },
+    {
+      "index": 85,
+      "id": "keeper",
+      "name": "守夜指环",
+      "category": 6,
+      "price": 525,
+      "parts": [
+        48,
+        44
+      ],
+      "mods": {
+        "regen": 0.65,
+        "armor": 3,
+        "dmg": 6
+      },
+      "desc": "回蓝 +0.65/秒 · 护甲 +3 · 攻击 +6",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Ring.png",
+      "aliases": [
+        "圣殿指环"
+      ]
+    },
+    {
+      "index": 86,
+      "id": "forgehand",
+      "name": "铸金手甲",
+      "category": 6,
+      "price": 2050,
+      "parts": [
+        23,
+        87
+      ],
+      "mods": {
+        "ias": 30
+      },
+      "desc": "攻速 +30",
+      "icon": "res://Sprites/Ui/Skill Icon/Job & Action/Punch.png",
+      "aliases": [
+        "点金手"
+      ]
+    },
+    {
+      "index": 87,
+      "id": "golden_plan",
+      "name": "铸金卷轴",
+      "category": 9,
+      "price": 1550,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成铸金手甲",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 88,
+      "id": "oblivion",
+      "name": "苍穹杖",
+      "category": 5,
+      "price": 1675,
+      "parts": [
+        43,
+        39,
+        44
+      ],
+      "mods": {
+        "ias": 10,
+        "mana_pct": 0.75,
+        "intel": 6,
+        "dmg": 15
+      },
+      "desc": "攻速 +10 · 回蓝 +75% · 智力 +6 · 攻击 +15",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/MagicWeapon.png",
+      "aliases": [
+        "空明杖"
+      ]
+    },
+    {
+      "index": 89,
+      "id": "swift",
+      "name": "飞燕刃",
+      "category": 4,
+      "price": 2050,
+      "parts": [
+        33,
+        37,
+        90
+      ],
+      "mods": {
+        "agi": 16,
+        "ias": 15,
+        "speed_pct": 0.1
+      },
+      "desc": "敏捷 +16 · 攻速 +15 · 移速 +10%",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Arrow.png",
+      "aliases": [
+        "夜叉"
+      ]
+    },
+    {
+      "index": 90,
+      "id": "swift_plan",
+      "name": "飞燕卷轴",
+      "category": 9,
+      "price": 600,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成飞燕刃",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 91,
+      "id": "heavy",
+      "name": "断岳刀",
+      "category": 4,
+      "price": 2050,
+      "parts": [
+        32,
+        38,
+        92
+      ],
+      "mods": {
+        "str": 16,
+        "dmg": 10
+      },
+      "desc": "力量 +16 · 攻击 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Cut.png",
+      "aliases": [
+        "散华"
+      ]
+    },
+    {
+      "index": 92,
+      "id": "heavy_plan",
+      "name": "断岳卷轴",
+      "category": 9,
+      "price": 600,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成断岳刀",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 93,
+      "id": "maul",
+      "name": "震地锤",
+      "category": 4,
+      "price": 2950,
+      "parts": [
+        64,
+        38,
+        94
+      ],
+      "mods": {
+        "dmg": 40,
+        "str": 6
+      },
+      "desc": "攻击 +40 · 力量 +6",
+      "icon": "res://Sprites/Items/Tool/Hammer.png",
+      "aliases": [
+        "碎颅锤"
+      ]
+    },
+    {
+      "index": 94,
+      "id": "maul_plan",
+      "name": "震地卷轴",
+      "category": 9,
+      "price": 1000,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成震地锤",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 95,
+      "id": "thorns",
+      "name": "镜刃战甲",
+      "category": 3,
+      "price": 2200,
+      "parts": [
+        49,
+        42,
+        39
+      ],
+      "mods": {
+        "dmg": 22,
+        "armor": 6,
+        "intel": 10
+      },
+      "desc": "攻击 +22 · 护甲 +6 · 智力 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Armor.png",
+      "aliases": [
+        "刃甲"
+      ]
+    },
+    {
+      "index": 96,
+      "id": "storm",
+      "name": "雷鸣锤",
+      "category": 4,
+      "price": 2800,
+      "parts": [
+        41,
+        23,
+        97
+      ],
+      "mods": {
+        "dmg": 24,
+        "ias": 25
+      },
+      "desc": "攻击 +24 · 攻速 +25",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookThunder.png",
+      "aliases": [
+        "电锤"
+      ]
+    },
+    {
+      "index": 97,
+      "id": "storm_plan",
+      "name": "雷鸣卷轴",
+      "category": 9,
+      "price": 700,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成雷鸣锤",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 98,
+      "id": "purge",
+      "name": "沉默刃Ⅰ",
+      "category": 4,
+      "price": 3150,
+      "parts": [
+        33,
+        33,
+        39,
+        100
+      ],
+      "mods": {
+        "agi": 20,
+        "intel": 6
+      },
+      "desc": "敏捷 +20 · 智力 +6",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Kunai.png",
+      "aliases": [
+        "散失之刃"
+      ]
+    },
+    {
+      "index": 99,
+      "id": "purge2",
+      "name": "沉默刃Ⅱ",
+      "category": 4,
+      "price": 3850,
+      "parts": [
+        98,
+        100
+      ],
+      "mods": {
+        "agi": 35,
+        "intel": 10
+      },
+      "desc": "敏捷 +35 · 智力 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Shuriken.png",
+      "aliases": [
+        "散失之刃"
+      ]
+    },
+    {
+      "index": 100,
+      "id": "purge_plan",
+      "name": "沉默卷轴",
+      "category": 9,
+      "price": 700,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成沉默刃Ⅰ",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 101,
+      "id": "dominion",
+      "name": "征服者盔",
+      "category": 3,
+      "price": 1850,
+      "parts": [
+        53,
+        55
+      ],
+      "mods": {
+        "armor": 5,
+        "hp_regen": 3,
+        "dmg": 20,
+        "leech": 0.15
+      },
+      "desc": "护甲 +5 · 回血 +3/秒 · 攻击 +20 · 吸血 +15%",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Helmet.png",
+      "aliases": [
+        "支配头盔"
+      ]
+    },
+    {
+      "index": 102,
+      "id": "blood",
+      "name": "血怒面具",
+      "category": 4,
+      "price": 1800,
+      "parts": [
+        55,
+        103
+      ],
+      "mods": {
+        "leech": 0.2
+      },
+      "desc": "吸血 +20%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookDeath.png",
+      "aliases": [
+        "疯狂面具"
+      ]
+    },
+    {
+      "index": 103,
+      "id": "blood_plan",
+      "name": "血怒卷轴",
+      "category": 9,
+      "price": 900,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成血怒面具",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 104,
+      "id": "cyclone",
+      "name": "回风权杖",
+      "category": 5,
+      "price": 2850,
+      "parts": [
+        44,
+        34,
+        46,
+        105
+      ],
+      "mods": {
+        "intel": 10,
+        "mana_pct": 1.5,
+        "speed": 40
+      },
+      "desc": "智力 +10 · 回蓝 +150% · 移速 +40",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookWind.png",
+      "aliases": [
+        "风杖"
+      ]
+    },
+    {
+      "index": 105,
+      "id": "cyclone_plan",
+      "name": "回风卷轴",
+      "category": 9,
+      "price": 650,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成回风权杖",
+      "icon": "res://Sprites/Items/Scroll/ScrollIce.png",
+      "aliases": []
+    },
+    {
+      "index": 106,
+      "id": "well",
+      "name": "魂泉晶核",
+      "category": 5,
+      "price": 3300,
+      "parts": [
+        31,
+        63,
+        62
+      ],
+      "mods": {
+        "hp": 450,
+        "mp": 400,
+        "mana_pct": 1,
+        "hp_regen": 4
+      },
+      "desc": "生命 +450 · 法力 +400 · 回蓝 +100% · 回血 +4/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbDarkness.png",
+      "aliases": [
+        "振魂石"
+      ]
+    },
+    {
+      "index": 107,
+      "id": "springveil",
+      "name": "长青披风",
+      "category": 6,
+      "price": 2300,
+      "parts": [
+        81,
+        83,
+        108
+      ],
+      "mods": {
+        "str": 5,
+        "agi": 5,
+        "intel": 5,
+        "armor": 5,
+        "hp_regen": 4
+      },
+      "desc": "全属性 +5 · 护甲 +5 · 回血 +4/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Heal.png",
+      "aliases": [
+        "梅肯"
+      ]
+    },
+    {
+      "index": 108,
+      "id": "heal_plan",
+      "name": "长青卷轴",
+      "category": 9,
+      "price": 900,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成长青披风",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 109,
+      "id": "twins",
+      "name": "双月刃",
+      "category": 8,
+      "price": 4100,
+      "parts": [
+        91,
+        89
+      ],
+      "mods": {
+        "agi": 16,
+        "str": 16,
+        "ias": 16,
+        "dmg": 16,
+        "speed_pct": 0.16
+      },
+      "desc": "敏捷 +16 · 力量 +16 · 攻速 +16 · 攻击 +16 · 移速 +16%",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Guard.png",
+      "aliases": [
+        "双刀",
+        "散夜对剑"
+      ]
+    },
+    {
+      "index": 110,
+      "id": "rend",
+      "name": "烈阳双锤",
+      "category": 4,
+      "price": 4100,
+      "parts": [
+        41,
+        41,
+        111
+      ],
+      "mods": {
+        "dmg": 60
+      },
+      "desc": "攻击 +60",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/AttackUpgrade.png",
+      "aliases": [
+        "黯灭"
+      ]
+    },
+    {
+      "index": 111,
+      "id": "rend_plan",
+      "name": "烈阳卷轴",
+      "category": 9,
+      "price": 900,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成烈阳双锤",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 112,
+      "id": "cleaver",
+      "name": "破阵巨刃",
+      "category": 4,
+      "price": 4350,
+      "parts": [
+        80,
+        49,
+        50
+      ],
+      "mods": {
+        "mana_pct": 1.5,
+        "hp_regen": 6,
+        "dmg": 65
+      },
+      "desc": "回蓝 +150% · 回血 +6/秒 · 攻击 +65",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Cut.png",
+      "aliases": [
+        "狂战斧"
+      ]
+    },
+    {
+      "index": 113,
+      "id": "critical",
+      "name": "裂锋剑",
+      "category": 4,
+      "price": 2150,
+      "parts": [
+        40,
+        49,
+        114
+      ],
+      "mods": {
+        "dmg": 30,
+        "crit_chance": 0.2,
+        "crit": 1.75
+      },
+      "desc": "攻击 +30 · 暴击 +20% · 暴伤 ×1.75",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Guard.png",
+      "aliases": [
+        "水晶剑"
+      ]
+    },
+    {
+      "index": 114,
+      "id": "critical_plan",
+      "name": "裂锋卷轴",
+      "category": 9,
+      "price": 500,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成裂锋剑",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 115,
+      "id": "mirror",
+      "name": "幻羽刃",
+      "category": 8,
+      "price": 4950,
+      "parts": [
+        89,
+        61,
+        116
+      ],
+      "mods": {
+        "agi": 26,
+        "str": 10,
+        "intel": 10,
+        "ias": 15,
+        "speed_pct": 0.1
+      },
+      "desc": "敏捷 +26 · 力量 +10 · 智力 +10 · 攻速 +15 · 移速 +10%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Permutation.png",
+      "aliases": [
+        "分身斧"
+      ]
+    },
+    {
+      "index": 116,
+      "id": "mirror_plan",
+      "name": "幻羽卷轴",
+      "category": 9,
+      "price": 800,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成幻羽刃",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 117,
+      "id": "veil",
+      "name": "夜幕轻刃",
+      "category": 4,
+      "price": 2800,
+      "parts": [
+        50,
+        66
+      ],
+      "mods": {
+        "dmg": 22,
+        "ias": 30
+      },
+      "desc": "攻击 +22 · 攻速 +30",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Mist.png",
+      "aliases": [
+        "隐刀"
+      ]
+    },
+    {
+      "index": 118,
+      "id": "spark1",
+      "name": "星芒杖Ⅰ",
+      "category": 5,
+      "price": 2720,
+      "parts": [
+        34,
+        26,
+        123
+      ],
+      "mods": {
+        "intel": 13,
+        "dmg": 9,
+        "str": 3,
+        "agi": 3
+      },
+      "desc": "智力 +13 · 攻击 +9 · 力量 +3 · 敏捷 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookRock.png",
+      "aliases": [
+        "红杖",
+        "dagon"
+      ]
+    },
+    {
+      "index": 119,
+      "id": "spark2",
+      "name": "星芒杖Ⅱ",
+      "category": 5,
+      "price": 3970,
+      "parts": [
+        118,
+        123
+      ],
+      "mods": {
+        "intel": 16,
+        "dmg": 9,
+        "str": 3,
+        "agi": 3
+      },
+      "desc": "智力 +16 · 攻击 +9 · 力量 +3 · 敏捷 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookPlant.png",
+      "aliases": [
+        "红杖",
+        "dagon"
+      ]
+    },
+    {
+      "index": 120,
+      "id": "spark3",
+      "name": "星芒杖Ⅲ",
+      "category": 5,
+      "price": 5220,
+      "parts": [
+        119,
+        123
+      ],
+      "mods": {
+        "intel": 19,
+        "dmg": 9,
+        "str": 3,
+        "agi": 3
+      },
+      "desc": "智力 +19 · 攻击 +9 · 力量 +3 · 敏捷 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookIce.png",
+      "aliases": [
+        "红杖",
+        "dagon"
+      ]
+    },
+    {
+      "index": 121,
+      "id": "spark4",
+      "name": "星芒杖Ⅳ",
+      "category": 5,
+      "price": 6470,
+      "parts": [
+        120,
+        123
+      ],
+      "mods": {
+        "intel": 22,
+        "dmg": 9,
+        "str": 3,
+        "agi": 3
+      },
+      "desc": "智力 +22 · 攻击 +9 · 力量 +3 · 敏捷 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookThunder.png",
+      "aliases": [
+        "红杖",
+        "dagon"
+      ]
+    },
+    {
+      "index": 122,
+      "id": "spark5",
+      "name": "星芒杖Ⅴ",
+      "category": 5,
+      "price": 7720,
+      "parts": [
+        121,
+        123
+      ],
+      "mods": {
+        "intel": 25,
+        "dmg": 9,
+        "str": 3,
+        "agi": 3
+      },
+      "desc": "智力 +25 · 攻击 +9 · 力量 +3 · 敏捷 +3",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookFire.png",
+      "aliases": [
+        "红杖",
+        "dagon"
+      ]
+    },
+    {
+      "index": 123,
+      "id": "spark_plan",
+      "name": "星芒卷轴",
+      "category": 9,
+      "price": 1250,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成星芒杖Ⅰ",
+      "icon": "res://Sprites/Items/Scroll/ScrollIce.png",
+      "aliases": []
+    },
+    {
+      "index": 124,
+      "id": "codex1",
+      "name": "幽契书Ⅰ",
+      "category": 5,
+      "price": 2700,
+      "parts": [
+        34,
+        38,
+        127
+      ],
+      "mods": {
+        "intel": 15,
+        "str": 8
+      },
+      "desc": "智力 +15 · 力量 +8",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookDeath.png",
+      "aliases": [
+        "死灵书"
+      ]
+    },
+    {
+      "index": 125,
+      "id": "codex2",
+      "name": "幽契书Ⅱ",
+      "category": 5,
+      "price": 3950,
+      "parts": [
+        124,
+        127
+      ],
+      "mods": {
+        "intel": 21,
+        "str": 12
+      },
+      "desc": "智力 +21 · 力量 +12",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookDarkness.png",
+      "aliases": [
+        "死灵书"
+      ]
+    },
+    {
+      "index": 126,
+      "id": "codex3",
+      "name": "幽契书Ⅲ",
+      "category": 5,
+      "price": 5200,
+      "parts": [
+        125,
+        127
+      ],
+      "mods": {
+        "intel": 24,
+        "str": 16
+      },
+      "desc": "智力 +24 · 力量 +16",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Necromancy.png",
+      "aliases": [
+        "死灵书"
+      ]
+    },
+    {
+      "index": 127,
+      "id": "codex_plan",
+      "name": "幽契卷轴",
+      "category": 9,
+      "price": 1250,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成幽契书Ⅰ",
+      "icon": "res://Sprites/Items/Scroll/ScrollIce.png",
+      "aliases": []
+    },
+    {
+      "index": 128,
+      "id": "sphere",
+      "name": "织梦宝珠",
+      "category": 8,
+      "price": 5175,
+      "parts": [
+        61,
+        80,
+        129
+      ],
+      "mods": {
+        "str": 15,
+        "agi": 15,
+        "intel": 15,
+        "hp_regen": 6,
+        "mana_pct": 1.5,
+        "dmg": 10
+      },
+      "desc": "全属性 +15 · 回血 +6/秒 · 回蓝 +150% · 攻击 +10 · 抵挡单体指向技能",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Alchemy.png",
+      "aliases": [
+        "林肯法球"
+      ]
+    },
+    {
+      "index": 129,
+      "id": "sphere_plan",
+      "name": "织梦卷轴",
+      "category": 9,
+      "price": 1325,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成织梦宝珠",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 130,
+      "id": "rapier",
+      "name": "破晓圣刃",
+      "category": 8,
+      "price": 6200,
+      "parts": [
+        51,
+        60
+      ],
+      "mods": {
+        "dmg": 300
+      },
+      "desc": "攻击 +300",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/AttackUpgrade.png",
+      "aliases": [
+        "圣剑"
+      ]
+    },
+    {
+      "index": 131,
+      "id": "sunder",
+      "name": "天崩大剑",
+      "category": 8,
+      "price": 5750,
+      "parts": [
+        113,
+        51,
+        132
+      ],
+      "mods": {
+        "dmg": 81,
+        "crit_chance": 0.25,
+        "crit": 2.4
+      },
+      "desc": "攻击 +81 · 暴击 +25% · 暴伤 ×2.4",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Guard.png",
+      "aliases": [
+        "大炮"
+      ]
+    },
+    {
+      "index": 132,
+      "id": "sunder_plan",
+      "name": "天崩卷轴",
+      "category": 9,
+      "price": 1200,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成天崩大剑",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 133,
+      "id": "staff",
+      "name": "贯日长棍",
+      "category": 8,
+      "price": 5400,
+      "parts": [
+        51,
+        64,
+        64
+      ],
+      "mods": {
+        "dmg": 88,
+        "ias": 15
+      },
+      "desc": "攻击 +88 · 攻速 +15",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/RockSpike.png",
+      "aliases": [
+        "金箍棒",
+        "mkb"
+      ]
+    },
+    {
+      "index": 134,
+      "id": "burn",
+      "name": "日灼光刃",
+      "category": 8,
+      "price": 5150,
+      "parts": [
+        60,
+        135
+      ],
+      "mods": {
+        "dmg": 65
+      },
+      "desc": "攻击 +65",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbLight.png",
+      "aliases": [
+        "辉耀"
+      ]
+    },
+    {
+      "index": 135,
+      "id": "sun_plan",
+      "name": "日灼卷轴",
+      "category": 9,
+      "price": 1350,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成日灼光刃",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 136,
+      "id": "heart",
+      "name": "龙脉之心",
+      "category": 8,
+      "price": 5500,
+      "parts": [
+        56,
+        62,
+        137
+      ],
+      "mods": {
+        "str": 40,
+        "hp": 300
+      },
+      "desc": "力量 +40 · 生命 +300",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbFire.png",
+      "aliases": [
+        "龙心"
+      ]
+    },
+    {
+      "index": 137,
+      "id": "heart_plan",
+      "name": "龙脉卷轴",
+      "category": 9,
+      "price": 1200,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成龙脉之心",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 138,
+      "id": "thirst",
+      "name": "嗜血王冠",
+      "category": 8,
+      "price": 6150,
+      "parts": [
+        56,
+        101,
+        139
+      ],
+      "mods": {
+        "leech": 0.25,
+        "str": 25,
+        "dmg": 20,
+        "armor": 5
+      },
+      "desc": "吸血 +25% · 力量 +25 · 攻击 +20 · 护甲 +5",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookDeath.png",
+      "aliases": [
+        "撒旦"
+      ]
+    },
+    {
+      "index": 139,
+      "id": "thirst_plan",
+      "name": "嗜血卷轴",
+      "category": 9,
+      "price": 1100,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成嗜血王冠",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 140,
+      "id": "winter",
+      "name": "冬夜之瞳",
+      "category": 8,
+      "price": 5675,
+      "parts": [
+        61,
+        61,
+        31,
+        67
+      ],
+      "mods": {
+        "str": 25,
+        "agi": 25,
+        "intel": 25,
+        "hp": 250,
+        "mp": 250
+      },
+      "desc": "全属性 +25 · 生命 +250 · 法力 +250",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookIce.png",
+      "aliases": [
+        "冰眼"
+      ]
+    },
+    {
+      "index": 141,
+      "id": "butterfly",
+      "name": "碧风长弓",
+      "category": 8,
+      "price": 6000,
+      "parts": [
+        52,
+        43,
+        68
+      ],
+      "mods": {
+        "agi": 30,
+        "dmg": 30,
+        "ias": 30,
+        "evasion": 0.35
+      },
+      "desc": "敏捷 +30 · 攻击 +30 · 攻速 +30 · 闪避 +35%",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Arrow.png",
+      "aliases": [
+        "蝴蝶"
+      ]
+    },
+    {
+      "index": 142,
+      "id": "courage",
+      "name": "勇武勋章",
+      "category": 6,
+      "price": 1200,
+      "parts": [
+        44,
+        42,
+        143
+      ],
+      "mods": {
+        "armor": 7,
+        "mana_pct": 0.5
+      },
+      "desc": "护甲 +7 · 回蓝 +50%",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Amulet.png",
+      "aliases": [
+        "勇气勋章"
+      ]
+    },
+    {
+      "index": 143,
+      "id": "courage_plan",
+      "name": "勇武卷轴",
+      "category": 9,
+      "price": 325,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成勇武勋章",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 144,
+      "id": "renew",
+      "name": "岁月宝珠",
+      "category": 8,
+      "price": 5225,
+      "parts": [
+        80,
+        88,
+        145
+      ],
+      "mods": {
+        "hp_regen": 5,
+        "mana_pct": 2,
+        "dmg": 40,
+        "intel": 6,
+        "ias": 10
+      },
+      "desc": "回血 +5/秒 · 回蓝 +200% · 攻击 +40 · 智力 +6 · 攻速 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Permutation.png",
+      "aliases": [
+        "刷新球"
+      ]
+    },
+    {
+      "index": 145,
+      "id": "renew_plan",
+      "name": "岁月卷轴",
+      "category": 9,
+      "price": 1800,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成岁月宝珠",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 146,
+      "id": "sheep",
+      "name": "月蚀权杖",
+      "category": 8,
+      "price": 5675,
+      "parts": [
+        61,
+        57,
+        46
+      ],
+      "mods": {
+        "intel": 35,
+        "agi": 10,
+        "str": 10,
+        "mana_pct": 1.5
+      },
+      "desc": "智力 +35 · 敏捷 +10 · 力量 +10 · 回蓝 +150%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookDarkness.png",
+      "aliases": [
+        "羊刀"
+      ]
+    },
+    {
+      "index": 147,
+      "id": "wall",
+      "name": "磐石塔盾",
+      "category": 3,
+      "price": 2225,
+      "parts": [
+        62,
+        45,
+        65
+      ],
+      "mods": {
+        "hp": 250,
+        "hp_regen": 6,
+        "block": 16
+      },
+      "desc": "生命 +250 · 回血 +6/秒 · 格挡 +16",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/DefenseUpgrade.png",
+      "aliases": [
+        "先锋盾"
+      ]
+    },
+    {
+      "index": 148,
+      "id": "fountain",
+      "name": "魔泉指环",
+      "category": 6,
+      "price": 2040,
+      "parts": [
+        63,
+        48,
+        149
+      ],
+      "mods": {
+        "armor": 4,
+        "mp": 300
+      },
+      "desc": "护甲 +4 · 法力 +300",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Ring.png",
+      "aliases": [
+        "秘法指环"
+      ]
+    },
+    {
+      "index": 149,
+      "id": "fountain_plan",
+      "name": "魔泉卷轴",
+      "category": 9,
+      "price": 840,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成魔泉指环",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 150,
+      "id": "lightning",
+      "name": "霹雳巨锤",
+      "category": 8,
+      "price": 5700,
+      "parts": [
+        54,
+        96,
+        151
+      ],
+      "mods": {
+        "ias": 80,
+        "dmg": 24
+      },
+      "desc": "攻速 +80 · 攻击 +24",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookThunder.png",
+      "aliases": [
+        "大电锤"
+      ]
+    },
+    {
+      "index": 151,
+      "id": "bolt_plan",
+      "name": "霹雳卷轴",
+      "category": 9,
+      "price": 900,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成霹雳巨锤",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 152,
+      "id": "offering",
+      "name": "夜祭面具",
+      "category": 6,
+      "price": 2075,
+      "parts": [
+        47,
+        85,
+        55,
+        153
+      ],
+      "mods": {
+        "leech": 0.16,
+        "regen": 0.8,
+        "armor": 5,
+        "hp_regen": 2
+      },
+      "desc": "吸血 +16% · 回蓝 +0.8/秒 · 护甲 +5 · 回血 +2/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Necromancy.png",
+      "aliases": [
+        "祭品"
+      ]
+    },
+    {
+      "index": 153,
+      "id": "offering_plan",
+      "name": "夜祭卷轴",
+      "category": 9,
+      "price": 300,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成夜祭面具",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 154,
+      "id": "assault",
+      "name": "雷铸战甲",
+      "category": 8,
+      "price": 5250,
+      "parts": [
+        54,
+        59,
+        42,
+        155
+      ],
+      "mods": {
+        "armor": 15,
+        "ias": 55
+      },
+      "desc": "护甲 +15 · 攻速 +55",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Armor.png",
+      "aliases": [
+        "强袭装甲"
+      ]
+    },
+    {
+      "index": 155,
+      "id": "assault_plan",
+      "name": "雷铸卷轴",
+      "category": 9,
+      "price": 1300,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成雷铸战甲",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 156,
+      "id": "bloodgem",
+      "name": "绯色魂石",
+      "category": 8,
+      "price": 4900,
+      "parts": [
+        106,
+        176,
+        157
+      ],
+      "mods": {
+        "hp": 500,
+        "mp": 400,
+        "mana_pct": 2,
+        "hp_regen": 9
+      },
+      "desc": "生命 +500 · 法力 +400 · 回蓝 +200% · 回血 +9/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbFire.png",
+      "aliases": [
+        "血精石"
+      ]
+    },
+    {
+      "index": 157,
+      "id": "bloodgem_plan",
+      "name": "绯色卷轴",
+      "category": 9,
+      "price": 800,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成绯色魂石",
+      "icon": "res://Sprites/Items/Scroll/ScrollThunder.png",
+      "aliases": []
+    },
+    {
+      "index": 158,
+      "id": "crimson",
+      "name": "朱砂重盾",
+      "category": 3,
+      "price": 3850,
+      "parts": [
+        147,
+        83,
+        159
+      ],
+      "mods": {
+        "hp": 250,
+        "hp_regen": 6,
+        "str": 2,
+        "agi": 2,
+        "intel": 2,
+        "armor": 5,
+        "block": 16
+      },
+      "desc": "生命 +250 · 回血 +6/秒 · 全属性 +2 · 护甲 +5 · 格挡 +16",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/DefenseUpgrade.png",
+      "aliases": [
+        "赤红甲"
+      ]
+    },
+    {
+      "index": 159,
+      "id": "crimson_plan",
+      "name": "朱砂卷轴",
+      "category": 9,
+      "price": 825,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成朱砂重盾",
+      "icon": "res://Sprites/Items/Scroll/ScrollRock.png",
+      "aliases": []
+    },
+    {
+      "index": 160,
+      "id": "barrier",
+      "name": "雾隐披肩",
+      "category": 3,
+      "price": 2125,
+      "parts": [
+        47,
+        47,
+        45,
+        58
+      ],
+      "mods": {
+        "magic_resist": 0.3,
+        "hp_regen": 9
+      },
+      "desc": "魔抗 +30% · 回血 +9/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Mist.png",
+      "aliases": [
+        "挑战头巾"
+      ]
+    },
+    {
+      "index": 161,
+      "id": "armlet",
+      "name": "兽纹护手",
+      "category": 4,
+      "price": 2400,
+      "parts": [
+        23,
+        53,
+        40,
+        162
+      ],
+      "mods": {
+        "dmg": 9,
+        "ias": 15,
+        "armor": 5,
+        "hp_regen": 7
+      },
+      "desc": "攻击 +9 · 攻速 +15 · 护甲 +5 · 回血 +7/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Hook.png",
+      "aliases": [
+        "臂章"
+      ]
+    },
+    {
+      "index": 162,
+      "id": "armlet_plan",
+      "name": "兽纹卷轴",
+      "category": 9,
+      "price": 500,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成兽纹护手",
+      "icon": "res://Sprites/Items/Scroll/ScrollFire.png",
+      "aliases": []
+    },
+    {
+      "index": 163,
+      "id": "frostplate",
+      "name": "霜寒胸甲",
+      "category": 3,
+      "price": 5060,
+      "parts": [
+        57,
+        59,
+        164
+      ],
+      "mods": {
+        "intel": 30,
+        "armor": 15
+      },
+      "desc": "智力 +30 · 护甲 +15",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookIce.png",
+      "aliases": [
+        "冰甲"
+      ]
+    },
+    {
+      "index": 164,
+      "id": "frost_plan",
+      "name": "霜寒卷轴",
+      "category": 9,
+      "price": 960,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成霜寒胸甲",
+      "icon": "res://Sprites/Items/Scroll/ScrollRock.png",
+      "aliases": []
+    },
+    {
+      "index": 165,
+      "id": "orchid",
+      "name": "凋零法杖",
+      "category": 5,
+      "price": 4125,
+      "parts": [
+        88,
+        88,
+        166
+      ],
+      "mods": {
+        "intel": 25,
+        "ias": 30,
+        "dmg": 30,
+        "mana_pct": 1.5
+      },
+      "desc": "智力 +25 · 攻速 +30 · 攻击 +30 · 回蓝 +150%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookDeath.png",
+      "aliases": [
+        "紫苑"
+      ]
+    },
+    {
+      "index": 166,
+      "id": "orchid_plan",
+      "name": "凋零卷轴",
+      "category": 9,
+      "price": 775,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成凋零法杖",
+      "icon": "res://Sprites/Items/Scroll/ScrollIce.png",
+      "aliases": []
+    },
+    {
+      "index": 167,
+      "id": "wand",
+      "name": "扶桑短杖",
+      "category": 6,
+      "price": 500,
+      "parts": [
+        70,
+        22,
+        22,
+        22,
+        168
+      ],
+      "mods": {
+        "str": 3,
+        "agi": 3,
+        "intel": 3,
+        "regen": 0.6
+      },
+      "desc": "全属性 +3 · 回蓝 +0.6/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookPlant.png",
+      "aliases": [
+        "大魔棒"
+      ]
+    },
+    {
+      "index": 168,
+      "id": "wand_plan",
+      "name": "扶桑卷轴",
+      "category": 9,
+      "price": 150,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成扶桑短杖",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 169,
+      "id": "push",
+      "name": "翔风权杖",
+      "category": 5,
+      "price": 2250,
+      "parts": [
+        34,
+        47,
+        170
+      ],
+      "mods": {
+        "hp_regen": 3,
+        "intel": 10
+      },
+      "desc": "回血 +3/秒 · 智力 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookWind.png",
+      "aliases": [
+        "推推棒"
+      ]
+    },
+    {
+      "index": 170,
+      "id": "push_plan",
+      "name": "翔风卷轴",
+      "category": 9,
+      "price": 900,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成翔风权杖",
+      "icon": "res://Sprites/Items/Scroll/ScrollIce.png",
+      "aliases": []
+    },
+    {
+      "index": 171,
+      "id": "pipe",
+      "name": "晨曦号角",
+      "category": 6,
+      "price": 3525,
+      "parts": [
+        160,
+        81,
+        172
+      ],
+      "mods": {
+        "magic_resist": 0.3,
+        "hp_regen": 13
+      },
+      "desc": "魔抗 +30% · 回血 +13/秒",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Heal.png",
+      "aliases": [
+        "笛子"
+      ]
+    },
+    {
+      "index": 172,
+      "id": "pipe_plan",
+      "name": "晨曦卷轴",
+      "category": 9,
+      "price": 800,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成晨曦号角",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 173,
+      "id": "pocket",
+      "name": "轻羽圆盾",
+      "category": 3,
+      "price": 550,
+      "parts": [
+        65,
+        20,
+        20
+      ],
+      "mods": {
+        "block": 10,
+        "agi": 6
+      },
+      "desc": "格挡 +10 · 敏捷 +6",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Counter.png",
+      "aliases": [
+        "穷鬼盾"
+      ]
+    },
+    {
+      "index": 174,
+      "id": "urn",
+      "name": "余魂瓮",
+      "category": 6,
+      "price": 875,
+      "parts": [
+        44,
+        19,
+        19,
+        175
+      ],
+      "mods": {
+        "mana_pct": 0.5,
+        "str": 6
+      },
+      "desc": "回蓝 +50% · 力量 +6",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Necromancy.png",
+      "aliases": [
+        "骨灰盒"
+      ]
+    },
+    {
+      "index": 175,
+      "id": "urn_plan",
+      "name": "余魂卷轴",
+      "category": 9,
+      "price": 250,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成余魂瓮",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 176,
+      "id": "soulring",
+      "name": "献祭指环",
+      "category": 6,
+      "price": 800,
+      "parts": [
+        44,
+        47,
+        177
+      ],
+      "mods": {
+        "hp_regen": 3,
+        "mana_pct": 0.5
+      },
+      "desc": "回血 +3/秒 · 回蓝 +50%",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Ring.png",
+      "aliases": [
+        "魂戒"
+      ]
+    },
+    {
+      "index": 177,
+      "id": "soul_plan",
+      "name": "献祭卷轴",
+      "category": 9,
+      "price": 125,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成献祭指环",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 178,
+      "id": "ethereal",
+      "name": "蝉翼刃",
+      "category": 8,
+      "price": 4900,
+      "parts": [
+        52,
+        69
+      ],
+      "mods": {
+        "agi": 40,
+        "str": 10,
+        "intel": 10
+      },
+      "desc": "敏捷 +40 · 力量 +10 · 智力 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Permutation.png",
+      "aliases": [
+        "虚灵刀"
+      ]
+    },
+    {
+      "index": 179,
+      "id": "drum",
+      "name": "行军鼓",
+      "category": 6,
+      "price": 1850,
+      "parts": [
+        39,
+        24,
+        180
+      ],
+      "mods": {
+        "str": 9,
+        "agi": 9,
+        "intel": 9,
+        "dmg": 3,
+        "speed_pct": 0.05,
+        "ias": 5
+      },
+      "desc": "全属性 +9 · 攻击 +3 · 移速 +5% · 攻速 +5",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/Upgrade.png",
+      "aliases": [
+        "战鼓"
+      ]
+    },
+    {
+      "index": 180,
+      "id": "drum_plan",
+      "name": "战鼓卷轴",
+      "category": 9,
+      "price": 875,
+      "parts": [],
+      "mods": {},
+      "desc": "合成行军鼓，或为已持有的行军鼓补满 6 次",
+      "icon": "res://Sprites/Items/Scroll/ScrollPlant.png",
+      "aliases": []
+    },
+    {
+      "index": 181,
+      "id": "discord",
+      "name": "蚀月面具",
+      "category": 5,
+      "price": 2690,
+      "parts": [
+        53,
+        26,
+        182
+      ],
+      "mods": {
+        "armor": 6,
+        "hp_regen": 6,
+        "str": 6,
+        "agi": 6,
+        "intel": 6,
+        "dmg": 6
+      },
+      "desc": "护甲 +6 · 回血 +6/秒 · 全属性 +6 · 攻击 +6",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbDarkness.png",
+      "aliases": [
+        "纷争面纱"
+      ]
+    },
+    {
+      "index": 182,
+      "id": "discord_plan",
+      "name": "蚀月卷轴",
+      "category": 9,
+      "price": 1270,
+      "parts": [],
+      "mods": {},
+      "desc": "用于合成蚀月面具",
+      "icon": "res://Sprites/Items/Scroll/ScrollIce.png",
+      "aliases": []
+    },
+    {
+      "index": 183,
+      "id": "root",
+      "name": "冰牢法杖",
+      "category": 5,
+      "price": 3100,
+      "parts": [
+        34,
+        34,
+        62
+      ],
+      "mods": {
+        "hp": 350,
+        "intel": 25
+      },
+      "desc": "生命 +350 · 智力 +25",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/BookIce.png",
+      "aliases": [
+        "阿托斯"
+      ]
+    },
+    {
+      "index": 184,
+      "id": "halberd",
+      "name": "天空长戟",
+      "category": 4,
+      "price": 3850,
+      "parts": [
+        91,
+        68
+      ],
+      "mods": {
+        "str": 20,
+        "dmg": 25,
+        "evasion": 0.25
+      },
+      "desc": "力量 +20 · 攻击 +25 · 闪避 +25%",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/RockSpike.png",
+      "aliases": [
+        "天堂之戟"
+      ]
+    },
+    {
+      "index": 185,
+      "id": "abyss",
+      "name": "渊底重刃",
+      "category": 8,
+      "price": 6750,
+      "parts": [
+        93,
+        60
+      ],
+      "mods": {
+        "dmg": 100,
+        "str": 10
+      },
+      "desc": "攻击 +100 · 力量 +10",
+      "icon": "res://Sprites/Ui/Skill Icon/Spell/AttackUpgrade.png",
+      "aliases": [
+        "深渊之刃"
+      ]
+    },
+    {
+      "index": 186,
+      "id": "aura",
+      "name": "风鹰指环",
+      "category": 6,
+      "price": 1010,
+      "parts": [
+        25,
+        85
+      ],
+      "mods": {
+        "regen": 0.65,
+        "armor": 3,
+        "str": 3,
+        "intel": 3,
+        "agi": 9,
+        "dmg": 9
+      },
+      "desc": "回蓝 +0.65/秒 · 护甲 +3 · 力量 +3 · 智力 +3 · 敏捷 +9 · 攻击 +9",
+      "icon": "res://Sprites/Ui/Skill Icon/Items & Weapon/Ring.png",
+      "aliases": [
+        "天鹰之戒"
+      ]
+    },
+    {
+      "index": 187,
+      "id": "courier",
+      "name": "信使徽章",
+      "category": 6,
+      "price": 120,
+      "parts": [],
+      "mods": {},
+      "desc": "使用后消耗徽章，本局自动配送储物箱物品 · 地面配送 12 秒",
+      "icon": "res://Sprites/Items/Other/Letter.png",
+      "aliases": [
+        "动物信使",
+        "小鸡"
+      ]
+    },
+    {
+      "index": 188,
+      "id": "flight",
+      "name": "飞行卷轴",
+      "category": 9,
+      "price": 220,
+      "parts": [],
+      "mods": {},
+      "desc": "与信使徽章合成 · 已启用地面信使时，直接使用可升级为飞行配送",
+      "icon": "res://Sprites/Items/Scroll/Scroll.png",
+      "aliases": [
+        "飞行信使卷轴"
+      ]
+    },
+    {
+      "index": 189,
+      "id": "flying_courier",
+      "name": "飞羽信使徽章",
+      "category": 6,
+      "price": 340,
+      "parts": [
+        187,
+        188
+      ],
+      "mods": {},
+      "desc": "使用后消耗徽章，本局自动配送储物箱物品 · 飞行配送 6 秒",
+      "icon": "res://Sprites/Items/Other/Letter3.png",
+      "aliases": [
+        "飞行信使",
+        "飞鸡"
+      ]
+    },
+    {
+      "index": 190,
+      "id": "peach",
+      "name": "山桃",
+      "category": -1,
+      "price": 0,
+      "parts": [],
+      "mods": {},
+      "desc": "特殊模式材料 · 六颗合成一枚仙桃 · 单路对局不出售",
+      "icon": "res://Sprites/Items/Food/Nut2.png",
+      "aliases": [
+        "桃子"
+      ]
+    },
+    {
+      "index": 191,
+      "id": "greater_peach",
+      "name": "仙桃",
+      "category": -1,
+      "price": 0,
+      "parts": [
+        190,
+        190,
+        190,
+        190,
+        190,
+        190
+      ],
+      "mods": {},
+      "desc": "特殊模式配方 · 单路对局不出售",
+      "icon": "res://Sprites/Items/Potion/Heart.png",
+      "aliases": [
+        "六桃子"
+      ]
+    }
+  ]
+}
