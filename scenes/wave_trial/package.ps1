@@ -1,17 +1,21 @@
-# Run with: pwsh -File .\scenes\wave_trial\package.ps1
+# Run with: pwsh -File .\scenes\wave_trial\package.ps1 [-Frontline | -Arena | -Hunt]
 [CmdletBinding()]
 param(
-    [string] $Godot = 'D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe'
+    [string] $Godot = 'D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe',
+    [switch] $Frontline,
+    [switch] $Arena,
+    [switch] $Hunt
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
-$scene = 'scenes/wave_trial/main.tscn'
+if (([int]$Arena.IsPresent + [int]$Frontline.IsPresent + [int]$Hunt.IsPresent) -gt 1) { throw 'Choose only one scene per build.' }
+$scene = if ($Hunt) { 'scenes/hunt/main.tscn' } elseif ($Arena) { 'scenes/arena_trial/main.tscn' } elseif ($Frontline) { 'scenes/frontline/main.tscn' } else { 'scenes/wave_trial/main.tscn' }
 $build = Join-Path $root 'build'
-$release = 'WaveTrial-v2'
+$release = if ($Hunt) { 'EmberHunt-v3' } elseif ($Arena) { 'EmberOath-v2' } elseif ($Frontline) { 'EmberFront-v5' } else { 'WaveTrial-v2' }
 $destination = Join-Path $build "$release\$release.exe"
-$temp = Join-Path ([IO.Path]::GetFullPath($env:TEMP)) ('WaveTrial-' + [guid]::NewGuid().ToString('N'))
+$temp = Join-Path ([IO.Path]::GetFullPath($env:TEMP)) ($release + '-' + [guid]::NewGuid().ToString('N'))
 $project = Join-Path $temp 'project'
 $binary = Join-Path $temp "$release.exe"
 $utf8 = [Text.UTF8Encoding]::new($false)
@@ -30,7 +34,7 @@ while ($pending.Count -gt 0) {
     $relative = $pending.Dequeue()
     if (-not $seen.Add($relative)) { continue }
     if ($relative -match '(^|/)\.\.?(?:/|$)|[\\:]' -or
-        $relative -cnotmatch '^(scenes/wave_trial/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
+        $relative -cnotmatch '^(scenes/(wave_trial|frontline|arena_trial|hunt)/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
         throw "Unexpected resource in the demo: $relative"
     }
     $source = Join-Path $root $relative
@@ -93,6 +97,18 @@ Invoke-TrialGodot 'import' @('--import')
 Invoke-TrialGodot 'smoke' @('--quit-after', '3')
 Invoke-TrialGodot 'export' @('--export-release', 'Windows Desktop', $binary)
 
+if ($Hunt) {
+    # Generate the index against the staged game data after export. The
+    # generator itself is never included in the embedded game.
+    $indexScript = 'scenes/hunt/tests/catalogue.gd'
+    [IO.File]::Copy((Join-Path $root $indexScript), (Join-Path $project 'scenes/hunt/catalogue.gd'))
+    Invoke-TrialGodot 'catalogue' @('--script', 'res://scenes/hunt/catalogue.gd') | Out-Null
+    $markdown = [IO.File]::ReadAllText((Join-Path $temp 'catalogue.log'), $utf8)
+    $heading = $markdown.IndexOf('# ', [StringComparison]::Ordinal)
+    if ($heading -lt 0 -or -not $markdown.Contains('| 物品 |')) { throw 'Missing equipment index' }
+    $markdown = $markdown.Substring($heading).TrimEnd() + [Environment]::NewLine
+}
+
 # Don't replace a previous build unless this executable contains a PCK.
 $stream = [IO.File]::OpenRead($binary)
 try {
@@ -109,4 +125,9 @@ $ignore = Join-Path $build '.gdignore'
 if (-not (Test-Path -LiteralPath $ignore)) { [IO.File]::WriteAllText($ignore, '', $utf8) }
 [void] [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
 [IO.File]::Copy($binary, $destination, $true)
+if ($Hunt) {
+    $guide = Join-Path ([IO.Path]::GetDirectoryName($destination)) '试玩说明.md'
+    [IO.File]::Copy((Join-Path $root 'scenes/hunt/README.md'), $guide, $true)
+    [IO.File]::WriteAllText((Join-Path ([IO.Path]::GetDirectoryName($destination)) '装备与配方.md'), $markdown, $utf8)
+}
 Get-Item -LiteralPath $destination | Select-Object FullName, Length, LastWriteTime
