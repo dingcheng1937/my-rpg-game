@@ -1,19 +1,38 @@
-# Run with: pwsh -File .\scenes\wave_trial\package.ps1 [-Frontline | -Arena | -Hunt]
+# Run with: pwsh -File .\scenes\wave_trial\package.ps1 [-Frontline | -FirstWave | -Arena | -Hunt | -ClassicHunt | -GuardArt [-GuardRevision 2]]
 [CmdletBinding()]
 param(
     [string] $Godot = 'D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe',
     [switch] $Frontline,
+    [switch] $FirstWave,
     [switch] $Arena,
-    [switch] $Hunt
+    [switch] $Hunt,
+    [switch] $ClassicHunt,
+    [switch] $GuardArt,
+    [ValidateRange(1, 999999)][int] $GuardRevision = 1
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
-if (([int]$Arena.IsPresent + [int]$Frontline.IsPresent + [int]$Hunt.IsPresent) -gt 1) { throw 'Choose only one scene per build.' }
+if (([int]$Arena.IsPresent + [int]$Frontline.IsPresent + [int]$Hunt.IsPresent + [int]$FirstWave.IsPresent + [int]$ClassicHunt.IsPresent + [int]$GuardArt.IsPresent) -gt 1) { throw 'Choose only one scene per build.' }
+if ($PSBoundParameters.ContainsKey('GuardRevision') -and !$GuardArt) { throw '-GuardRevision requires -GuardArt.' }
 $scene = if ($Hunt) { 'scenes/hunt/main.tscn' } elseif ($Arena) { 'scenes/arena_trial/main.tscn' } elseif ($Frontline) { 'scenes/frontline/main.tscn' } else { 'scenes/wave_trial/main.tscn' }
 $build = Join-Path $root 'build'
-$release = if ($Hunt) { 'EmberHunt-v3' } elseif ($Arena) { 'EmberOath-v2' } elseif ($Frontline) { 'EmberFront-v5' } else { 'WaveTrial-v2' }
+$release = if ($Hunt) { 'EmberHunt-v4' } elseif ($Arena) { 'EmberOath-v2' } elseif ($Frontline) { 'EmberFront-v5' } else { 'WaveTrial-v2' }
+if ($FirstWave) {
+    $scene = 'scenes/frontline/first_wave.tscn'
+    $release = 'FirstWave-683d'
+}
+if ($ClassicHunt) {
+    $scene = 'scenes/hunt/classic.tscn'
+    $release = 'EmberHunt-683d'
+}
+if ($GuardArt) {
+    $scene = 'scenes/hunt/main.tscn'
+    $release = "EmberHunt-Guard-r$GuardRevision"
+    if (Test-Path -LiteralPath (Join-Path $build $release)) { throw "$release already exists. Choose another -GuardRevision." }
+    $guardSheets = 'Idle','Walk','Attack' | ForEach-Object { "Sprites/Hunt/Guard/$_.png" }
+}
 $destination = Join-Path $build "$release\$release.exe"
 $temp = Join-Path ([IO.Path]::GetFullPath($env:TEMP)) ($release + '-' + [guid]::NewGuid().ToString('N'))
 $project = Join-Path $temp 'project'
@@ -33,8 +52,12 @@ $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 while ($pending.Count -gt 0) {
     $relative = $pending.Dequeue()
     if (-not $seen.Add($relative)) { continue }
+    if ($GuardArt -and (($relative.EndsWith('.tscn') -and $relative -cne $scene) -or
+        $relative -match '^scenes/hunt/classic/|(^|/)(tests?/|test_|[^/]+_test\.gd$)')) {
+        throw "Unexpected scene or test in the guard build: $relative"
+    }
     if ($relative -match '(^|/)\.\.?(?:/|$)|[\\:]' -or
-        $relative -cnotmatch '^(scenes/(wave_trial|frontline|arena_trial|hunt)/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
+        $relative -cnotmatch '^(scenes/frontline/first_wave\.tscn|scenes/hunt/classic(\.tscn|/[A-Za-z0-9_]+\.gd)|scenes/(wave_trial|frontline|arena_trial|hunt)/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
         throw "Unexpected resource in the demo: $relative"
     }
     $source = Join-Path $root $relative
@@ -43,9 +66,20 @@ while ($pending.Count -gt 0) {
     [IO.File]::Copy($source, $target)
     if ($relative -match '\.(gd|tscn)$') {
         $text = [IO.File]::ReadAllText($target)
+        if ($GuardArt -and $relative -ceq $scene) {
+            # Remove the mode switch in the staged scene before following its dependencies.
+            $text = $text -creplace '(?m)^other_mode[ \t]*=[ \t]*"res://scenes/hunt/classic\.tscn"[ \t]*\r?$', ''
+            if ($text -match '(?m)^\s*other_mode\s*=') { throw 'Unexpected alternate Hunt entry point.' }
+            [IO.File]::WriteAllText($target, $text, $utf8)
+        }
         foreach ($ref in [regex]::Matches($text, '["'']res://([^"''\r\n]+)["'']')) {
             $pending.Enqueue($ref.Groups[1].Value)
         }
+    }
+}
+if ($GuardArt) {
+    foreach ($sheet in $guardSheets) {
+        if (!$seen.Contains($sheet)) { throw "Missing guard dependency: $sheet" }
     }
 }
 Write-Host "Staged $($seen.Count) files."
@@ -97,7 +131,7 @@ Invoke-TrialGodot 'import' @('--import')
 Invoke-TrialGodot 'smoke' @('--quit-after', '3')
 Invoke-TrialGodot 'export' @('--export-release', 'Windows Desktop', $binary)
 
-if ($Hunt) {
+if ($Hunt -or $ClassicHunt) {
     # Generate the index against the staged game data after export. The
     # generator itself is never included in the embedded game.
     $indexScript = 'scenes/hunt/tests/catalogue.gd'
@@ -107,6 +141,9 @@ if ($Hunt) {
     $heading = $markdown.IndexOf('# ', [StringComparison]::Ordinal)
     if ($heading -lt 0 -or -not $markdown.Contains('| 物品 |')) { throw 'Missing equipment index' }
     $markdown = $markdown.Substring($heading).TrimEnd() + [Environment]::NewLine
+    if ($ClassicHunt) {
+        $markdown = $markdown.Replace('# 烬林 · 荒野追猎 v4 装备与配方', '# 烬林 · 荒野追猎 6.83d 装备与配方')
+    }
 }
 
 # Don't replace a previous build unless this executable contains a PCK.
@@ -123,11 +160,20 @@ try {
 [void] [IO.Directory]::CreateDirectory($build)
 $ignore = Join-Path $build '.gdignore'
 if (-not (Test-Path -LiteralPath $ignore)) { [IO.File]::WriteAllText($ignore, '', $utf8) }
+if ($GuardArt) {
+    & (Join-Path $root 'tools/hunt/package-guard.ps1') -Project $project -Binary $binary -Destination $destination -Sheets $guardSheets
+    return
+}
 [void] [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
 [IO.File]::Copy($binary, $destination, $true)
-if ($Hunt) {
+if ($Hunt -or $ClassicHunt) {
     $guide = Join-Path ([IO.Path]::GetDirectoryName($destination)) '试玩说明.md'
-    [IO.File]::Copy((Join-Path $root 'scenes/hunt/README.md'), $guide, $true)
+    $guideSource = if ($ClassicHunt) { 'scenes/hunt/classic/README.md' } else { 'scenes/hunt/README.md' }
+    $guideText = [IO.File]::ReadAllText((Join-Path $root $guideSource), $utf8)
+    if (!$ClassicHunt) {
+        $guideText = $guideText.Replace('[试玩一页](classic/README.md)和[验收记录](../../docs/hunt/classic-683d.md)', '工程内的试玩一页和验收记录')
+    }
+    [IO.File]::WriteAllText($guide, $guideText, $utf8)
     [IO.File]::WriteAllText((Join-Path ([IO.Path]::GetDirectoryName($destination)) '装备与配方.md'), $markdown, $utf8)
 }
 Get-Item -LiteralPath $destination | Select-Object FullName, Length, LastWriteTime
