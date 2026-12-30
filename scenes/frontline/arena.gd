@@ -20,6 +20,8 @@ const IRIS := Color("bc93f4")
 const BANK := Color("244741")
 
 static var _terrain: ImageTexture
+static var _island: ImageTexture
+var _opening := false
 var _rng := RandomNumberGenerator.new()
 var _map: Image
 var _atlas := {}
@@ -32,12 +34,20 @@ var _flying := false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if not _terrain:
-		_paint()
-		_terrain = ImageTexture.create_from_image(_map)
-		_map = null
-		_chips.clear()
-		_atlas.clear()
+	set_opening(get_parent().get("opening") == true)
+
+
+func set_opening(value: bool) -> void:
+	_opening = value
+	_time = 0.0
+	queue_redraw()
+	if (_island if value else _terrain) != null: return
+	_paint()
+	if value: _island = ImageTexture.create_from_image(_map)
+	else: _terrain = ImageTexture.create_from_image(_map)
+	_map = null
+	_chips.clear()
+	_atlas.clear()
 
 
 func _process(delta: float) -> void:
@@ -65,7 +75,7 @@ func _parcel() -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-	draw_texture(_terrain, Vector2.ZERO)
+	draw_texture(_island if _opening else _terrain, Vector2.ZERO)
 	var tick := int(_time * 8)
 	for i in 2:
 		var x := 304 + 16 * i
@@ -74,7 +84,7 @@ func _draw() -> void:
 		draw_texture_rect_region(FOAM, Rect2(x,48,16,16), Rect2((tick+i)%3*16,0,16,16), Color("b5e9df"))
 	for i in 26:
 		var y := 60 + int(fposmod(i * 17.3 + _time * 8.0, H-60))
-		if (y > 157 and y < 252) or absi(y-97)<8: continue
+		if (y > 157 and y < 252) or absi(y-97)<(30 if _opening else 8): continue
 		var x := _river_x(y) + roundi(sin(i * 13.0) * 13)
 		draw_rect(Rect2(x-2,y,3+i%4,1), Color(0.83, 1, 0.94, 0.22 + 0.15 * sin(i+_time*3)))
 	for p in LIGHTS:
@@ -100,13 +110,43 @@ func _paint() -> void:
 	_rng.seed = 276015
 	_map = Image.create_empty(W,H,false,Image.FORMAT_RGBA8)
 	_meadow()
-	_trails()
+	if not _opening: _trails()
 	_stream()
 	_edges()
+	if _opening: _ford()
 	_road()
-	_camp(CAMPS[0], OCHRE)
-	_camp(CAMPS[1], IRIS)
+	if _opening:
+		_camp(Vector2i(MID,105),OCHRE)
+	else:
+		_camp(CAMPS[0], OCHRE)
+		_camp(CAMPS[1], IRIS)
 	_sunlight()
+
+
+func _ford() -> void:
+	# Two equal approaches to a single dry island. The river remains fordable.
+	for layer in range(3,-1,-1):
+		var tone: Color = [Color("b29258"),Color("998657"),Color("7c804e"),Color("456d44")][layer]
+		for sign_x in [-1,1]:
+			for i in range(0,98,2):
+				var x: int = MID + sign_x * roundi(30 + 84 * smoothstep(0,1,i/122.0))
+				_oval(x,103+i,11+layer*3,8+layer,tone)
+		_oval(MID,105,47+layer*3,26+layer*2,tone)
+	for i in 1350:
+		var x := _rng.randi_range(185,455)
+		var y := _rng.randi_range(70,181)
+		var c := _map.get_pixel(x,y)
+		if c.r > c.g:
+			_box(x,y,_rng.randi_range(1,4),1,c.lightened(0.09) if i%3 else c.darkened(0.1))
+	for side in [-1,1]:
+		for i in 7:
+			var y := 118+i*9
+			var x: int = MID+side*roundi(30+84*smoothstep(0,1,(y-96)/122.0))
+			_stone(x-3+_rng.randi_range(-3,3),y,7,5,Color("968e6f"))
+		for i in 32:
+			var x: int = MID+side*_rng.randi_range(72,184)
+			var y := _rng.randi_range(75,151)
+			if _map.get_pixel(x,y).g > _map.get_pixel(x,y).r: _sprig(x,y)
 
 
 func _box(x: int, y: int, width: int, height: int, color: Color) -> void:

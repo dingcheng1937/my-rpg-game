@@ -24,6 +24,8 @@ python tools/dota/manage.py find 神杖
 
 CSV 分别保留两版原始技能顺序。影魔的 `uhab` 列表从 `A0FU` 开始，游戏首个技能是 `A0EY`。请按清单里的 `playable` 和技能行为对应，避免按列号配对。三段距离、被动辅助对象在同一个技能组内分列。
 
+[首波对线](../../docs/frontline/first-wave-683d.md)显示影魔和火女的原名。影压按地图 `Shadowraze_OnSpellEffect` 的顺序使用 `A0EY / A0FH / A0F0`，分别对应 200 / 450 / 700。相同耗蓝和冷却的另一项 `A0EZ` 仍保留在原始物体表。英雄掷骰、半人马、仇恨与昼夜视野集中在 [game/lane.json](game/lane.json) 的 `opening` 段。
+
 ## 改对战参数
 
 | 编辑文件 | 内容 | 自动生成到 `scenes/frontline/` |

@@ -72,6 +72,7 @@ func _develop(b, me: Dictionary) -> void:
 	while me.points > 0 and spent < plan.size():
 		if not b.can_learn(me,plan[spent]) or not b.learn_for(me,plan[spent]): break
 		spent += 1
+	if b.first_wave: return
 	if b.rival_inventory.has(b.Shop.BKB) and me.bkb_left <= 0.0 and b.visible_to(1,b.hero) \
 			and b.hero.cast_left > 0.0 and me.pos.distance_to(b.hero.pos) < 225.0:
 		b._activate_immunity(me)
@@ -89,6 +90,8 @@ func _evade(b, me: Dictionary) -> bool:
 	for effect in b._effects:
 		if effect.slot != 1 or effect.source.team != 0 or not b.visible_at(1,effect.pos): continue
 		if _sidestep(b,me,effect.pos,effect.radius): return true
+	# In opening practice only the release reveals the opponent's chosen point.
+	if b.first_wave: return false
 	# A dotted ground warning is public only during the visible windup.
 	# An approach or turn has no warning, so never inspect its aim point.
 	var foe: Dictionary = b.hero
@@ -181,7 +184,7 @@ func _fight(b, me: Dictionary, victim: Dictionary, state: String) -> void:
 	var duel: bool = victim.kind == "hero"
 	if victim.building or victim.team == me.team: return
 	if victim.team == 2 and not b._in_camp(victim,1): return
-	var priority: bool = duel or victim.kind in ["siege","eye"]
+	var priority: bool = duel or victim.kind in ["siege","eye","khan"]
 	if priority or (me.mp > me.max_mp * 0.68 and state in ["守塔","推线"]):
 		if me.hero_id == "ninja_mage": _mage_cast(b,me,victim,duel)
 		else: _hunter_cast(b,me,victim,duel)
@@ -219,7 +222,13 @@ func _decide(b, me: Dictionary, fort: Dictionary, incoming: bool) -> void:
 			if defend.is_empty() or u.kind == "siege" or (defend.kind != "siege" and u.pos.x > defend.pos.x):
 				defend = u
 
-	if seen and player.pos.y < b.LANE - 72:
+	if b.first_wave:
+		if seen and player.pos.y < b.LANE - 72:
+			_investigate = 0
+			_memory_until = b.clock + 3.2
+		elif seen or b.clock > _memory_until:
+			_investigate = -1
+	elif seen and player.pos.y < b.LANE - 72:
 		_investigate = 1 if player.pos.x >= 640 else 0
 		_memory_until = b.clock + 3.2
 		# Re-evaluate the destination if a visible runner crosses the river.
@@ -266,16 +275,21 @@ func _decide(b, me: Dictionary, fort: Dictionary, incoming: bool) -> void:
 
 	# Only a sighting near the entrance or an independently earned farming
 	# window starts a visit. Neutral health is inspected inside the camp.
-	if _camp < 0 and health > 0.47:
+	if b.first_wave:
+		if health > 0.47 and _camp < 0:
+			if _investigate >= 0 or (b.clock >= _farm_after and wave.is_empty() and not seen):
+				_camp = 0
+		if _camp >= 0 and _visit(b,me,seen,health): return
+	elif _camp < 0 and health > 0.47:
 		if _investigate >= 0 and (front < 795 or me.pos.distance_to(b.CAMP_POS[_investigate]) < 320):
 			_camp = _investigate
 		elif b.clock >= _farm_after and front < 560 and not cover and not seen and health > 0.76:
 			_camp = 1 if me.level >= 3 else 0
-	if _camp == 0 and not cover and fort.kind == "tower" and me.pos.y > 268 and me.pos.x < 664:
+	if not b.first_wave and _camp == 0 and not cover and fort.kind == "tower" and me.pos.y > 268 and me.pos.x < 664:
 		# Stage above the tower before cutting across to the water camp.
 		_order(b,"绕行",Vector2(565,211))
 		return
-	if _camp >= 0 and _visit(b,me,seen,health): return
+	if not b.first_wave and _camp >= 0 and _visit(b,me,seen,health): return
 
 	var protected_player: bool = seen and player.pos.distance_to(fort.pos) <= fort.range + 10
 	var can_trade: bool = seen and gap <= 223 and not protected_player and player.pos.y > b.LANE - 95
@@ -309,14 +323,20 @@ func _decide(b, me: Dictionary, fort: Dictionary, incoming: bool) -> void:
 	if cover and front < fort.pos.x + fort.range:
 		_fight(b,me,fort,"拆塔" if fort.kind == "tower" else "攻核")
 		return
+	if b.first_wave and front == rival_base.x and wave.is_empty():
+		if seen and not protected_player and gap > me.range:
+			_order(b,"逼近",player.pos)
+		else:
+			_order(b,"控线",Vector2(721,b.LANE+30))
+		return
 	_order(b,"跟兵",Vector2(clampf(front + 84,fort.pos.x + fort.range + 32,guard.pos.x + 20),b.LANE + 45))
 
 
 func _visit(b, me: Dictionary, seen: bool, health: float) -> bool:
-	var point: Vector2 = b.CAMP_POS[_camp]
+	var point: Vector2 = b.CAMP if b.first_wave else b.CAMP_POS[_camp]
 	var present: bool = me.pos.distance_to(point) <= b.CAMP_RANGE
 	if not present:
-		if _investigate < 0 and seen:
+		if _investigate < 0 and seen and not b.first_wave:
 			_camp = -1
 			return false
 		_order(b,"探营",point)
@@ -340,7 +360,7 @@ func _visit(b, me: Dictionary, seen: bool, health: float) -> bool:
 	if creep.is_empty() or (health < 0.42 and creep.hp > me.dmg * 2):
 		_camp = -1
 		_investigate = -1
-		_farm_after = b.clock + 16.0
+		_farm_after = INF if b.first_wave and creep.is_empty() else b.clock + 16.0
 		return false
 	_fight(b,me,creep,"打野")
 	return true

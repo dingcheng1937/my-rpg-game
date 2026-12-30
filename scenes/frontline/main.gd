@@ -1,6 +1,8 @@
 extends Node2D
 ## A self-contained match. UI and input use the same fixed battlefield coordinates.
 const Battle = preload("res://scenes/frontline/battle.gd")
+const Opening = preload("res://scenes/frontline/first_wave.gd")
+const Checks = preload("res://scenes/frontline/opening_checks.gd")
 const Data = preload("res://scenes/wave_trial/wave_data.gd")
 const Arena = preload("res://scenes/frontline/arena.gd")
 const Actors = preload("res://scenes/frontline/actors.gd")
@@ -23,6 +25,10 @@ const CLASSIC_KEYS := {
 }
 const STEP := 1.0 / 60.0
 const FIELD := Rect2(0,62,1280,504)
+@export var opening := false
+var preset := 1
+var comparisons := []
+var panel_index := 0
 var sim
 var arena := Arena.new()
 var actors := Actors.new()
@@ -35,6 +41,7 @@ var muted := false
 var quick := false
 var classic := false
 var overlay := ""
+var _before_checks := ""
 var cursor := Vector2.ZERO
 var aiming := -1
 var toast := ""
@@ -60,7 +67,7 @@ func _ready() -> void:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
 		voices.append(voice)
-	_reset(HEROES[0])
+	_reset(HEROES[1] if opening else HEROES[0])
 
 func _close() -> void:
 	# Allow the audio mixer to release outstanding playback before destroying the scene.
@@ -73,7 +80,10 @@ func _close() -> void:
 	get_tree().quit()
 
 func _reset(id: String) -> void:
-	sim = Battle.new(id)
+	for voice in voices: voice.stop()
+	sim = Opening.new(id,preset) if opening else Battle.new(id)
+	arena.set_opening(opening)
+	get_window().title = "烬林前线  ·  首波对线" if opening else "烬林前线  ·  英雄对线"
 	sim.cue.connect(fx.cue)
 	sim.audio.connect(_play)
 	sim.message.connect(notify)
@@ -81,8 +91,13 @@ func _reset(id: String) -> void:
 	fx.clear_all()
 	hud.reset_panels()
 	overlay = ""
+	_before_checks = ""
 	aiming = -1
 	accumulator = 0
+	time_fx = 0
+	toast = ""
+	comparisons.clear()
+	panel_index = 0
 	toast_left = 0
 	_refresh(0.0)
 
@@ -108,10 +123,10 @@ func _process(delta: float) -> void:
 	delta = minf(0.15,delta)
 	time_fx += delta
 	toast_left = maxf(0, toast_left - delta)
-	var active := overlay != "pause"
+	var active := overlay not in ["pause","checks"]
 	if active and sim.phase == "fight":
 		accumulator += delta
-		while accumulator >= STEP:
+		while accumulator + 0.00000001 >= STEP:
 			sim.step(STEP)
 			accumulator -= STEP
 			if sim.phase != "fight": break
@@ -125,16 +140,25 @@ func _refresh(dt: float) -> void:
 	arena.track_delivery(sim.hero)
 	actors.sync(sim.units, sim.attack_target, hover.get("id",-1), dt)
 	fx.bolts = sim.bolts.filter(func(bolt): return sim.visible_at(0,bolt.pos))
-	fx.set_process(overlay != "pause")
+	fx.sync_opening(sim)
+	fx.set_process(overlay not in ["pause","checks"])
 	hints.queue_redraw()
 	hud.queue_redraw()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and sim != null:
-		if sim.phase == "fight" and overlay != "pause": _toggle("pause")
+		if sim.phase == "fight" and overlay not in ["pause","checks"]: _toggle("pause")
 
 func _toggle(panel: String) -> void:
-	overlay = "" if overlay == panel else panel
+	if panel == "checks":
+		if overlay == panel:
+			overlay = _before_checks
+			_before_checks = ""
+		else:
+			_before_checks = overlay
+			overlay = panel
+	else:
+		overlay = "" if overlay == panel else panel
 	hud.search.visible = overlay == "shop"
 	aiming = -1
 	toast_left = 0
@@ -157,6 +181,12 @@ func casting_labels(id: String) -> PackedStringArray:
 	return labels
 
 func _key(code: Key, ctrl := false) -> void:
+	if opening and code in [KEY_F9,KEY_F10,KEY_K] and not ctrl:
+		_action({KEY_F9:"retry", KEY_F10:"swap", KEY_K:"checks"}[code])
+		return
+	if code == KEY_F4 and (sim.phase == "ready" or overlay == "pause"):
+		_action("mode")
+		return
 	if overlay == "shop":
 		if ctrl and code == KEY_F:
 			hud.search.grab_focus()
@@ -206,6 +236,8 @@ func _key(code: Key, ctrl := false) -> void:
 				_action("quick")
 				return
 			if sim.phase == "ready":
+				if opening and code >= KEY_1 and code <= KEY_3:
+					_action("preset",Opening.PRESETS[code - KEY_1])
 				if code == KEY_LEFT or code == KEY_RIGHT:
 					_action("hero",1-HEROES.find(sim.hero_id))
 				return
@@ -281,6 +313,29 @@ func _skill(i: int, instant: bool) -> void:
 
 func _action(action: String, i := -1) -> void:
 	match action:
+		"mode":
+			if sim.phase == "ready" or overlay == "pause":
+				opening = not opening
+				_reset(sim.hero_id)
+		"preset":
+			if opening and sim.phase == "ready" and i in Opening.PRESETS and preset != i:
+				preset = i
+				_reset(sim.hero_id)
+		"swap", "retry":
+			if not opening: return
+			var resume: bool = sim.phase != "ready"
+			_reset(HEROES[1-HEROES.find(sim.hero_id)] if action == "swap" else sim.hero_id)
+			if resume: sim.start()
+		"checks":
+			if not opening: return
+			if overlay != "checks":
+				panel_index = 0
+				comparisons = Checks.run()
+			_toggle("checks")
+		"compare":
+			if overlay == "checks" and i != panel_index:
+				panel_index = i
+				comparisons = Checks.run() if i == 0 else Checks.lane()
 		"hero":
 			if sim.phase == "ready" and sim.hero_id != HEROES[i]:
 				_reset(HEROES[i])
@@ -293,7 +348,8 @@ func _action(action: String, i := -1) -> void:
 		"new": _reset(sim.hero_id)
 		"pause": _toggle("pause")
 		"shop":
-			if sim.phase in ["ready","fight"]: _toggle("shop")
+			if opening: notify("首波对线  ·  双方固定裸装，按 K 查看技能对照")
+			elif sim.phase in ["ready","fight"]: _toggle("shop")
 		"buy":
 			if overlay == "shop": sim.buy(i)
 		"buy_selected":
@@ -383,7 +439,11 @@ func _hints() -> void:
 		if show or hover.get("id",-1) == tower.id or (tower.team == 1 and h.pos.distance_to(tower.pos) < radius+20):
 			_ring(tower.pos,radius,danger if tower.team==1 else mint)
 	if show:
-		for point in Battle.CAMP_POS: _ring(point,Battle.CAMP_RANGE,Color("ffdb72"),0.02)
+		if opening:
+			_ring(Opening.CAMP,Opening.OPEN.guard_distance*Battle.Skills.SCALE,Color("ffdb72"),0.02)
+			_ring(h.pos,Battle.Rules.XP_RANGE*Battle.Skills.SCALE,Color("bfa2f9"),0.01)
+		else:
+			for point in Battle.CAMP_POS: _ring(point,Battle.CAMP_RANGE,Color("ffdb72"),0.02)
 		_ring(sim.cores[0].pos,Battle.FIELD.base_range_px,mint)
 	# The ranger's bursts depend on facing, never the mouse position.
 	if sim.skill(0).target == "facing" and aiming < 0:
@@ -391,9 +451,9 @@ func _hints() -> void:
 		if h.cast_slot == 3 or over == ["skill",3]:
 			# Keep the debuff radius and the number of preview rays in sync with combat.
 			_ring(origin,Battle.Skills.NOVA_DEBUFF,mint)
-			var count := Battle.Skills.blade_count(h.souls)
+			var count: int = sim.blade_count(h.souls)
 			for i in count:
-				var dir := Vector2.from_angle(TAU*i/count)
+				var dir := Vector2.from_angle(sim.blade_angle(i,count))
 				var end := origin+dir*Battle.Skills.NOVA_REACH
 				hints.draw_dashed_line(origin+dir*18,end,Color("ffdb72ac"),1.5,7)
 				hints.draw_circle(end,3,Color("ffdb72"))
