@@ -182,6 +182,10 @@ func _map(b) -> void:
 		elif not b.visible_at(g.home):
 			draw_rect(Rect2(at-Vector2(1,1),Vector2(3,3)),BRASS)
 	for c in b.chests: _gem(_map_pos(area,c.pos),3,GOLD)
+	if b.incoming != Vector2.ZERO:
+		var at := _map_pos(area,b.incoming)
+		_gem(at,5,RED)
+		draw_circle(at,8.0+sin(b.clock*5.0)*2,RED,false,1)
 
 
 func destination(b) -> Dictionary:
@@ -197,12 +201,16 @@ func destination(b) -> Dictionary:
 	return best
 
 
+func _bearing(origin: Vector2, point: Vector2) -> String:
+	var angle := origin.angle_to_point(point)
+	return ["东","东南","南","西南","西","西北","北","东北"][posmod(roundi(angle*4/PI),8)]
+
+
 func _guide_strip(b) -> void:
 	var target := destination(b)
 	var title := "搜寻营地"
 	if not target.is_empty():
-		var angle: float = b.hero.pos.angle_to_point(target.pos)
-		var dir: String = ["东","东南","南","西南","西","西北","北","东北"][posmod(roundi(angle*4/PI),8)]
+		var dir := _bearing(b.hero.pos,target.pos)
 		title = "%s  Lv.%d   ·   %s  %d" % ["追兵" if target.boss else "营地",target.level,dir,roundi(b.hero.pos.distance_to(target.pos))]
 	for key in [NEXT,HOME,ALLY]:
 		_plate(key,Color(INK,0.90),GOLD if _hover(key) else RIM)
@@ -212,6 +220,19 @@ func _guide_strip(b) -> void:
 	if game.tactical_pause:
 		_plate(Rect2(509,74,262,40),INK,GOLD)
 		_label("战术暂停    ·    Shift 追加指令",640,94,16,GOLD,true)
+	if b.incoming != Vector2.ZERO:
+		_plate(Rect2(977,75,288,36),Color("351f25"),RED)
+		_label("追兵将从%s来袭    ·    %d 秒" % [_bearing(b.hero.pos,b.incoming),
+			ceili(b.next_boss_at-b.clock)],1121,93,16,RED,true)
+	var a = b.current()
+	var labels := PackedStringArray()
+	for text in [a.spells.status(a),a.item_effects.status(a),a.supplies.status(a)]:
+		if not text.is_empty(): labels.append(text)
+	if not labels.is_empty():
+		var message: String = b.hero.name.right(2)+"    "+"    ".join(labels)
+		var w := minf(1050,_plain.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+26)
+		_plate(Rect2(14,565,w,29),Color(INK,0.93),RIM)
+		_label(message,14+w/2,579,14,MINT)
 
 
 func _tip(title: String, body: String, notes: String, tint: Color) -> void:
@@ -265,8 +286,8 @@ func _prompt(b) -> void:
 			hint = ["共享背包  ·  穿戴给当前主控","完整配方  ·  金币补齐缺件","查看已学技能  ·  脱战后可换槽","任意队员靠近宝箱即可开启","为主控恢复生命","为主控恢复法力"][i]
 	if hint.is_empty(): return
 	var w := minf(1180,_plain.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+55)
-	_plate(Rect2(640-w/2,550,w,39),Color(INK,0.93),BRASS)
-	_label(hint,640,569,16,IVORY)
+	_plate(Rect2(640-w/2,522,w,39),Color(INK,0.93),BRASS)
+	_label(hint,640,541,16,IVORY)
 
 
 func _draw() -> void:

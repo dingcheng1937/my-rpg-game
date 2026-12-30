@@ -4,6 +4,7 @@ const Member = preload("res://scenes/rpg/survival/member.gd")
 const Growth = preload("res://scenes/rpg/survival/growth.gd")
 const Items = preload("res://scenes/hunt/items.gd")
 const Orders = preload("res://scenes/rpg/survival/orders.gd")
+const WARNING_SECONDS := 12.0
 var actors: Array[Member] = []
 var growth: Growth
 var seed_used: int
@@ -12,6 +13,7 @@ var defeated_hunts := 0
 var rescues := 0
 var _reward_count := 0
 var _retry_at := 0.0
+var incoming := Vector2.ZERO
 var loot_roll := RandomNumberGenerator.new()
 var _opening_seal := false
 
@@ -169,17 +171,8 @@ func _retire_hunt() -> void:
 
 
 func _schedule() -> void:
-	if clock+EPS >= next_boss_at and clock >= _retry_at:
-		var p := _location(true,Vector2.ZERO)
-		if p == Vector2.ZERO:
-			_retry_at = clock+1.0
-		else:
-			if boss_count >= BOSS_LIMIT: _retire_hunt()
-			var level := Groups.level_for(self,_rng,true)
-			var group := _create_squad(p,level,true)
-			group.departure = clock
-			hunts += 1
-			next_boss_at += BOSS_INTERVAL
+	if clock+EPS >= next_boss_at-WARNING_SECONDS and clock >= _retry_at:
+		_schedule_hunt()
 	for i in range(_pending.size()-1,-1,-1):
 		var entry := _pending[i]
 		if clock < entry.at: continue
@@ -188,6 +181,28 @@ func _schedule() -> void:
 		else:
 			_create_squad(p,Groups.level_for(self,_rng,false),false)
 			_pending.remove_at(i)
+
+
+func _schedule_hunt() -> void:
+	# Reserve a real point before the deadline. Recheck after movement and
+	# camp respawns, keeping the old hunters alive if no safe site is left.
+	if incoming!=Vector2.ZERO and (not Groups.spaced(incoming,_living(),620.0)
+			or not Groups.spaced(incoming,squads,200.0,"home")
+			or not Groups.spaced(incoming,squads,185.0)):
+		incoming = Vector2.ZERO
+	if incoming == Vector2.ZERO:
+		incoming = _location(true,Vector2.ZERO)
+		if incoming == Vector2.ZERO:
+			_retry_at = clock+1.0
+			return
+		if clock+EPS < next_boss_at: cue.emit("warn",hero.pos,incoming,0)
+	if clock+EPS < next_boss_at: return
+	if boss_count >= BOSS_LIMIT: _retire_hunt()
+	var group := _create_squad(incoming,Groups.level_for(self,_rng,true),true)
+	group.departure = clock
+	hunts += 1
+	next_boss_at += BOSS_INTERVAL
+	incoming = Vector2.ZERO
 
 
 func visible_at(point: Vector2) -> bool:

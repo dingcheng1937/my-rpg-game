@@ -177,6 +177,12 @@ func _on_mage(kind: String, pos: Vector2, _to: Vector2, _value: float) -> void:
 func _attack(b: Battle, a, foe: Dictionary, healer: Dictionary) -> void:
 	var h: Dictionary = a.hero
 	var dist: float = h.pos.distance_to(foe.pos)
+	# Let the healer start its cast to exercise the actual interrupt. A
+	# further volley into nearby escorts can otherwise kill it first.
+	if route==Book.SPLASH and h.party_index==1 and not healer.is_empty() and not countered:
+		if healer.hp<healer.max_hp*0.7 and healer.pos.distance_to(foe.pos)<115:
+			if not a.halted: b.command_for(h,"stop")
+			return
 	if h.party_index==2 and not healer.is_empty() and healer.cast=="heal" and not countered:
 		healing_target = healer
 		if route==Book.SPLASH:

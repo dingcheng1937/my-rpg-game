@@ -29,8 +29,8 @@ func _initialize() -> void:
 	game._keyboard(KEY_ESCAPE)
 	for u in b.squads.front().members.duplicate():
 		game._issue("attack",u.pos,u.id)
-		for t in 1100:
-			b.step(b.DT)
+		for t in 160:
+			game._process(0.10)
 			if u.hp<=0: break
 	game._process(b.DT)
 	await _shot("draft")
@@ -50,6 +50,21 @@ func _initialize() -> void:
 		game._keyboard(KEY_F)
 		await _shot("chest")
 		_key(KEY_1)
+	b.clock = b.next_boss_at-9.5
+	game._process(1.2)
+	b.hero.build.claim(83,5)
+	_key(KEY_M)
+	game._process(0.1)
+	await _shot("incoming")
+	b.clock = b.next_boss_at
+	game._process(0.1)
+	await _shot("arrived")
+	b.party[2].hp = 0
+	b._check_party()
+	b.rescues = 1
+	game._check_events()
+	await _shot("rescue")
+	_key(KEY_3)
 	for h in b.party: h.hp = 0
 	game._process(0.05)
 	await _shot("report")

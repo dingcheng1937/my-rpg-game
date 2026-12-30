@@ -14,7 +14,7 @@ func _check(ok: bool, reason: String) -> void:
 
 func _initialize() -> void:
 	await process_frame
-	for test in [_opening,_hunts,_rescue,_orders]:
+	for test in [_opening,_hunts,_warning,_rescue,_orders]:
 		_check(test.call()==true,test.get_method()+" completed")
 	print("Survival: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
@@ -88,6 +88,28 @@ func _pick(b) -> bool:
 	var slot: int = b.growth.suggested(b.hero,id)
 	if slot<0: slot = b.growth.sockets(id)[0]
 	return b.growth.learn(b,id,b.hero.party_index,slot)
+
+
+func _warning() -> bool:
+	var b := Battle.new(71)
+	b.clock = b.next_boss_at-b.WARNING_SECONDS-0.1
+	b.step(0.05)
+	_check(b.incoming==Vector2.ZERO,"no early alert")
+	b.step(0.1)
+	var p := b.incoming
+	_check(p!=Vector2.ZERO and b.hunts==0 and b.boss_count==0,"reserve point ahead of arrival")
+	b.select_member(1)
+	b.step(11.0)
+	_check(b.incoming==p and b.boss_count==0,"selection does not reroll alert")
+	b.step(1.0)
+	_check(b.incoming==Vector2.ZERO and b.squads.back().home==p and b.hunts==1,"arrive at advertised site")
+	b.clock = b.next_boss_at-1.0
+	b._schedule()
+	var unsafe := b.incoming
+	b.party[2].pos = unsafe
+	b._schedule()
+	_check(b.incoming!=unsafe and b.incoming.distance_to(unsafe)>=620.0,"replan around separated member")
+	return true
 
 
 func _rescue() -> bool:
