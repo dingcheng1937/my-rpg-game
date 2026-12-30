@@ -213,7 +213,7 @@ func after_cast(b, h: Dictionary) -> void:
 		h.stacks = mini(Mage.BURN_MAX,h.stacks+1)
 		h.stack_left = Mage.BURN_TIME
 		h.build.set_embers(h.stacks)
-	if h.id==0 and h.build.skill_rank(Book.ECHO) > 0: _echo_until = b.clock + 6.0
+	if h.id==b.hero.id and h.build.skill_rank(Book.ECHO) > 0: _echo_until = b.clock + 6.0
 
 
 static func _push(b, u: Dictionary, direction: Vector2, distance: float) -> void:

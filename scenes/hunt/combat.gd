@@ -39,7 +39,7 @@ static func reach(run: Build, action: int) -> float:
 
 static func begin(b, u: Dictionary, slot: int, action: int, point: Vector2, target_id: int) -> void:
 	var row: Dictionary = u.build.skill_rows[action]
-	u.cast = b.SPELL_KEYS[slot] if u.id==0 else row.name
+	u.cast = b.SPELL_KEYS[slot] if u.id==b.hero.id else row.name
 	u.cast_id = target_id if row.target=="enemy" else -1
 	u.cast_slot = slot
 	u.action = action
@@ -59,7 +59,7 @@ static func cast_step(b, u: Dictionary, dt: float) -> bool:
 	var slot: int = u.cast_slot
 	var action: int = u.action
 	var run: Build = u.build
-	var player: bool = u.id==0
+	var player: bool = u.id==b.hero.id
 	var victim: Dictionary = {}
 	if u.cast_id>=0:
 		victim = b.hero if u.cast_id==0 else b.enemy(u.cast_id)
@@ -122,12 +122,12 @@ static func attack(b, u: Dictionary, target: Dictionary, dt: float) -> void:
 		var bolt: Dictionary = b.bolts.back()
 		bolt.launched = b.clock
 		if is_hero and u.build.profile.has("bolt"): bolt.style = u.build.profile.bolt
-	elif u.id==0:
+	elif u.id==b.hero.id:
 		b._hit(target,amount,false)
 		b.cue.emit("swing",u.pos,target.pos,0.0)
 	else:
 		b._hurt(amount,u.name+"普攻",false)
 		u.recovery = u.get("hit_recovery",0.0)
-	if u.id==0:
+	if u.id==b.hero.id:
 		b.shots += 1
 		if projectile>0: b.cue.emit(u.build.profile.get("sound","bolt"),u.pos,u.dir,0.0)

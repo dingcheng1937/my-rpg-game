@@ -28,17 +28,27 @@ var potions := [2, 2]
 var level := 1
 var points := 1
 var xp := 0
-var gold: int = Lane.INCOME.start_gold
+# A solo loadout owns its stash. Party members may share the same instance
+# without sharing their gear slots, charges, buffs or learned abilities.
+class Stash:
+	var gold: int = Lane.INCOME.start_gold
+	var bag := []
+	var serial := 0
+
+var stash := Stash.new()
+var gold: int:
+	get: return stash.gold
+	set(value): stash.gold = value
 var ranks := [0, 0, 0, 0]
 var gear := [-1, -1, -1, -1, -1, -1]
-var bag := []
+var bag: Array:
+	get: return stash.bag
 var stats := {}
 var message := ""
 var target := -1
 var immune := 0.0
 var drum_buff := 0.0
 var _worn := [{}, {}, {}, {}, {}, {}]
-var _serial := 0
 var _bkb_uses := 0
 var _embers := 0
 var _cleared := 0
@@ -185,13 +195,13 @@ func charges(slot: int) -> int:
 	return _worn[slot].get("charges", 0) if slot >= 0 and slot < Shop.SLOTS else 0
 
 
-func tick(dt: float) -> void:
+func tick(dt: float, tick_bag := true) -> void:
 	if dt <= 0.0: return
 	immune = maxf(0.0, immune - dt)
 	if drum_buff > 0.0:
 		drum_buff = maxf(0.0, drum_buff - dt)
 		if drum_buff == 0: _rebuild()
-	for container in [_worn, bag]:
+	for container in ([_worn, bag] if tick_bag else [_worn]):
 		for piece in container:
 			if not piece.is_empty() and piece.cd > 0.0:
 				piece.cd = maxf(0.0, piece.cd - dt)
@@ -226,8 +236,8 @@ func _fail(reason: String) -> bool:
 
 
 func _instance(id: int) -> Dictionary:
-	_serial += 1
-	return {"uid": _serial, "item": id, "charges": 6 if id == Shop.DRUM else 0, "cd": 0.0}
+	stash.serial += 1
+	return {"uid": stash.serial, "item": id, "charges": 6 if id == Shop.DRUM else 0, "cd": 0.0}
 
 
 func loot(grade: String) -> int:

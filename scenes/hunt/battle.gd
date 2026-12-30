@@ -507,7 +507,7 @@ func _advance_spells(dt: float) -> void:
 
 
 func sees(owner: Dictionary, target: Dictionary) -> bool:
-	if owner.id==0: return visible_at(target.pos)
+	if owner.id==hero.id: return visible_at(target.pos)
 	return target.hp>0 and not target.get("item_hidden",false) and not supplies.smoked(self) \
 		and owner.pos.distance_to(target.pos)<=Exploration.SIGHT and not is_blocked(owner.pos,target.pos)
 
@@ -636,7 +636,7 @@ func _shoot(u: Dictionary, target: Dictionary, amount: float, speed: float) -> v
 	super(u,target,amount,speed)
 	# Consume a break-invisibility bonus at launch, even if this projectile
 	# later loses its target. It cannot transfer to the following attack.
-	if u.id==0:
+	if u.id==hero.id:
 		spells.on_swing(self,bolts.back())
 		return
 	# Keep the shooter even after a kill so that a returning bolt can land
@@ -785,6 +785,10 @@ func _defeated(u: Dictionary, group: Dictionary) -> void:
 		chests.append({"id":group.id, "pos":u.pos, "tier":group.tier, "level":u.level,
 			"boss":group.boss, "squad_id":group.id})
 		notice.emit("首领宝箱已掉落" if u.boss else "队长宝箱已掉落")
+	_award_kill(u)
+
+
+func _award_kill(u: Dictionary) -> void:
 	var xp: int = (105 + u.level*17) if u.captain else (45 + u.level*9)
 	if u.kind=="boss": xp *= 4
 	# Stronger camps already bring extra escorts and better components.

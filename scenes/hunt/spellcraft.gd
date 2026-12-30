@@ -51,7 +51,7 @@ func _reduce_armor(unit: Dictionary, amount: int, now: float) -> void:
 	if amount > 0:
 		unit.aura_until = now + (OPEN.aura_hero if unit.has("hero_id") else OPEN.aura_unit)
 	elif now < unit.get("aura_until",0.0): return
-	if unit.id == 0:
+	if unit.id == 0 or unit.has("party_index"):
 		var build: Build = unit.build
 		if build.armor_loss != amount:
 			build.armor_loss = amount
@@ -81,7 +81,7 @@ func statuses(b, dt: float) -> void:
 
 
 func _targets(b, caster: Dictionary) -> Array:
-	if caster.id == 0: return b.enemies
+	if caster.id == b.hero.id: return b.enemies
 	return [b.hero]
 
 
@@ -89,11 +89,11 @@ func _impact(b, h: Dictionary, v: Dictionary, damage: float, label: String, pure
 	if v.hp<=0 or v.get("item_cyclone",false) or v.get("item_invulnerable",false): return
 	if not pure and v.get("immune",0.0)>0.0: return
 	if stun > 0:
-		if v.id == 0:
+		if v.id == b.hero.id:
 			b.stop()
 			v.stun = maxf(v.stun,stun)
 		else: b.stun_enemy(v,stun)
-	if h.id != 0:
+	if h.id != b.hero.id:
 		b.hostile_hit(h,damage,label,pure)
 	elif dying:
 		b.death_hit(v,damage)
@@ -122,7 +122,7 @@ func release(b, h: Dictionary, action: int, target: Dictionary) -> void:
 		"power":damage,"radius":row.radius,"end_radius":row.radius,"seen":{},"name":row.name}
 	if action in B.RAZES:
 		var p: Vector2 = origin+h.dir*row.reach
-		b.cue.emit("raze" if h.id==0 else "red_raze",p,origin,row.radius)
+		b.cue.emit("raze" if h.id==b.hero.id else "red_raze",p,origin,row.radius)
 		for v: Dictionary in _targets(b,h):
 			if v.pos.distance_to(p) <= row.radius:
 				_impact(b,h,v,damage,row.name)
@@ -143,7 +143,7 @@ func release(b, h: Dictionary, action: int, target: Dictionary) -> void:
 		effects.append(event)
 	elif action == B.THUNDER:
 		if target.is_empty() or target.hp <= 0: return
-		if target.id == 0 and b.item_effects.blocks_spell(b):
+		if target.id == b.hero.id and b.item_effects.blocks_spell(b):
 			b.notice.emit("法术抵挡  ·  神灭斩")
 			b.cue.emit("block",target.pos,target.pos,0.0)
 			return

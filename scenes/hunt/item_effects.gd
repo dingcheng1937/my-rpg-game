@@ -294,7 +294,7 @@ func _invalid(b,piece: Dictionary,point: Vector2,u: Dictionary) -> String:
 	if b.hero.mp < cost(id): return "魔法不足"
 	if id in [70,98,99,156,167,174,179] and piece.charges <= 0: return "没有可用充能"
 	if id == 35 and b.loadout.immune > 0: return "魔免仍在生效"
-	if (id == 69 or (id == 178 and u.get("id",-1)==0)) and b.loadout.immune>0: return "魔免期间无法虚无"
+	if (id == 69 or (id == 178 and u.get("id",-1)==b.hero.id)) and b.loadout.immune>0: return "魔免期间无法虚无"
 	if id == 179 and b.loadout.drum_buff > 0: return "战鼓仍在生效"
 	if id in [107,158,171] and id in _buffs: return "相同效果仍在生效"
 	if id == 176 and b.hero.hp <= 150: return "生命不足，无法献祭"
@@ -337,12 +337,12 @@ func use(b,slot: int,point: Vector2,enemy_id: int) -> bool:
 	if id == 169:
 		var unit: Dictionary = h if u.is_empty() else u
 		var direction: Vector2 = h.pos.direction_to(point) if u.is_empty() else unit.dir
-		if unit.id == 0: b.stop()
+		if unit.id == h.id: b.stop()
 		else: b._engage(b._by_squad[unit.squad_id])
 		unit.pos = b._outside(unit.pos+direction*600*SCALE,unit.pos)
-		if unit.id == 0: b.destination = unit.pos
+		if unit.id == h.id: b.destination = unit.pos
 		b.cue.emit("move",unit.pos,unit.pos,0.0)
-	elif target(id) == "enemy" and u.get("id",-1)==0:
+	elif target(id) == "enemy" and u.get("id",-1)==h.id:
 		match id:
 			104:
 				b.stop()

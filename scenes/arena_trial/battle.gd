@@ -395,7 +395,7 @@ func _melee_strike(target: Dictionary) -> void:
 	Vanguard.strike(self,target)
 
 func _shoot(u: Dictionary, target: Dictionary, amount: float, speed: float) -> void:
-	bolts.append({"pos":u.pos, "dir":u.dir, "friendly":u.id==0, "id":target.id,
+	bolts.append({"pos":u.pos, "dir":u.dir, "friendly":u.id==hero.id, "id":target.id,
 		"amount":amount, "speed":speed, "source":u.name})
 
 func _advance_bolts(dt: float) -> void:
