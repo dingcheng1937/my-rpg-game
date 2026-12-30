@@ -1,8 +1,8 @@
 # DOTA 数据管理
 
-[对战场景与测试](../../scenes/frontline/README.md) · [版本清单](manifest.json) · [地图用途与归档位置](../../docs/frontline/dota-map-catalog.md) · [112 名英雄跨版本对照](catalog/dota-heroes-26-vs-683d.csv)
+[对战场景与测试](../../scenes/frontline/README.md) · [全量复刻交付说明](../../docs/dota-full-replica.md) · [版本清单](manifest.json) · [地图用途与归档位置](../../docs/frontline/dota-map-catalog.md) · [112 名英雄跨版本对照](catalog/dota-heroes-26-vs-683d.csv)
 
-单路对局以 **OpenDotA 6.83d Open Ver 0.1** 为基准。修改当前玩法用 `game/`，核对地图记录用 `reference/`，查文件和英雄编号用 `catalog/`。现有可玩角色为两名，其他 110 名英雄可查编号和技能入口。
+单路对局以 **OpenDotA 6.83d Open Ver 0.1** 为基准。修改当前玩法用 `game/`，核对地图记录用 `reference/`，查文件和英雄编号用 `catalog/`。全量 5v5 复刻入口为 `res://scenes/dota_full/main.tscn`，112 名英雄与 448 个技能均可选可施放；原单路对局仍保留两名可玩角色。
 
 ## 查数据
 
@@ -23,6 +23,8 @@ python tools/dota/manage.py find 神杖
 | 秀逗魔导士（火女） | `H004` | `Hapm` | `ninja_mage` | 炎潮 `A01F`，烬光阵 `A027`，余烬 `A18X`，霆火 `A01P` |
 
 CSV 分别保留两版原始技能顺序。影魔的 `uhab` 列表从 `A0FU` 开始，游戏首个技能是 `A0EY`。请按清单里的 `playable` 和技能行为对应，避免按列号配对。三段距离、被动辅助对象在同一个技能组内分列。
+
+[首波对线](../../docs/frontline/first-wave-683d.md)显示影魔和火女的原名。影压按地图 `Shadowraze_OnSpellEffect` 的顺序使用 `A0EY / A0FH / A0F0`，分别对应 200 / 450 / 700。相同耗蓝和冷却的另一项 `A0EZ` 仍保留在原始物体表。英雄掷骰、半人马、仇恨与昼夜视野集中在 [game/lane.json](game/lane.json) 的 `opening` 段。
 
 ## 改对战参数
 
@@ -65,3 +67,17 @@ python tools/dota/extract.py --check
 ```
 
 第二条命令仅在复核地图时需要，依赖本地 6.83d 地图和可选的 `mpyq`。它读取 W3U、W3A、W3T，并逐表比对。使用 `extract.py --write` 可从已核验的地图重建这三张表。配方按[固定版本的源码定义](../../docs/frontline/recipes-683d.md)单独维护。更换基准时先保留旧版本，核实新来源后再在 [manifest.json](manifest.json) 登记版本、数量、角色映射和参考文件摘要。摘要按 UTF-8 文件原始字节计算，先把 CRLF 统一为 LF，保留已有 BOM。
+
+## 6.83d 全量复刻数据集（分支 `dota1-full-replica`）
+
+`data/dota/replica/` 由 [replica.py](../../tools/dota/replica.py) 从已核验的参考表生成，包含 112 名英雄（448 个技能槽）、4,374 个技能对象、1,923 个单位（其中 123 种中立野怪）、3 类兵线小兵、997 个原始物品、192 项商店物品与 92 条配方。继承字段按 `base` 合并，缺失字段保持缺失而不补零；同时保留 Warcraft 原始字段与少量经过核对的语义映射。`manage.py build / check` 会同步并核对这份数据集，Godot 侧通过 [replica_data.gd](../../scenes/frontline/replica_data.gd) 按 ID 查询。
+
+**当前范围**　这是全量复刻的数值数据底座（P0/P1）。连续对局的可玩阵容仍是两名基准英雄；另在独立演示场景中先复刻了水晶室女与斧王两名英雄的 6.83d 技能，用于自动对打验证（见下）。其余英雄、技能和物品的战斗行为需在 `battle.gd` 等脚本中按阶段实现；`heroes.py` 的英雄布局和 `lane.py` 的营地结构已改为可扩展注册，基准校验保持不变。
+
+**两名新英雄的自动战斗演示**　打开 `res://scenes/frontline/replica_demo.tscn`（F6）即可看水晶室女对斧王自动交战，空格暂停、R 重开；战斗规则在 [replica_battle.gd](../../scenes/frontline/replica_battle.gd)，数值取自复刻目录与 6.83d 资料（水晶新星、冰封禁制、辉煌光环、极寒领域；狂战士的怒吼、战斗饥渴、反击螺旋、淘汰之刃）。[演示录像](../../build/ReplicaDemo/auto-battle.avi)展示了 12 秒的完整对局，自动验收脚本为 `tests/replica_battle_test.gd`。
+
+```powershell
+python tools/dota/replica.py --check
+"D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://scenes/frontline/tests/replica_data_test.gd
+"D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://scenes/frontline/tests/replica_battle_test.gd
+```

@@ -1,0 +1,2364 @@
+{
+  "lane": {
+    "melee": {
+      "name": "近战小兵",
+      "hp": 550,
+      "damage_min": 19,
+      "damage_max": 23,
+      "armor": 2.0,
+      "attack_range": 100,
+      "attack_period": 1.0,
+      "speed": 325,
+      "gold_min": 38,
+      "gold_max": 48,
+      "xp": 62,
+      "attack_type": "unarmored",
+      "hp_growth": 10,
+      "damage_growth": 1,
+      "growth_seconds": 450
+    },
+    "ranged": {
+      "name": "远程小兵",
+      "hp": 300,
+      "damage_min": 21,
+      "damage_max": 26,
+      "armor": 0.0,
+      "attack_range": 500,
+      "attack_period": 1.0,
+      "speed": 325,
+      "gold_min": 43,
+      "gold_max": 53,
+      "xp": 41,
+      "attack_type": "unarmored",
+      "hp_growth": 10,
+      "damage_growth": 2,
+      "growth_seconds": 450
+    },
+    "siege": {
+      "name": "攻城车",
+      "hp": 550,
+      "damage_min": 35,
+      "damage_max": 46,
+      "armor": 0.0,
+      "attack_range": 690,
+      "attack_period": 2.7,
+      "speed": 325,
+      "gold_min": 66,
+      "gold_max": 80,
+      "xp": 88,
+      "attack_type": "fortified",
+      "hp_growth": 0,
+      "damage_growth": 0,
+      "growth_seconds": 450
+    }
+  },
+  "neutral": {
+    "n000": {
+      "id": "n000",
+      "family": "地狱火",
+      "stats": {
+        "hp": 2250,
+        "hp_regen": 10.0,
+        "attack_base": 90,
+        "attack_period": 1.25
+      }
+    },
+    "n001": {
+      "id": "n001",
+      "family": "蜘蛛",
+      "stats": {
+        "hp": 750,
+        "armor": 3,
+        "speed": 370,
+        "attack_base": 70,
+        "attack_period": 1.5,
+        "attack_range": 128,
+        "sight_night": 1500,
+        "collision": 12.0,
+        "abilities": [
+          "Amim",
+          "A0Z3",
+          "A0Z2",
+          "Aeth"
+        ]
+      }
+    },
+    "n003": {
+      "id": "n003",
+      "family": "远古野怪",
+      "stats": {
+        "hp": 2000,
+        "armor": 9,
+        "attack_base": 59,
+        "collision": 34.0,
+        "level": 10,
+        "abilities": [
+          "A06G"
+        ]
+      }
+    },
+    "n004": {
+      "id": "n004",
+      "family": "远古巨兽",
+      "stats": {
+        "hp": 1400,
+        "mp": 300,
+        "speed": 320,
+        "attack_base": 26,
+        "attack_period": 1.75,
+        "attack_point": 0.43,
+        "cast_point": 0.01,
+        "collision": 24.0,
+        "scale": 0.9,
+        "abilities": [
+          "Aien",
+          "ACrk"
+        ]
+      }
+    },
+    "n006": {
+      "id": "n006",
+      "family": "骷髅",
+      "stats": {
+        "hp": 800,
+        "armor": 4,
+        "hp_regen": 5.0,
+        "speed": 350,
+        "attack_base": 74,
+        "attack_sides": 1,
+        "attack_period": 0.75,
+        "attack_range": 100,
+        "sight_night": 800,
+        "collision": 24.0,
+        "level": 5,
+        "abilities": [
+          "A0M4",
+          "A0H2",
+          "A0GZ",
+          "A0M5"
+        ]
+      }
+    },
+    "n009": {
+      "id": "n009",
+      "family": "蜘蛛",
+      "stats": {
+        "speed": 0,
+        "collision": 8.0,
+        "scale": 1.2,
+        "level": -1,
+        "abilities": [
+          "Asid",
+          "Apit",
+          "Asud",
+          "Aneu",
+          "Avul"
+        ],
+        "taverns": [
+          "h07S",
+          "h02G",
+          "h02M",
+          "h02N",
+          "h02K",
+          "h086",
+          "h02L",
+          "h079",
+          "h02O",
+          "h02P",
+          "h014",
+          "h0BQ"
+        ]
+      }
+    },
+    "n00A": {
+      "id": "n00A",
+      "family": "骷髅",
+      "stats": {
+        "hp": 600,
+        "armor": 4,
+        "hp_regen": 5.0,
+        "speed": 350,
+        "attack_base": 49,
+        "attack_sides": 1,
+        "attack_period": 0.75,
+        "attack_range": 100,
+        "sight_night": 800,
+        "collision": 24.0,
+        "level": 5,
+        "abilities": [
+          "A0M2",
+          "A0H2",
+          "A0GX"
+        ]
+      }
+    },
+    "n00D": {
+      "id": "n00D",
+      "family": "水元素",
+      "stats": {
+        "hp": 5800,
+        "armor": 10,
+        "speed": 310,
+        "attack_base": 106,
+        "scale": 1.8,
+        "level": 12,
+        "abilities": [
+          "A06G",
+          "Aspo"
+        ]
+      }
+    },
+    "n00E": {
+      "id": "n00E",
+      "family": "鱼人",
+      "stats": {
+        "hp": 5500,
+        "armor": 8,
+        "acquire": 300.0,
+        "attack_base": 119,
+        "attack_sides": 11,
+        "attack_period": 1.45,
+        "scale": 2.0,
+        "level": 11,
+        "abilities": [
+          "A06G"
+        ]
+      }
+    },
+    "n00F": {
+      "id": "n00F",
+      "family": "蜘蛛",
+      "stats": {
+        "hp": 600,
+        "armor": 3,
+        "speed": 370,
+        "attack_base": 60,
+        "attack_period": 1.5,
+        "attack_range": 128,
+        "sight_night": 1500,
+        "collision": 12.0,
+        "abilities": [
+          "Amim",
+          "A0Z3",
+          "A0Z2",
+          "Aeth"
+        ]
+      }
+    },
+    "n00G": {
+      "id": "n00G",
+      "family": "骷髅弓手",
+      "stats": {
+        "hp": 600,
+        "armor": 4,
+        "hp_regen": 5.0,
+        "speed": 360,
+        "attack_base": 79,
+        "attack_sides": 1,
+        "attack_period": 1.0,
+        "attack_range": 450,
+        "collision": 24.0,
+        "level": 5,
+        "abilities": [
+          "A0JV",
+          "A0GB",
+          "A0H2"
+        ]
+      }
+    },
+    "n00H": {
+      "id": "n00H",
+      "family": "骷髅弓手",
+      "stats": {
+        "hp": 400,
+        "armor": 4,
+        "hp_regen": 5.0,
+        "speed": 330,
+        "attack_base": 39,
+        "attack_sides": 1,
+        "attack_period": 1.0,
+        "attack_range": 350,
+        "collision": 24.0,
+        "level": 5,
+        "abilities": [
+          "A0GV",
+          "A0GY",
+          "A0H2"
+        ]
+      }
+    },
+    "n00I": {
+      "id": "n00I",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 1.55,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n00J": {
+      "id": "n00J",
+      "family": "骷髅",
+      "stats": {
+        "hp": 400,
+        "armor": 4,
+        "hp_regen": 5.0,
+        "speed": 350,
+        "attack_base": 24,
+        "attack_sides": 1,
+        "attack_period": 0.75,
+        "attack_range": 100,
+        "sight_night": 800,
+        "collision": 24.0,
+        "level": 5,
+        "abilities": [
+          "A0GW",
+          "A0H2",
+          "A0GU"
+        ]
+      }
+    },
+    "n00K": {
+      "id": "n00K",
+      "family": "骷髅弓手",
+      "stats": {
+        "hp": 800,
+        "armor": 4,
+        "hp_regen": 5.0,
+        "speed": 390,
+        "attack_base": 119,
+        "attack_sides": 1,
+        "attack_period": 1.0,
+        "attack_range": 550,
+        "collision": 24.0,
+        "level": 5,
+        "abilities": [
+          "A0JW",
+          "A0HN",
+          "A0H2"
+        ]
+      }
+    },
+    "n00L": {
+      "id": "n00L",
+      "family": "石头巨人",
+      "stats": {
+        "hp": 7500,
+        "mp": 0,
+        "armor": 4,
+        "hp_regen": 20.0,
+        "mp_regen": 3.0,
+        "acquire": 700.0,
+        "attack_base": 64,
+        "attack_sides": 1,
+        "attack_period": 1.0,
+        "attack_range": 200,
+        "sight_night": 1400,
+        "collision": 0.0,
+        "scale": 2.0,
+        "gold": 180,
+        "level": 30,
+        "abilities": [
+          "A0K2",
+          "ANss",
+          "A0PW",
+          "A14B",
+          "ACtc",
+          "A1YM",
+          "Aeth"
+        ]
+      }
+    },
+    "n00M": {
+      "id": "n00M",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 0.4,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n00S": {
+      "id": "n00S",
+      "family": "狼",
+      "stats": {
+        "hp": 600,
+        "armor": 3,
+        "acquire": 300.0,
+        "attack_base": 29,
+        "attack_period": 1.45,
+        "collision": 24.0,
+        "gold": 150,
+        "level": 3,
+        "abilities": [
+          "A0G1",
+          "ACct"
+        ]
+      }
+    },
+    "n00U": {
+      "id": "n00U",
+      "family": "地狱火",
+      "stats": {
+        "hp": 900,
+        "hp_regen": 15.0,
+        "attack_base": 74,
+        "attack_sides": 1,
+        "attack_period": 1.2,
+        "attack_range": 225,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "level": 7,
+        "abilities": [
+          "A12G",
+          "A0IM",
+          "A03A",
+          "ACrk",
+          "A1YA"
+        ]
+      }
+    },
+    "n00V": {
+      "id": "n00V",
+      "family": "蜘蛛",
+      "stats": {
+        "speed": 0,
+        "collision": 8.0,
+        "scale": 1.25,
+        "level": 1,
+        "abilities": [
+          "Asid",
+          "Apit",
+          "Asud",
+          "Aneu",
+          "Avul"
+        ],
+        "taverns": [
+          "h03M",
+          "h03X",
+          "h02Y",
+          "h07T",
+          "h038",
+          "h039",
+          "h03K",
+          "h03L",
+          "h0DD",
+          "h0DV"
+        ]
+      }
+    },
+    "n00W": {
+      "id": "n00W",
+      "family": "蜘蛛",
+      "stats": {
+        "speed": 0,
+        "collision": 8.0,
+        "scale": 1.25,
+        "level": 2,
+        "abilities": [
+          "Asid",
+          "Apit",
+          "Asud",
+          "Aneu",
+          "Avul"
+        ],
+        "taverns": [
+          "h03C",
+          "h03E",
+          "h03F",
+          "h03J",
+          "h03D",
+          "h02S",
+          "h033",
+          "h034",
+          "h03V",
+          "h037",
+          "h0BR",
+          "h0EA"
+        ]
+      }
+    },
+    "n00X": {
+      "id": "n00X",
+      "family": "蜘蛛",
+      "stats": {
+        "speed": 0,
+        "collision": 8.0,
+        "level": 4,
+        "abilities": [
+          "Asid",
+          "Apit",
+          "Asud",
+          "Aneu",
+          "Avul"
+        ],
+        "taverns": [
+          "h031",
+          "h03H",
+          "h03P",
+          "h03I",
+          "h02R",
+          "h02W",
+          "h02U",
+          "h032",
+          "h02Q",
+          "h02X",
+          "h02V",
+          "h0E9"
+        ]
+      }
+    },
+    "n00Y": {
+      "id": "n00Y",
+      "family": "地狱火",
+      "stats": {
+        "hp": 1200,
+        "armor": 9,
+        "hp_regen": 30.0,
+        "speed": 340,
+        "attack_base": 99,
+        "attack_sides": 1,
+        "attack_period": 1.2,
+        "attack_range": 225,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "level": 7,
+        "abilities": [
+          "A12G",
+          "A0IQ",
+          "A03A",
+          "ACrk",
+          "A1Y9"
+        ]
+      }
+    },
+    "n00Z": {
+      "id": "n00Z",
+      "family": "地狱火",
+      "stats": {
+        "armor": 12,
+        "hp_regen": 45.0,
+        "speed": 360,
+        "attack_base": 124,
+        "attack_sides": 1,
+        "attack_period": 1.2,
+        "attack_range": 225,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "level": 7,
+        "abilities": [
+          "A12G",
+          "A0IS",
+          "A03A",
+          "ACrk",
+          "A1Y8"
+        ]
+      }
+    },
+    "n010": {
+      "id": "n010",
+      "family": "蓝龙",
+      "stats": {
+        "hp": 3000,
+        "mp": 600,
+        "speed": 325,
+        "attack_base": 155,
+        "attack_dice": 4,
+        "collision": 12.0,
+        "abilities": [
+          "ACtb",
+          "ACmi",
+          "ACpv",
+          "ACrk"
+        ]
+      }
+    },
+    "n011": {
+      "id": "n011",
+      "family": "红龙",
+      "stats": {
+        "hp": 1200,
+        "armor": 0,
+        "speed": 522,
+        "attack_base": 140,
+        "attack_dice": 4,
+        "collision": 12.0,
+        "abilities": [
+          "A0YU",
+          "ACrk"
+        ]
+      }
+    },
+    "n012": {
+      "id": "n012",
+      "family": "绿龙",
+      "stats": {
+        "hp": 1900,
+        "speed": 350,
+        "attack_base": 155,
+        "attack_dice": 4,
+        "attack_period": 1.35,
+        "collision": 24.0
+      }
+    },
+    "n018": {
+      "id": "n018",
+      "family": "远古巨兽",
+      "stats": {
+        "hp": 1800,
+        "mp": 300,
+        "armor": 4,
+        "hp_regen": 3.0,
+        "speed": 320,
+        "attack_base": 26,
+        "attack_period": 1.65,
+        "attack_point": 0.43,
+        "cast_point": 0.01,
+        "collision": 24.0,
+        "scale": 0.95,
+        "abilities": [
+          "ACrk",
+          "Aien",
+          "A0A7"
+        ]
+      }
+    },
+    "n019": {
+      "id": "n019",
+      "family": "树妖",
+      "stats": {
+        "hp": 450,
+        "speed": 350,
+        "attack_base": 17,
+        "collision": 12.0,
+        "scale": 0.6,
+        "level": 3,
+        "abilities": [
+          "A12G",
+          "A002",
+          "A0BJ"
+        ]
+      }
+    },
+    "n01C": {
+      "id": "n01C",
+      "family": "远古巨兽",
+      "stats": {
+        "hp": 2300,
+        "mp": 300,
+        "armor": 5,
+        "hp_regen": 4.0,
+        "speed": 330,
+        "attack_base": 26,
+        "attack_period": 1.55,
+        "attack_point": 0.43,
+        "cast_point": 0.01,
+        "collision": 24.0,
+        "scale": 1.0,
+        "abilities": [
+          "Aien",
+          "ACrk",
+          "A09Y",
+          "A0A7"
+        ]
+      }
+    },
+    "n01E": {
+      "id": "n01E",
+      "family": "树妖",
+      "stats": {
+        "hp": 175,
+        "speed": 350,
+        "attack_base": 8,
+        "collision": 12.0,
+        "scale": 0.4,
+        "level": 2,
+        "abilities": [
+          "A12G"
+        ]
+      }
+    },
+    "n01G": {
+      "id": "n01G",
+      "family": "远古巨兽",
+      "stats": {
+        "hp": 2700,
+        "mp": 300,
+        "armor": 6,
+        "hp_regen": 5.0,
+        "speed": 340,
+        "attack_base": 26,
+        "attack_period": 1.45,
+        "attack_point": 0.43,
+        "cast_point": 0.01,
+        "collision": 24.0,
+        "scale": 1.05,
+        "abilities": [
+          "ACrk",
+          "A03A",
+          "A0AH",
+          "A09Y",
+          "Aien",
+          "A0A7"
+        ]
+      }
+    },
+    "n01M": {
+      "id": "n01M",
+      "family": "野猪",
+      "stats": {
+        "hp": 300,
+        "speed": 350,
+        "attack_base": 29,
+        "attack_dice": 1,
+        "attack_sides": 1,
+        "attack_period": 1.25,
+        "collision": 24.0,
+        "abilities": [
+          "A12G",
+          "A2ZM"
+        ]
+      }
+    },
+    "n01Q": {
+      "id": "n01Q",
+      "family": "元素",
+      "stats": {
+        "hp": 40,
+        "speed": 250,
+        "sight_night": 700,
+        "abilities": [
+          "A12G"
+        ]
+      }
+    },
+    "n01R": {
+      "id": "n01R",
+      "family": "其他",
+      "stats": {
+        "hp": 100,
+        "speed": 400,
+        "abilities": [
+          "A12G"
+        ]
+      }
+    },
+    "n01S": {
+      "id": "n01S",
+      "family": "野猪",
+      "stats": {
+        "hp": 500,
+        "speed": 350,
+        "attack_base": 40,
+        "attack_period": 1.0,
+        "collision": 24.0,
+        "abilities": [
+          "A12G",
+          "A0OQ"
+        ]
+      }
+    },
+    "n020": {
+      "id": "n020",
+      "family": "巨魔",
+      "stats": {
+        "hp": 400,
+        "armor": -2,
+        "acquire": 600.0,
+        "attack_base": 35,
+        "attack_dice": 2,
+        "attack_period": 1.6,
+        "attack_range": 100,
+        "attack_point": 0.3,
+        "attack_backswing": 0.3,
+        "sight_night": 1400,
+        "collision": 8.0,
+        "scale": 1.75,
+        "abilities": [
+          "A12G",
+          "A03A"
+        ]
+      }
+    },
+    "n021": {
+      "id": "n021",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 1.55,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n022": {
+      "id": "n022",
+      "family": "其他",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n023": {
+      "id": "n023",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 1.55,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n024": {
+      "id": "n024",
+      "family": "甲虫",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n025": {
+      "id": "n025",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 1.55,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n026": {
+      "id": "n026",
+      "family": "幽魂",
+      "stats": {
+        "hp": 800,
+        "armor": 2,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "scale": 1.2,
+        "gold": 180,
+        "level": 5,
+        "abilities": [
+          "ACmi"
+        ]
+      }
+    },
+    "n027": {
+      "id": "n027",
+      "family": "巨魔",
+      "stats": {
+        "hp": 200,
+        "mp": 50,
+        "armor": -1,
+        "speed": 320,
+        "acquire": 900.0,
+        "attack_base": 19,
+        "attack_dice": 1,
+        "attack_sides": 1,
+        "attack_range": 235,
+        "attack_point": 0.2,
+        "attack_backswing": 0.4,
+        "collision": 24.0,
+        "scale": 1.4,
+        "abilities": [
+          "A12G",
+          "A0VV"
+        ]
+      }
+    },
+    "n028": {
+      "id": "n028",
+      "family": "蜘蛛",
+      "stats": {
+        "hp": 450,
+        "armor": 3,
+        "speed": 370,
+        "attack_base": 50,
+        "attack_period": 1.5,
+        "attack_range": 128,
+        "sight_night": 1500,
+        "collision": 12.0,
+        "abilities": [
+          "Amim",
+          "A0Z3",
+          "A0Z2",
+          "Aeth"
+        ]
+      }
+    },
+    "n029": {
+      "id": "n029",
+      "family": "蜘蛛",
+      "stats": {
+        "hp": 300,
+        "armor": 3,
+        "speed": 370,
+        "attack_base": 40,
+        "attack_period": 1.5,
+        "attack_range": 128,
+        "sight_night": 1500,
+        "collision": 12.0,
+        "abilities": [
+          "Amim",
+          "A0Z3",
+          "A0Z2",
+          "Aeth"
+        ]
+      }
+    },
+    "n0F5": {
+      "id": "n0F5",
+      "family": "巨魔",
+      "stats": {
+        "hp": 30,
+        "armor": 0,
+        "speed": 375,
+        "acquire": 800.0,
+        "attack_base": 36,
+        "attack_dice": 1,
+        "attack_sides": 9,
+        "attack_period": 1.6,
+        "attack_range": 128,
+        "attack_point": 0.3,
+        "attack_backswing": 0.3,
+        "sight_night": 1400,
+        "collision": 8.0,
+        "scale": 1.5,
+        "level": 1,
+        "abilities": [
+          "Amim",
+          "A15Z",
+          "A12G"
+        ]
+      }
+    },
+    "n0F6": {
+      "id": "n0F6",
+      "family": "不死生物",
+      "stats": {
+        "hp": 600,
+        "armor": 5,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "scale": 0.65,
+        "abilities": [
+          "Amim",
+          "A04R"
+        ]
+      }
+    },
+    "n0F7": {
+      "id": "n0F7",
+      "family": "巨魔",
+      "stats": {
+        "hp": 350,
+        "speed": 350,
+        "acquire": 600.0,
+        "attack_base": 44,
+        "attack_dice": 1,
+        "attack_sides": 12,
+        "attack_period": 1.6,
+        "attack_range": 100,
+        "attack_point": 0.3,
+        "attack_backswing": 0.3,
+        "sight_night": 1400,
+        "collision": 8.0,
+        "scale": 1.75,
+        "abilities": [
+          "A12G"
+        ]
+      }
+    },
+    "n0F8": {
+      "id": "n0F8",
+      "family": "巨魔",
+      "stats": {
+        "hp": 1000,
+        "armor": 7,
+        "speed": 350,
+        "acquire": 600.0,
+        "attack_base": 74,
+        "attack_dice": 1,
+        "attack_sides": 11,
+        "attack_period": 1.6,
+        "attack_range": 100,
+        "attack_point": 0.3,
+        "attack_backswing": 0.3,
+        "sight_night": 1400,
+        "collision": 8.0,
+        "scale": 1.0,
+        "abilities": [
+          "A15I",
+          "A12G"
+        ]
+      }
+    },
+    "n0F9": {
+      "id": "n0F9",
+      "family": "巨魔",
+      "stats": {
+        "hp": 250,
+        "armor": 0,
+        "speed": 450,
+        "acquire": 600.0,
+        "attack_base": 35,
+        "attack_dice": 2,
+        "attack_period": 1.6,
+        "attack_range": 100,
+        "attack_point": 0.3,
+        "attack_backswing": 0.3,
+        "sight_night": 1400,
+        "collision": 8.0,
+        "scale": 1.75,
+        "abilities": [
+          "A12G"
+        ]
+      }
+    },
+    "n0FH": {
+      "id": "n0FH",
+      "family": "不死生物",
+      "stats": {
+        "hp": 800,
+        "armor": 5,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "scale": 0.65,
+        "abilities": [
+          "Amim",
+          "A04R"
+        ]
+      }
+    },
+    "n0FI": {
+      "id": "n0FI",
+      "family": "其他",
+      "stats": {
+        "armor": 5,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "scale": 0.65,
+        "level": 4,
+        "abilities": [
+          "Amim",
+          "A04R"
+        ]
+      }
+    },
+    "n0FJ": {
+      "id": "n0FJ",
+      "family": "不死生物",
+      "stats": {
+        "hp": 200,
+        "armor": 5,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "scale": 0.65,
+        "abilities": [
+          "Amim",
+          "A04R"
+        ]
+      }
+    },
+    "n0GN": {
+      "id": "n0GN",
+      "family": "蓝龙",
+      "stats": {
+        "hp": 1000,
+        "mp": 600,
+        "speed": 325,
+        "attack_base": 70,
+        "attack_dice": 4,
+        "collision": 24.0,
+        "scale": 1.0,
+        "abilities": [
+          "ACmi",
+          "ACrk"
+        ]
+      }
+    },
+    "n0GO": {
+      "id": "n0GO",
+      "family": "蓝龙",
+      "stats": {
+        "hp": 700,
+        "mp": 600,
+        "speed": 325,
+        "attack_base": 40,
+        "attack_dice": 4,
+        "collision": 24.0,
+        "scale": 1.0,
+        "abilities": [
+          "ACmi",
+          "ACrk"
+        ]
+      }
+    },
+    "n0GP": {
+      "id": "n0GP",
+      "family": "蓝龙",
+      "stats": {
+        "hp": 1300,
+        "mp": 600,
+        "speed": 325,
+        "attack_base": 100,
+        "attack_dice": 4,
+        "collision": 24.0,
+        "scale": 1.0,
+        "abilities": [
+          "ACmi",
+          "ACrk"
+        ]
+      }
+    },
+    "n0GZ": {
+      "id": "n0GZ",
+      "family": "蓝龙",
+      "stats": {
+        "hp": 3800,
+        "mp": 600,
+        "speed": 325,
+        "attack_base": 175,
+        "attack_dice": 4,
+        "collision": 12.0,
+        "abilities": [
+          "ACtb",
+          "ACmi",
+          "ACpv",
+          "ACrk"
+        ]
+      }
+    },
+    "n0H0": {
+      "id": "n0H0",
+      "family": "红龙",
+      "stats": {
+        "hp": 1200,
+        "armor": 0,
+        "speed": 522,
+        "attack_base": 140,
+        "attack_dice": 4,
+        "collision": 12.0,
+        "abilities": [
+          "A1CR",
+          "ACrk"
+        ]
+      }
+    },
+    "n0H1": {
+      "id": "n0H1",
+      "family": "绿龙",
+      "stats": {
+        "hp": 2400,
+        "speed": 350,
+        "attack_base": 170,
+        "attack_dice": 4,
+        "attack_period": 1.35,
+        "collision": 24.0
+      }
+    },
+    "n0HE": {
+      "id": "n0HE",
+      "family": "蜘蛛",
+      "stats": {
+        "speed": 0,
+        "collision": 8.0,
+        "scale": 1.25,
+        "level": 4,
+        "abilities": [
+          "Asid",
+          "Apit",
+          "Asud",
+          "Aneu",
+          "Avul"
+        ],
+        "taverns": [
+          "h03S",
+          "h03W",
+          "h02T",
+          "h03G",
+          "h03T",
+          "h02Z",
+          "h035",
+          "h03A",
+          "h03U",
+          "h03N",
+          "h036",
+          "h0EU"
+        ]
+      }
+    },
+    "n0HV": {
+      "id": "n0HV",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 0.5,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n0HW": {
+      "id": "n0HW",
+      "family": "森林巨魔",
+      "stats": {
+        "hp": 400,
+        "speed": 280,
+        "acquire": 300.0,
+        "attack_range": 300,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "scale": 1.4,
+        "gold": 150,
+        "level": 2
+      }
+    },
+    "n0HX": {
+      "id": "n0HX",
+      "family": "森林巨魔",
+      "stats": {
+        "hp": 550,
+        "mp": 540,
+        "armor": 2,
+        "speed": 310,
+        "acquire": 300.0,
+        "attack_base": 29,
+        "attack_sides": 8,
+        "attack_range": 450,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "scale": 1.6,
+        "gold": 150,
+        "level": 3,
+        "abilities": [
+          "ACcl"
+        ]
+      }
+    },
+    "n0KU": {
+      "id": "n0KU",
+      "family": "地狱火",
+      "stats": {
+        "hp": 675,
+        "hp_regen": 15.0,
+        "attack_base": 55,
+        "attack_sides": 1,
+        "attack_period": 1.2,
+        "attack_range": 225,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "scale": 0.95,
+        "level": 7,
+        "abilities": [
+          "A12G",
+          "A0IM",
+          "A03A",
+          "ACrk",
+          "A1YA"
+        ]
+      }
+    },
+    "n0KV": {
+      "id": "n0KV",
+      "family": "地狱火",
+      "stats": {
+        "hp": 900,
+        "armor": 9,
+        "hp_regen": 30.0,
+        "speed": 340,
+        "attack_base": 74,
+        "attack_sides": 1,
+        "attack_period": 1.2,
+        "attack_range": 225,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "scale": 0.95,
+        "level": 7,
+        "abilities": [
+          "A12G",
+          "A0IQ",
+          "A03A",
+          "ACrk",
+          "A1Y9"
+        ]
+      }
+    },
+    "n0KW": {
+      "id": "n0KW",
+      "family": "地狱火",
+      "stats": {
+        "hp": 1125,
+        "armor": 12,
+        "hp_regen": 45.0,
+        "speed": 360,
+        "attack_base": 93,
+        "attack_sides": 1,
+        "attack_period": 1.2,
+        "attack_range": 225,
+        "sight_night": 1800,
+        "collision": 24.0,
+        "scale": 0.95,
+        "level": 7,
+        "abilities": [
+          "A12G",
+          "A0IS",
+          "A03A",
+          "ACrk",
+          "A1Y8"
+        ]
+      }
+    },
+    "n0KY": {
+      "id": "n0KY",
+      "family": "甲虫",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n0KZ": {
+      "id": "n0KZ",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 1.55,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n0L0": {
+      "id": "n0L0",
+      "family": "其他",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n0L1": {
+      "id": "n0L1",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 1.55,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n0LC": {
+      "id": "n0LC",
+      "family": "树人",
+      "stats": {
+        "hp": 1400,
+        "acquire": 300.0,
+        "attack_base": 70,
+        "cast_point": 0.0,
+        "collision": 24.0,
+        "abilities": [
+          "ACuf",
+          "Alit",
+          "ACt2",
+          "ACmi"
+        ]
+      }
+    },
+    "n0LD": {
+      "id": "n0LD",
+      "family": "树人",
+      "stats": {
+        "hp": 800,
+        "acquire": 300.0,
+        "attack_base": 40,
+        "collision": 24.0,
+        "scale": 0.9,
+        "level": 5,
+        "abilities": [
+          "Alit",
+          "ACmi"
+        ]
+      }
+    },
+    "n0LE": {
+      "id": "n0LE",
+      "family": "其他",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n0LM": {
+      "id": "n0LM",
+      "family": "幽灵",
+      "stats": {
+        "hp": 400,
+        "speed": 420,
+        "attack_base": 44,
+        "attack_sides": 6,
+        "attack_period": 1.0,
+        "sight_night": 400,
+        "collision": 0.0,
+        "abilities": [
+          "A1ZN",
+          "Aeth",
+          "A1ZP"
+        ]
+      }
+    },
+    "n0LN": {
+      "id": "n0LN",
+      "family": "幽灵",
+      "stats": {
+        "hp": 400,
+        "speed": 420,
+        "attack_base": 44,
+        "attack_sides": 6,
+        "attack_period": 1.0,
+        "sight_night": 400,
+        "collision": 0.0,
+        "abilities": [
+          "A1ZO",
+          "Aeth",
+          "A1ZP"
+        ]
+      }
+    },
+    "n0LS": {
+      "id": "n0LS",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 1.55,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n0M4": {
+      "id": "n0M4",
+      "family": "中立小生物",
+      "stats": {
+        "hp": 75,
+        "speed": 350,
+        "scale": 0.75,
+        "abilities": [
+          "A1AS",
+          "A138",
+          "A0OT",
+          "A04R",
+          "Aeth",
+          "AInv",
+          "A1VV",
+          "A29N",
+          "A1O4",
+          "A2KS"
+        ],
+        "taverns": [
+          "h085",
+          "h0BV",
+          "h0DE"
+        ]
+      }
+    },
+    "n0NS": {
+      "id": "n0NS",
+      "family": "野猪",
+      "stats": {
+        "hp": 400,
+        "speed": 350,
+        "attack_base": 44,
+        "attack_dice": 1,
+        "attack_sides": 1,
+        "attack_period": 1.25,
+        "collision": 24.0,
+        "abilities": [
+          "A12G",
+          "A2ZN"
+        ]
+      }
+    },
+    "n0NT": {
+      "id": "n0NT",
+      "family": "野猪",
+      "stats": {
+        "hp": 200,
+        "speed": 350,
+        "attack_base": 14,
+        "attack_dice": 1,
+        "attack_sides": 1,
+        "attack_period": 1.25,
+        "collision": 24.0,
+        "abilities": [
+          "A12G",
+          "A0OP"
+        ]
+      }
+    },
+    "n0NU": {
+      "id": "n0NU",
+      "family": "野猪",
+      "stats": {
+        "hp": 500,
+        "speed": 350,
+        "attack_base": 59,
+        "attack_dice": 1,
+        "attack_sides": 1,
+        "attack_period": 1.25,
+        "collision": 24.0,
+        "abilities": [
+          "A12G",
+          "A0OQ"
+        ]
+      }
+    },
+    "n0NV": {
+      "id": "n0NV",
+      "family": "元素",
+      "stats": {
+        "hp": 80,
+        "sight_night": 900,
+        "abilities": [
+          "A12G"
+        ]
+      }
+    },
+    "n0NW": {
+      "id": "n0NW",
+      "family": "元素",
+      "stats": {
+        "hp": 100,
+        "speed": 400,
+        "sight_night": 1000,
+        "abilities": [
+          "A12G"
+        ]
+      }
+    },
+    "n0NX": {
+      "id": "n0NX",
+      "family": "元素",
+      "stats": {
+        "hp": 60,
+        "speed": 300,
+        "sight_night": 800,
+        "abilities": [
+          "A12G"
+        ]
+      }
+    },
+    "nbdk": {
+      "id": "nbdk",
+      "family": "黑暗巨魔",
+      "stats": {
+        "mp_regen": 1.0,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "gold": 150,
+        "level": 3
+      }
+    },
+    "nbdo": {
+      "id": "nbdo",
+      "family": "狗头人",
+      "stats": {
+        "hp": 1200,
+        "acquire": 300.0,
+        "attack_base": 58,
+        "collision": 24.0,
+        "gold": 150,
+        "level": 5,
+        "abilities": [
+          "ACev",
+          "ACav"
+        ]
+      }
+    },
+    "nbds": {
+      "id": "nbds",
+      "family": "狗头人首领",
+      "stats": {
+        "acquire": 300.0,
+        "attack_base": 32,
+        "collision": 24.0,
+        "gold": 150,
+        "level": 3,
+        "abilities": [
+          "ACev"
+        ]
+      }
+    },
+    "ncen": {
+      "id": "ncen",
+      "family": "半人马",
+      "stats": {
+        "acquire": 300.0,
+        "attack_period": 1.3,
+        "collision": 24.0,
+        "gold": 140,
+        "level": 2
+      }
+    },
+    "ncnk": {
+      "id": "ncnk",
+      "family": "其他",
+      "stats": {
+        "hp": 1100,
+        "mp": 200,
+        "acquire": 300.0,
+        "attack_period": 1.5,
+        "collision": 24.0,
+        "gold": 75,
+        "level": 5,
+        "abilities": [
+          "Awrs"
+        ]
+      }
+    },
+    "ndfl": {
+      "id": "ndfl",
+      "family": "其他",
+      "stats": {
+        "hp": 50000,
+        "acquire": 1050.0,
+        "attack_base": 189,
+        "attack_dice": 1,
+        "attack_sides": 10,
+        "attack_period": 0.15,
+        "attack_range": 1050,
+        "sight_night": 1800,
+        "collision": 15.0,
+        "abilities": [
+          "A2ZJ",
+          "ANre",
+          "A04R",
+          "ACnr",
+          "A0VL"
+        ]
+      }
+    },
+    "ndtr": {
+      "id": "ndtr",
+      "family": "其他",
+      "stats": {
+        "hp": 500,
+        "acquire": 300.0,
+        "attack_base": 23,
+        "attack_period": 1.35,
+        "collision": 24.0,
+        "scale": 1.0,
+        "level": 3
+      }
+    },
+    "ndtw": {
+      "id": "ndtw",
+      "family": "其他",
+      "stats": {
+        "hp": 1100,
+        "mp": 550,
+        "armor": 1,
+        "acquire": 300.0,
+        "attack_base": 48,
+        "attack_sides": 6,
+        "attack_period": 1.35,
+        "collision": 24.0,
+        "scale": 1.4,
+        "gold": 150,
+        "abilities": [
+          "ACrd",
+          "ACen"
+        ]
+      }
+    },
+    "nfoh": {
+      "id": "nfoh",
+      "family": "其他",
+      "stats": {
+        "hp": 50000,
+        "acquire": 1050.0,
+        "attack_base": 189,
+        "attack_dice": 1,
+        "attack_sides": 10,
+        "attack_period": 0.15,
+        "attack_range": 1050,
+        "sight_night": 1800,
+        "collision": 15.0,
+        "abilities": [
+          "A2ZJ",
+          "ANre",
+          "A04R",
+          "ACnr",
+          "A0VL"
+        ]
+      }
+    },
+    "nfpc": {
+      "id": "nfpc",
+      "family": "其他",
+      "stats": {
+        "armor": 3,
+        "acquire": 300.0,
+        "attack_period": 1.5,
+        "collision": 24.0,
+        "gold": 60,
+        "level": 4
+      }
+    },
+    "nfpu": {
+      "id": "nfpu",
+      "family": "其他",
+      "stats": {
+        "hp": 950,
+        "mp": 300,
+        "acquire": 300.0,
+        "attack_period": 1.55,
+        "collision": 24.0,
+        "gold": 0,
+        "level": 5,
+        "abilities": [
+          "A0WZ",
+          "SCae"
+        ]
+      }
+    },
+    "nfsh": {
+      "id": "nfsh",
+      "family": "其他",
+      "stats": {
+        "mp": 500,
+        "speed": 290,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "gold": 160,
+        "level": 2,
+        "abilities": [
+          "Anh1",
+          "A2AF"
+        ]
+      }
+    },
+    "nftb": {
+      "id": "nftb",
+      "family": "森林巨魔",
+      "stats": {
+        "hp": 500,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "gold": 150,
+        "level": 2
+      }
+    },
+    "nggr": {
+      "id": "nggr",
+      "family": "石头巨人",
+      "stats": {
+        "hp": 2000,
+        "armor": 8,
+        "acquire": 300.0,
+        "attack_base": 76,
+        "attack_sides": 11,
+        "collision": 24.0,
+        "gold": 180,
+        "level": 6,
+        "abilities": [
+          "ACmi"
+        ]
+      }
+    },
+    "ngh1": {
+      "id": "ngh1",
+      "family": "其他",
+      "stats": {
+        "hp": 500,
+        "mp": 400,
+        "armor": 1,
+        "speed": 320,
+        "acquire": 300.0,
+        "attack_base": 29,
+        "attack_sides": 6,
+        "attack_period": 1.0,
+        "attack_point": 0.3,
+        "attack_backswing": 0.3,
+        "cast_point": 0.0,
+        "cast_backswing": 0.0,
+        "collision": 24.0,
+        "abilities": [
+          "A0XD"
+        ]
+      }
+    },
+    "ngns": {
+      "id": "ngns",
+      "family": "其他",
+      "stats": {
+        "hp": 370,
+        "acquire": 300.0,
+        "attack_base": 27,
+        "sight_night": 400,
+        "collision": 24.0,
+        "gold": 160,
+        "level": 2
+      }
+    },
+    "ngst": {
+      "id": "ngst",
+      "family": "幽魂",
+      "stats": {
+        "hp": 800,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "scale": 1.5,
+        "gold": 180,
+        "level": 5,
+        "abilities": [
+          "ACmi"
+        ]
+      }
+    },
+    "njg1": {
+      "id": "njg1",
+      "family": "其他",
+      "stats": {
+        "hp": 1300,
+        "mp": 400,
+        "armor": 2,
+        "acquire": 300.0,
+        "attack_base": 44,
+        "attack_dice": 2,
+        "attack_sides": 10,
+        "collision": 24.0,
+        "scale": 1.1,
+        "level": 5
+      }
+    },
+    "njga": {
+      "id": "njga",
+      "family": "其他",
+      "stats": {
+        "hp": 2000,
+        "armor": 4,
+        "acquire": 300.0,
+        "attack_base": 54,
+        "attack_dice": 2,
+        "attack_sides": 12,
+        "collision": 24.0,
+        "scale": 1.3,
+        "abilities": [
+          "ACmi"
+        ]
+      }
+    },
+    "nkob": {
+      "id": "nkob",
+      "family": "其他",
+      "stats": {
+        "acquire": 300.0,
+        "collision": 24.0,
+        "gold": 200
+      }
+    },
+    "nkol": {
+      "id": "nkol",
+      "family": "其他",
+      "stats": {
+        "hp": 400,
+        "armor": 0,
+        "speed": 330,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "gold": 160,
+        "level": 2,
+        "abilities": [
+          "S007"
+        ]
+      }
+    },
+    "nkot": {
+      "id": "nkot",
+      "family": "其他",
+      "stats": {
+        "acquire": 300.0,
+        "collision": 24.0,
+        "gold": 140,
+        "level": 1,
+        "abilities": [
+          ""
+        ]
+      }
+    },
+    "nmrl": {
+      "id": "nmrl",
+      "family": "其他",
+      "stats": {
+        "hp": 450,
+        "armor": 2,
+        "acquire": 300.0,
+        "attack_base": 13,
+        "collision": 24.0
+      }
+    },
+    "nmrm": {
+      "id": "nmrm",
+      "family": "其他",
+      "stats": {
+        "hp": 500,
+        "mp": 200,
+        "acquire": 300.0,
+        "attack_base": 13,
+        "collision": 24.0,
+        "scale": 1.0,
+        "abilities": [
+          "ACen",
+          "Ashm"
+        ]
+      }
+    },
+    "nmrr": {
+      "id": "nmrr",
+      "family": "其他",
+      "stats": {
+        "hp": 650,
+        "armor": 3,
+        "acquire": 300.0,
+        "attack_base": 23,
+        "attack_sides": 4,
+        "collision": 24.0,
+        "scale": 1.4,
+        "level": 4,
+        "abilities": [
+          ""
+        ]
+      }
+    },
+    "nogm": {
+      "id": "nogm",
+      "family": "其他",
+      "stats": {
+        "armor": 1,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "gold": 160,
+        "level": 2
+      }
+    },
+    "nomg": {
+      "id": "nomg",
+      "family": "其他",
+      "stats": {
+        "armor": 0,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "scale": 1.55,
+        "gold": 140,
+        "level": 3,
+        "abilities": [
+          "ACf2"
+        ]
+      }
+    },
+    "nowb": {
+      "id": "nowb",
+      "family": "枭兽",
+      "stats": {
+        "hp": 350,
+        "acquire": 300.0,
+        "attack_base": 19,
+        "attack_sides": 6,
+        "collision": 24.0,
+        "scale": 0.8,
+        "level": 1
+      }
+    },
+    "nowe": {
+      "id": "nowe",
+      "family": "其他",
+      "stats": {
+        "mp": 400,
+        "armor": 4,
+        "acquire": 300.0,
+        "attack_base": 49,
+        "attack_sides": 7,
+        "collision": 24.0,
+        "scale": 1.2,
+        "gold": 100,
+        "level": 5,
+        "abilities": [
+          "A193",
+          "ANto"
+        ]
+      }
+    },
+    "npfl": {
+      "id": "npfl",
+      "family": "其他",
+      "stats": {
+        "hp": 400,
+        "acquire": 300.0,
+        "attack_period": 1.5,
+        "collision": 24.0,
+        "gold": 150,
+        "level": 2
+      }
+    },
+    "npn1": {
+      "id": "npn1",
+      "family": "黑龙",
+      "stats": {
+        "hp": 1200,
+        "armor": 0,
+        "speed": 522,
+        "attack_base": 70,
+        "collision": 12.0,
+        "level": 7,
+        "abilities": [
+          "A19R",
+          "ACrk"
+        ]
+      }
+    },
+    "npn2": {
+      "id": "npn2",
+      "family": "其他",
+      "stats": {
+        "speed": 350,
+        "collision": 24.0,
+        "level": 7
+      }
+    },
+    "npn3": {
+      "id": "npn3",
+      "family": "其他",
+      "stats": {
+        "mp": 400,
+        "speed": 325,
+        "collision": 12.0,
+        "level": 7,
+        "abilities": [
+          "ACtb",
+          "ACmi",
+          "ACpv",
+          "ACrk"
+        ]
+      }
+    },
+    "npn4": {
+      "id": "npn4",
+      "family": "红龙",
+      "stats": {
+        "hp": 1200,
+        "armor": 0,
+        "speed": 522,
+        "attack_base": 112,
+        "collision": 12.0,
+        "abilities": [
+          "A19S",
+          "ACrk"
+        ]
+      }
+    },
+    "npn6": {
+      "id": "npn6",
+      "family": "蓝龙",
+      "stats": {
+        "hp": 2200,
+        "mp": 500,
+        "speed": 325,
+        "attack_base": 72,
+        "collision": 12.0,
+        "abilities": [
+          "ACtb",
+          "ACmi",
+          "ACpv",
+          "ACrk"
+        ]
+      }
+    },
+    "nsat": {
+      "id": "nsat",
+      "family": "萨特",
+      "stats": {
+        "hp": 300,
+        "mp": 400,
+        "speed": 330,
+        "acquire": 300.0,
+        "attack_period": 1.7,
+        "attack_range": 300,
+        "cast_point": 0.2,
+        "collision": 24.0,
+        "gold": 150,
+        "level": 2
+      }
+    },
+    "nsth": {
+      "id": "nsth",
+      "family": "其他",
+      "stats": {
+        "mp": 600,
+        "armor": 0,
+        "speed": 290,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "gold": 0,
+        "level": 6,
+        "abilities": [
+          "ACsh",
+          "ACua"
+        ]
+      }
+    },
+    "nstl": {
+      "id": "nstl",
+      "family": "其他",
+      "stats": {
+        "mp": 600,
+        "acquire": 300.0,
+        "collision": 24.0,
+        "gold": 170,
+        "level": 4,
+        "abilities": [
+          "Ambd"
+        ]
+      }
+    },
+    "nwlg": {
+      "id": "nwlg",
+      "family": "狼",
+      "stats": {
+        "hp": 500,
+        "armor": 1,
+        "acquire": 300.0,
+        "attack_base": 20,
+        "attack_period": 1.45,
+        "collision": 24.0,
+        "gold": 150,
+        "level": 3
+      }
+    }
+  }
+}

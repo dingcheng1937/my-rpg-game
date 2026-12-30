@@ -17,10 +17,13 @@ OUTPUT = ROOT / "scenes/frontline/hero_data.gd"
 
 # Mechanics are implemented by battle.gd. Reject misspelled or unsupported
 # properties instead of silently generating a book that can't cast a skill.
-LAYOUT = {
+# Register additional heroes here (with their cast-to-rank mapping and skill
+# behaviors) as their battle.gd implementations are added on this branch.
+BASE_HEROES = {
     "ninja_mage": ([0, 1, 2, 3], ["line_sweep", "area_delayed", "embers", "target_strike"]),
     "wind_hunter": ([0, 0, 0, 3], ["gale", "plumes", "shred", "nova"]),
 }
+LAYOUT = dict(BASE_HEROES)
 TARGETS = {
     "line_sweep": "direction", "area_delayed": "ground", "embers": "passive",
     "target_strike": "enemy", "gale": "facing", "plumes": "passive",
@@ -141,7 +144,8 @@ def validate_skill(skill, behavior, count, path):
         slots = skill["slots"]
         require(isinstance(slots, list) and len(slots) == 3, f"{path} expects three cast slots")
         for i, slot in enumerate(slots):
-            fields(slot, "name reach icon", f"{path}.slots[{i}]")
+            fields(slot, "name reach icon spell_id", f"{path}.slots[{i}]")
+            require(isinstance(slot["spell_id"], str) and len(slot["spell_id"]) == 4, "invalid spell ID")
             icon(slot, f"{path}.slots[{i}]")
         series([s["reach"] for s in slots], path + ".slots.reach", 3, low=1, increasing=True)
 
@@ -153,9 +157,16 @@ def validate(data):
     fields(data["levels"], "basic ultimate", "levels")
     for key, count in (("basic", 4), ("ultimate", 3)):
         series(data["levels"][key], "levels." + key, count, increasing=True, integer=True, low=1, high=25)
-    fields(data["heroes"], " ".join(LAYOUT), "heroes")
+    if not isinstance(data["heroes"], dict) or not set(BASE_HEROES) <= data["heroes"].keys():
+        raise ValueError("heroes must include the baseline roster " + ", ".join(BASE_HEROES))
+    if not set(data["heroes"]) <= set(LAYOUT):
+        unknown = sorted(set(data["heroes"]) - set(LAYOUT))
+        raise ValueError("unregistered hero layout: " + ", ".join(unknown))
     for name, (groups, behaviors) in LAYOUT.items():
-        hero = data["heroes"][name]
+        hero = data["heroes"].get(name)
+        if hero is None:
+            continue
+        require(len(behaviors) == 4 and set(behaviors) <= set(TARGETS), f"{name} unsupported behaviors")
         fields(hero, "stats slot_groups skills", name)
         validate_stats(hero["stats"], name + ".stats")
         series(hero["slot_groups"], name + ".slot_groups", 4, integer=True, high=3)
@@ -234,6 +245,7 @@ def generate(data):
                   "\t" + record(burn) + ",",
                   "\t" + record(strike) + ",", "]", ""])
     lines.append("const RANGES := [" + ", ".join(scaled(row["reach"]) for row in slots) + "]")
+    const("RAZE_IDS", [row["spell_id"] for row in slots])
     const("CHARGE_LIMIT", plumes["limits"])
     const("CHARGE_DAMAGE", plumes["damage"])
     const("CHARGE_ON_KILL", plumes["per_kill"])
@@ -264,6 +276,16 @@ def generate(data):
                               slow_percent=(1-nova["move_factor"])*100,
                               attack_change="减半" if damage == 0.5 else f"降低 {(1-damage)*100:g}%") + ",")
     lines.append("]")
+    # Generic registry for every hero registered in LAYOUT. Battle-specific
+    # casting still uses the named constants above until more heroes ship.
+    lines.append("const CATALOG := {")
+    for name in LAYOUT:
+        if name in heroes:
+            row = heroes[name]
+            lines.append(f"\t{gd(name)}: {{\"stats\": {gd(row['stats'])}, "
+                         f"\"slot_groups\": {gd(row['slot_groups'])}, "
+                         f"\"skills\": {gd(row['skills'])}}},")
+    lines.append("}")
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 

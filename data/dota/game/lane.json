@@ -92,6 +92,30 @@
       "gold": 45, "xp": 65, "respawn_seconds": 55.0
     }
   },
+  "opening": {
+    "seed": 683,
+    "day_seconds": 240, "hero_day": 1800, "hero_night": 800, "creep_day": 850, "creep_night": 800,
+    "armor_per_agi": 0.14, "soul_speed": 500, "soul_tick": 0.03, "aura_hero": 2, "aura_unit": 4,
+    "guard_distance": 600, "return_time": 3, "aggro_range": 500, "aggro_seconds": 2, "aggro_cd": 2.5,
+    "ninja_mage": {"dice": 2, "sides": 10, "base": 11, "hp_regen": 0.25, "attack_back": 0.78},
+    "wind_hunter": {"dice": 2, "sides": 4, "base": 13, "hp_regen": 0.25, "attack_back": 0.54},
+    "melee": {"dice": 1, "sides": 5, "base": 18, "point": 0.467, "attack_back": 0.533, "missile": 0, "hp_regen": 0.5, "mp": 0},
+    "ranged": {
+      "dice": 1, "sides": 6, "base": 20, "point": 0.50, "attack_back": 0.67,
+      "unec_point": 0.53, "unec_back": 0.47, "missile": 900, "hp_regen": 2, "mp": 500
+    },
+    "outrunner": {
+      "level": 2, "hp": 550, "mp": 0, "hp_regen": 0.5, "armor": 2, "speed": 350, "reach": 100,
+      "acquire": 300, "period": 1.3, "point": 0.5, "attack_back": 0.3, "base": 17, "dice": 1, "sides": 4,
+      "gold": 18, "gold_dice": 2, "gold_sides": 3, "xp": 41
+    },
+    "khan": {
+      "level": 5, "hp": 1100, "mp": 200, "hp_regen": 1, "armor": 4, "speed": 320, "reach": 100,
+      "acquire": 300, "period": 1.5, "point": 0.3, "attack_back": 0.3, "base": 48, "dice": 1, "sides": 7,
+      "gold": 60, "gold_dice": 6, "gold_sides": 3, "xp": 119
+    },
+    "stomp": {"radius": 250, "windup": 0.5, "damage": 25, "hero_stun": 2, "unit_stun": 3, "cost": 100, "cooldown": 20}
+  },
   "field": {
     "recall_seconds": 3.0,
     "camp_range_px": 155.0,

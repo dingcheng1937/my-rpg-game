@@ -1,0 +1,6830 @@
+{
+  "N016": {
+    "id": "N016",
+    "name": "巨魔战将",
+    "english": "Troll Warlord",
+    "local_id": "N018",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 17,
+      "str_gain": 2.2,
+      "agi": 21,
+      "agi_gain": 2.75,
+      "intel": 13,
+      "intel_gain": 1.0,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.75,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 15,
+      "attack_dice": 1,
+      "attack_sides": 10,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "projectile_speed": 1200,
+      "attack_point": 0.3,
+      "attack_backswing": 0.3,
+      "cast_point": 0.001,
+      "cast_backswing": 0.3,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.25,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A0BE",
+        "A21L",
+        "A0O0",
+        "A1EJ"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0BE",
+        "name": "狂战士之怒"
+      },
+      {
+        "index": 1,
+        "id": "A21L",
+        "name": "旋风飞斧"
+      },
+      {
+        "index": 2,
+        "id": "A0O0",
+        "name": "热血战魂"
+      },
+      {
+        "index": 3,
+        "id": "A1EJ",
+        "name": "战斗专注"
+      }
+    ]
+  },
+  "E02N": {
+    "id": "E02N",
+    "name": "矮人直升机",
+    "english": "Gyrocopter",
+    "local_id": "Hblm",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str_gain": 1.8,
+      "agi": 24,
+      "agi_gain": 2.8,
+      "intel": 23,
+      "intel_gain": 2.1,
+      "hp": 150,
+      "armor": 2,
+      "speed": 315,
+      "acquire": 800.0,
+      "attack_base": 15,
+      "attack_sides": 8,
+      "attack_period": 1.7,
+      "attack_range": 365,
+      "projectile_speed": 3000,
+      "attack_point": 0.2,
+      "attack_backswing": 0.97,
+      "cast_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.35,
+      "gold": 250,
+      "xp": 33.0,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A1SO",
+        "A1SQ",
+        "A229",
+        "A1T5"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1SO",
+        "name": "火箭弹幕"
+      },
+      {
+        "index": 1,
+        "id": "A1SQ",
+        "name": "追踪导弹"
+      },
+      {
+        "index": 2,
+        "id": "A229",
+        "name": "高射火炮"
+      },
+      {
+        "index": 3,
+        "id": "A1T5",
+        "name": "召唤飞弹"
+      }
+    ]
+  },
+  "N01O": {
+    "id": "N01O",
+    "name": "德鲁伊",
+    "english": "Lone Druid",
+    "local_id": "Edmm",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str_gain": 2.1,
+      "agi": 24,
+      "agi_gain": 2.7,
+      "intel": 13,
+      "intel_gain": 1.4,
+      "hp": 150,
+      "armor": 1,
+      "mp_regen": 0.4,
+      "speed": 325,
+      "acquire": 800.0,
+      "attack_base": 21,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "attack_range": 550,
+      "attack_point": 0.33,
+      "attack_backswing": 0.53,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A0NR",
+        "A0A5",
+        "A0A8",
+        "A1EF",
+        "A0AG"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0A5",
+        "name": "熊灵伙伴"
+      },
+      {
+        "index": 1,
+        "id": "A0A8",
+        "name": "狂猛"
+      },
+      {
+        "index": 2,
+        "id": "A1EF",
+        "name": "协同"
+      },
+      {
+        "index": 3,
+        "id": "A0AG",
+        "name": "真实形态"
+      }
+    ]
+  },
+  "HC49": {
+    "id": "HC49",
+    "name": "娜迦海妖",
+    "english": "Naga Siren",
+    "local_id": "H003",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 21,
+      "str_gain": 2.3,
+      "agi": 21,
+      "agi_gain": 2.75,
+      "intel": 18,
+      "intel_gain": 1.95,
+      "hp": 150,
+      "armor": 4,
+      "hp_regen": 0.75,
+      "speed": 320,
+      "acquire": 800.0,
+      "attack_base": 22,
+      "attack_dice": 1,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "projectile_speed": 0,
+      "attack_point": 0.5,
+      "attack_backswing": 0.5,
+      "cast_point": 0.65,
+      "cast_backswing": 0.7,
+      "sight_day": 6,
+      "collision": 8.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A2KU",
+        "A24D",
+        "A063",
+        "A07U"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2KU",
+        "name": "镜像"
+      },
+      {
+        "index": 1,
+        "id": "A24D",
+        "name": "诱捕"
+      },
+      {
+        "index": 2,
+        "id": "A063",
+        "name": "激流"
+      },
+      {
+        "index": 3,
+        "id": "A07U",
+        "name": "海妖之歌"
+      }
+    ]
+  },
+  "HC92": {
+    "id": "HC92",
+    "name": "隐形刺客",
+    "english": "Stealth Assassin",
+    "local_id": "Nbst",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 17,
+      "str_gain": 2.0,
+      "agi": 34,
+      "agi_gain": 2.9,
+      "intel": 14,
+      "intel_gain": 1.3,
+      "hp": 150,
+      "speed": 290,
+      "acquire": 600.0,
+      "attack_base": 2,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.3,
+      "attack_backswing": 0.3,
+      "cast_point": 0.4,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A0DZ",
+        "A0K9",
+        "A00J",
+        "A0RG"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0DZ",
+        "name": "烟幕"
+      },
+      {
+        "index": 1,
+        "id": "A0K9",
+        "name": "闪烁突袭"
+      },
+      {
+        "index": 2,
+        "id": "A00J",
+        "name": "背刺"
+      },
+      {
+        "index": 3,
+        "id": "A0RG",
+        "name": "永久隐身"
+      }
+    ]
+  },
+  "N01V": {
+    "id": "N01V",
+    "name": "月之女祭司",
+    "english": "Priestess of the Moon",
+    "local_id": "Emoo",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 17,
+      "str_gain": 1.85,
+      "agi": 20,
+      "agi_gain": 2.75,
+      "intel": 17,
+      "intel_gain": 1.65,
+      "hp": 150,
+      "armor": -1,
+      "hp_regen": 0.25,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 17,
+      "attack_dice": 1,
+      "attack_sides": 12,
+      "attack_period": 1.7,
+      "attack_range": 550,
+      "cast_point": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A0L8",
+        "A0LN",
+        "A0KV",
+        "Aamk",
+        "A0KU"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0L8",
+        "name": "群星坠落"
+      },
+      {
+        "index": 1,
+        "id": "A0LN",
+        "name": "月神之箭"
+      },
+      {
+        "index": 2,
+        "id": "A0KV",
+        "name": "跳跃"
+      },
+      {
+        "index": 3,
+        "id": "A0KU",
+        "name": "月之暗面"
+      }
+    ]
+  },
+  "Ogrh": {
+    "id": "Ogrh",
+    "name": "幻影长矛手",
+    "english": "Phantom Lancer",
+    "local_id": "Ogrh",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 21,
+      "str_gain": 1.7,
+      "agi": 29,
+      "agi_gain": 3.0,
+      "intel": 21,
+      "intel_gain": 2.0,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.75,
+      "speed": 290,
+      "acquire": 600.0,
+      "attack_base": 20,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "cast_point": 0.01,
+      "sight_day": 6,
+      "collision": 8.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A0DB",
+        "A10D",
+        "A30C",
+        "A0YK",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0DB",
+        "name": "灵魂之矛"
+      },
+      {
+        "index": 1,
+        "id": "A10D",
+        "name": "神出鬼没"
+      },
+      {
+        "index": 2,
+        "id": "A30C",
+        "name": "并列"
+      },
+      {
+        "index": 3,
+        "id": "A0YK",
+        "name": "幻化之锋"
+      }
+    ]
+  },
+  "Usyl": {
+    "id": "Usyl",
+    "name": "矮人狙击手",
+    "english": "Dwarven Sniper",
+    "local_id": "Harf",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 16,
+      "str_gain": 1.7,
+      "agi": 21,
+      "agi_gain": 2.9,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "speed": 290,
+      "acquire": 950.0,
+      "attack_base": 13,
+      "attack_sides": 4,
+      "attack_period": 1.7,
+      "attack_range": 550,
+      "projectile_speed": 3000,
+      "attack_point": 0.17,
+      "cast_point": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "sight_night": 1000,
+      "collision": 24.0,
+      "scale": 1.1,
+      "gold": 250,
+      "hero_abilities": [
+        "A04P",
+        "Aamk",
+        "A03U",
+        "A03S",
+        "A2ZO"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A04P",
+        "name": "榴霰弹"
+      },
+      {
+        "index": 1,
+        "id": "A03U",
+        "name": "爆头"
+      },
+      {
+        "index": 2,
+        "id": "A03S",
+        "name": "瞄准"
+      },
+      {
+        "index": 3,
+        "id": "A2ZO",
+        "name": "暗杀"
+      }
+    ]
+  },
+  "E005": {
+    "id": "E005",
+    "name": "月之骑士",
+    "english": "Moon Rider",
+    "local_id": "Nbrn",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 15,
+      "agi": 18,
+      "agi_gain": 2.8,
+      "intel": 16,
+      "intel_gain": 1.85,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "speed": 330,
+      "acquire": 800.0,
+      "attack_base": 24,
+      "attack_sides": 4,
+      "attack_period": 1.7,
+      "attack_range": 330,
+      "attack_point": 0.46,
+      "attack_backswing": 0.54,
+      "cast_point": 0.6,
+      "cast_backswing": 0.4,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A062",
+        "A042",
+        "A054",
+        "Aamk",
+        "A041"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A062",
+        "name": "月光"
+      },
+      {
+        "index": 1,
+        "id": "A042",
+        "name": "月刃"
+      },
+      {
+        "index": 2,
+        "id": "A054",
+        "name": "月之祝福"
+      },
+      {
+        "index": 3,
+        "id": "A041",
+        "name": "月蚀"
+      }
+    ]
+  },
+  "Edem": {
+    "id": "Edem",
+    "name": "敌法师",
+    "english": "Anti-Mage",
+    "local_id": "Edem",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 22,
+      "str_gain": 1.2,
+      "agi_gain": 2.8,
+      "intel": 15,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "speed": 315,
+      "acquire": 600.0,
+      "attack_base": 25,
+      "attack_sides": 3,
+      "attack_period": 1.45,
+      "attack_range": 128,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A0KY",
+        "A022",
+        "AEbl",
+        "A2WE"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0KY",
+        "name": "法力损毁"
+      },
+      {
+        "index": 1,
+        "id": "A022",
+        "name": "闪烁"
+      },
+      {
+        "index": 2,
+        "id": "AEbl",
+        "name": "法术护盾"
+      },
+      {
+        "index": 3,
+        "id": "A2WE",
+        "name": "法力虚空"
+      }
+    ]
+  },
+  "Nbbc": {
+    "id": "Nbbc",
+    "name": "主宰",
+    "english": "Juggernaut",
+    "local_id": "Obla",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 20,
+      "str_gain": 1.9,
+      "agi": 26,
+      "agi_gain": 2.4,
+      "intel": 14,
+      "intel_gain": 1.4,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.75,
+      "speed": 305,
+      "acquire": 600.0,
+      "attack_base": 23,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.4,
+      "attack_range": 128,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A047",
+        "A05G",
+        "A00K",
+        "A0M1"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A047",
+        "name": "剑刃风暴"
+      },
+      {
+        "index": 1,
+        "id": "A05G",
+        "name": "剑舞"
+      },
+      {
+        "index": 2,
+        "id": "A00K",
+        "name": "治疗守卫"
+      },
+      {
+        "index": 3,
+        "id": "A0M1",
+        "name": "无敌斩"
+      }
+    ]
+  },
+  "O00P": {
+    "id": "O00P",
+    "name": "变体精灵",
+    "english": "Morphling",
+    "local_id": "N00L",
+    "tavern_id": "n01N",
+    "tavern": "敏捷（近卫军团 - 1）",
+    "stats": {
+      "str": 21,
+      "str_gain": 1.7,
+      "agi": 24,
+      "agi_gain": 3.0,
+      "intel": 17,
+      "intel_gain": 1.5,
+      "hp": 2150,
+      "armor": -1,
+      "hp_regen": 0.75,
+      "speed": 285,
+      "acquire": 800.0,
+      "attack_base": 12,
+      "attack_dice": 1,
+      "attack_sides": 10,
+      "attack_period": 1.6,
+      "attack_range": 350,
+      "projectile_speed": 1300,
+      "cast_point": 0.25,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A0G6",
+        "A0G8",
+        "A0NR",
+        "A0KX",
+        "A0FN"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0G6",
+        "name": "波浪形态"
+      },
+      {
+        "index": 1,
+        "id": "A0G8",
+        "name": "变体攻击"
+      },
+      {
+        "index": 2,
+        "id": "A0KX",
+        "name": "属性转换"
+      },
+      {
+        "index": 3,
+        "id": "A0FN",
+        "name": "复制"
+      }
+    ]
+  },
+  "E02J": {
+    "id": "E02J",
+    "name": "干扰者",
+    "english": "Disruptor",
+    "local_id": "Othr",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 19,
+      "str_gain": 1.9,
+      "agi": 15,
+      "agi_gain": 1.4,
+      "intel": 22,
+      "intel_gain": 2.5,
+      "hp": 150,
+      "mp_regen": 0.5,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 25,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_point": 0.4,
+      "cast_point": 0.05,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.1,
+      "gold": 250,
+      "xp": 33.0,
+      "hero_abilities": [
+        "Aamk",
+        "A1SU",
+        "A1TV",
+        "A1SW",
+        "A1U6"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1SU",
+        "name": "雷击"
+      },
+      {
+        "index": 1,
+        "id": "A1TV",
+        "name": "一闪"
+      },
+      {
+        "index": 2,
+        "id": "A1SW",
+        "name": "动能力场"
+      },
+      {
+        "index": 3,
+        "id": "A1U6",
+        "name": "静态风暴"
+      }
+    ]
+  },
+  "Hblm": {
+    "id": "Hblm",
+    "name": "光之守卫",
+    "english": "Keeper of the Light",
+    "local_id": "Hant",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 14,
+      "str_gain": 1.8,
+      "agi": 15,
+      "agi_gain": 1.6,
+      "intel": 22,
+      "intel_gain": 2.8,
+      "hp": 150,
+      "speed": 315,
+      "acquire": 800.0,
+      "attack_base": 14,
+      "attack_sides": 9,
+      "attack_period": 1.7,
+      "attack_point": 0.3,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A085",
+        "A10X",
+        "A2XQ",
+        "A112",
+        "A0NR"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A085",
+        "name": "启明"
+      },
+      {
+        "index": 1,
+        "id": "A10X",
+        "name": "法力流失"
+      },
+      {
+        "index": 2,
+        "id": "A2XQ",
+        "name": "查克拉魔法"
+      },
+      {
+        "index": 3,
+        "id": "A112",
+        "name": "灵魂形态"
+      }
+    ]
+  },
+  "N0EG": {
+    "id": "N0EG",
+    "name": "风行者",
+    "english": "Windrunner",
+    "local_id": "H00F",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 15,
+      "str_gain": 2.5,
+      "agi": 17,
+      "agi_gain": 1.4,
+      "intel": 22,
+      "intel_gain": 1.4,
+      "hp": 150,
+      "armor": -2,
+      "hp_regen": 0.25,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 21,
+      "attack_dice": 1,
+      "attack_sides": 13,
+      "attack_period": 1.5,
+      "attack_range": 625,
+      "projectile_speed": 1250,
+      "attack_point": 0.4,
+      "attack_backswing": 0.5,
+      "cast_point": 0.001,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.1,
+      "gold": 250,
+      "hero_abilities": [
+        "A12P",
+        "A12K",
+        "A14I",
+        "Aamk",
+        "A12J"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A12P",
+        "name": "束缚击"
+      },
+      {
+        "index": 1,
+        "id": "A12K",
+        "name": "强力击"
+      },
+      {
+        "index": 2,
+        "id": "A14I",
+        "name": "风行者"
+      },
+      {
+        "index": 3,
+        "id": "A12J",
+        "name": "集中火力"
+      }
+    ]
+  },
+  "H004": {
+    "id": "H004",
+    "name": "秀逗魔导士",
+    "english": "Slayer",
+    "local_id": "Hapm",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 18,
+      "str_gain": 1.5,
+      "agi": 16,
+      "agi_gain": 1.5,
+      "intel": 27,
+      "intel_gain": 2.9,
+      "hp": 150,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 11,
+      "attack_sides": 10,
+      "attack_period": 1.7,
+      "attack_range": 670,
+      "projectile_speed": 1000,
+      "attack_point": 0.75,
+      "attack_backswing": 0.78,
+      "cast_point": 0.45,
+      "cast_backswing": 1.08,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "abilities": [
+        "A0YR",
+        "A01R",
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A01F",
+        "A027",
+        "A18X",
+        "A01P"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A01F",
+        "name": "龙破斩"
+      },
+      {
+        "index": 1,
+        "id": "A027",
+        "name": "光击阵"
+      },
+      {
+        "index": 2,
+        "id": "A18X",
+        "name": "炽魂"
+      },
+      {
+        "index": 3,
+        "id": "A01P",
+        "name": "神灭斩"
+      }
+    ]
+  },
+  "N01A": {
+    "id": "N01A",
+    "name": "沉默术士",
+    "english": "Silencer",
+    "local_id": "Hhkl",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 17,
+      "str_gain": 2.2,
+      "agi": 16,
+      "agi_gain": 3.0,
+      "intel": 27,
+      "intel_gain": 2.5,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.75,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 14,
+      "attack_dice": 1,
+      "attack_sides": 8,
+      "attack_period": 1.7,
+      "attack_range": 600,
+      "projectile_speed": 1000,
+      "attack_point": 0.5,
+      "attack_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A0LZ",
+        "A2NT",
+        "A14L",
+        "A0L3",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0LZ",
+        "name": "静默诅咒"
+      },
+      {
+        "index": 1,
+        "id": "A2NT",
+        "name": "智慧之刃"
+      },
+      {
+        "index": 2,
+        "id": "A14L",
+        "name": "遗言"
+      },
+      {
+        "index": 3,
+        "id": "A0L3",
+        "name": "全领域静默"
+      }
+    ]
+  },
+  "Emns": {
+    "id": "Emns",
+    "name": "先知",
+    "english": "Prophet",
+    "local_id": "Ekee",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 19,
+      "agi": 18,
+      "agi_gain": 1.9,
+      "intel": 21,
+      "intel_gain": 2.9,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 22,
+      "attack_sides": 8,
+      "attack_period": 1.7,
+      "projectile_speed": 1125,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A21E",
+        "A01O",
+        "AEfn",
+        "A1W8"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A21E",
+        "name": "发芽"
+      },
+      {
+        "index": 1,
+        "id": "A01O",
+        "name": "传送"
+      },
+      {
+        "index": 2,
+        "id": "AEfn",
+        "name": "自然之力"
+      },
+      {
+        "index": 3,
+        "id": "A1W8",
+        "name": "自然之怒"
+      }
+    ]
+  },
+  "Hmbr": {
+    "id": "Hmbr",
+    "name": "奥林匹斯之王",
+    "english": "Lord of Olympus",
+    "local_id": "Hmkg",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 19,
+      "str_gain": 2.3,
+      "agi_gain": 1.2,
+      "intel": 20,
+      "intel_gain": 2.7,
+      "hp": 150,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 20,
+      "attack_dice": 1,
+      "attack_sides": 9,
+      "attack_period": 1.7,
+      "attack_range": 350,
+      "projectile_speed": 1100,
+      "cast_point": 0.2,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.3,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A020",
+        "A0N5",
+        "A2WQ",
+        "A29G"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A020",
+        "name": "弧形闪电"
+      },
+      {
+        "index": 1,
+        "id": "A0N5",
+        "name": "闪电击"
+      },
+      {
+        "index": 2,
+        "id": "A2WQ",
+        "name": "静电场"
+      },
+      {
+        "index": 3,
+        "id": "A29G",
+        "name": "雷神之怒"
+      }
+    ]
+  },
+  "H00A": {
+    "id": "H00A",
+    "name": "圣骑士",
+    "english": "Holy Knight",
+    "local_id": "Odrt",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 20,
+      "str_gain": 1.5,
+      "agi": 15,
+      "agi_gain": 2.1,
+      "intel": 21,
+      "intel_gain": 2.8,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.75,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 20,
+      "attack_sides": 6,
+      "attack_period": 1.7,
+      "attack_range": 600,
+      "projectile_speed": 1100,
+      "cast_point": 0.01,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A0LV",
+        "A28T",
+        "A0LT",
+        "Aamk",
+        "A0KM"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0LV",
+        "name": "赎罪"
+      },
+      {
+        "index": 1,
+        "id": "A28T",
+        "name": "忠诚考验"
+      },
+      {
+        "index": 2,
+        "id": "A0LT",
+        "name": "神圣劝化"
+      },
+      {
+        "index": 3,
+        "id": "A0KM",
+        "name": "上帝之手"
+      }
+    ]
+  },
+  "N00B": {
+    "id": "N00B",
+    "name": "仙女龙",
+    "english": "Faerie Dragon",
+    "local_id": "Emfr",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 15,
+      "str_gain": 1.7,
+      "agi": 22,
+      "agi_gain": 1.7,
+      "intel": 25,
+      "intel_gain": 2.4,
+      "hp": 150,
+      "armor": 1,
+      "mp_regen": 0.4,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 21,
+      "attack_dice": 1,
+      "attack_sides": 12,
+      "attack_period": 1.7,
+      "attack_range": 550,
+      "projectile_speed": 1500,
+      "attack_point": 0.5,
+      "attack_backswing": 0.8,
+      "cast_point": 0.1,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.35,
+      "gold": 250,
+      "xp": 45.0,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A0S8",
+        "A0SC",
+        "A0SB",
+        "A0S9",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0S8",
+        "name": "幻象法球"
+      },
+      {
+        "index": 1,
+        "id": "A0SC",
+        "name": "新月之痕"
+      },
+      {
+        "index": 2,
+        "id": "A0SB",
+        "name": "相位转移"
+      },
+      {
+        "index": 3,
+        "id": "A0S9",
+        "name": "梦境缠绕"
+      }
+    ]
+  },
+  "Emoo": {
+    "id": "Emoo",
+    "name": "魅惑魔女",
+    "english": "Enchantress",
+    "local_id": "Emns",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 16,
+      "str_gain": 1.0,
+      "agi_gain": 1.8,
+      "intel": 16,
+      "intel_gain": 2.8,
+      "hp": 150,
+      "armor": -1,
+      "hp_regen": 0.25,
+      "speed": 335,
+      "acquire": 800.0,
+      "attack_base": 29,
+      "attack_period": 1.7,
+      "attack_range": 550,
+      "cast_point": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A0DX",
+        "A01B",
+        "A0DW",
+        "A0DY",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0DX",
+        "name": "不可侵犯"
+      },
+      {
+        "index": 1,
+        "id": "A01B",
+        "name": "魅惑"
+      },
+      {
+        "index": 2,
+        "id": "A0DW",
+        "name": "自然之助"
+      },
+      {
+        "index": 3,
+        "id": "A0DY",
+        "name": "推进"
+      }
+    ]
+  },
+  "Hjai": {
+    "id": "Hjai",
+    "name": "水晶室女",
+    "english": "Crystal Maiden",
+    "local_id": "Hjai",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 16,
+      "str_gain": 1.7,
+      "agi": 16,
+      "agi_gain": 1.6,
+      "intel": 16,
+      "intel_gain": 2.9,
+      "hp": 150,
+      "speed": 280,
+      "acquire": 800.0,
+      "attack_base": 17,
+      "attack_period": 1.7,
+      "attack_backswing": 0.0,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A1E9",
+        "A04C",
+        "AHab",
+        "A03R"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1E9",
+        "name": "水晶新星"
+      },
+      {
+        "index": 1,
+        "id": "A04C",
+        "name": "冰封禁制"
+      },
+      {
+        "index": 2,
+        "id": "AHab",
+        "name": "辉煌光环"
+      },
+      {
+        "index": 3,
+        "id": "A03R",
+        "name": "极寒领域"
+      }
+    ]
+  },
+  "H00S": {
+    "id": "H00S",
+    "name": "风暴之灵",
+    "english": "Storm Spirit",
+    "local_id": "N00A",
+    "tavern_id": "n008",
+    "tavern": "智力（近卫军团 - 1）",
+    "stats": {
+      "str": 21,
+      "str_gain": 1.5,
+      "agi": 22,
+      "agi_gain": 1.8,
+      "intel": 23,
+      "intel_gain": 2.6,
+      "hp": 150,
+      "armor": 3,
+      "hp_regen": 0.75,
+      "mp_regen": 0.8,
+      "speed": 290,
+      "acquire": 800.0,
+      "attack_base": 20,
+      "attack_sides": 6,
+      "attack_period": 1.7,
+      "attack_range": 480,
+      "projectile_speed": 1100,
+      "attack_backswing": 0.3,
+      "cast_point": 0.01,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A14R",
+        "A14P",
+        "A14O",
+        "Aamk",
+        "A0QW"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A14R",
+        "name": "残影"
+      },
+      {
+        "index": 1,
+        "id": "A14P",
+        "name": "超负荷"
+      },
+      {
+        "index": 2,
+        "id": "A14O",
+        "name": "电子涡流"
+      },
+      {
+        "index": 3,
+        "id": "A0QW",
+        "name": "球状闪电"
+      }
+    ]
+  },
+  "N01I": {
+    "id": "N01I",
+    "name": "炼金术士",
+    "english": "Alchemist",
+    "local_id": "Nalc",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 25,
+      "str_gain": 1.8,
+      "agi": 11,
+      "agi_gain": 1.2,
+      "intel": 25,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "armor": 1,
+      "speed": 295,
+      "acquire": 600.0,
+      "attack_base": 23,
+      "attack_dice": 1,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "cast_point": 0.2,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A1NI",
+        "A0IL",
+        "A0O3",
+        "ANcr"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1NI",
+        "name": "酸性喷雾"
+      },
+      {
+        "index": 1,
+        "id": "A0IL",
+        "name": "不稳定化合物"
+      },
+      {
+        "index": 2,
+        "id": "A0O3",
+        "name": "地精的贪婪"
+      },
+      {
+        "index": 3,
+        "id": "ANcr",
+        "name": "化学狂暴"
+      }
+    ]
+  },
+  "O015": {
+    "id": "O015",
+    "name": "牛头人酋长",
+    "english": "Tauren Chieftain",
+    "local_id": "Otch",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 24,
+      "str_gain": 2.3,
+      "agi": 14,
+      "agi_gain": 1.4,
+      "intel": 23,
+      "intel_gain": 1.6,
+      "hp": 150,
+      "armor": 2,
+      "mp_regen": 0.9,
+      "speed": 315,
+      "acquire": 600.0,
+      "attack_base": 21,
+      "attack_period": 1.7,
+      "attack_point": 0.35,
+      "attack_backswing": 0.863,
+      "cast_point": 0.4,
+      "cast_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A1CD",
+        "A1AA",
+        "A1A8",
+        "A1A1",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1CD",
+        "name": "回音重踏"
+      },
+      {
+        "index": 1,
+        "id": "A1AA",
+        "name": "先祖之魂"
+      },
+      {
+        "index": 2,
+        "id": "A1A8",
+        "name": "自然秩序"
+      },
+      {
+        "index": 3,
+        "id": "A1A1",
+        "name": "裂地者"
+      }
+    ]
+  },
+  "O01F": {
+    "id": "O01F",
+    "name": "守护精灵",
+    "english": "Guardian Wisp",
+    "local_id": "Hvwd",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 17,
+      "str_gain": 1.9,
+      "agi": 14,
+      "agi_gain": 1.6,
+      "intel": 23,
+      "intel_gain": 1.7,
+      "hp": 150,
+      "armor": -1,
+      "hp_regen": 0.75,
+      "mp_regen": 10.0,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 25,
+      "attack_dice": 1,
+      "attack_sides": 10,
+      "attack_period": 1.7,
+      "attack_range": 575,
+      "projectile_speed": 1600,
+      "attack_point": 0.15,
+      "attack_backswing": 0.4,
+      "cast_point": 0.001,
+      "cast_backswing": 0.0,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.3,
+      "gold": 250,
+      "hero_abilities": [
+        "A0NR",
+        "A1T8",
+        "A1TA",
+        "A1TB",
+        "A28Q"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1T8",
+        "name": "联结"
+      },
+      {
+        "index": 1,
+        "id": "A1TA",
+        "name": "幽魂"
+      },
+      {
+        "index": 2,
+        "id": "A1TB",
+        "name": "过载"
+      },
+      {
+        "index": 3,
+        "id": "A28Q",
+        "name": "重定位"
+      }
+    ]
+  },
+  "Hamg": {
+    "id": "Hamg",
+    "name": "树精卫士",
+    "english": "Treant Protector",
+    "local_id": "E000",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 25,
+      "str_gain": 3.3,
+      "agi": 15,
+      "agi_gain": 2.0,
+      "intel": 17,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "speed": 300,
+      "attack_base": 55,
+      "attack_dice": 1,
+      "attack_sides": 9,
+      "attack_period": 1.9,
+      "attack_range": 128,
+      "projectile_speed": 0,
+      "attack_point": 0.6,
+      "attack_backswing": 0.4,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 0.72,
+      "gold": 250,
+      "hero_abilities": [
+        "A07Z",
+        "A01Z",
+        "A26N",
+        "Aamk",
+        "A2ML"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A07Z",
+        "name": "大自然的掩护"
+      },
+      {
+        "index": 1,
+        "id": "A01Z",
+        "name": "寄生种子"
+      },
+      {
+        "index": 2,
+        "id": "A26N",
+        "name": "活体护甲"
+      },
+      {
+        "index": 3,
+        "id": "A2ML",
+        "name": "疯狂生长"
+      }
+    ]
+  },
+  "Ucrl": {
+    "id": "Ucrl",
+    "name": "山岭巨人",
+    "english": "Stone Giant",
+    "local_id": "Eill",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 24,
+      "str_gain": 3.0,
+      "agi": 9,
+      "agi_gain": 0.9,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "speed": 285,
+      "acquire": 600.0,
+      "attack_base": 35,
+      "attack_period": 1.7,
+      "attack_point": 0.49,
+      "attack_backswing": 1.0,
+      "cast_point": 0.001,
+      "cast_backswing": 0.0,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 0.5,
+      "gold": 250,
+      "hero_abilities": [
+        "A19Q",
+        "A0CY",
+        "Aamk",
+        "A0LL",
+        "A0BZ"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A19Q",
+        "name": "山崩"
+      },
+      {
+        "index": 1,
+        "id": "A0CY",
+        "name": "投掷"
+      },
+      {
+        "index": 2,
+        "id": "A0LL",
+        "name": "崎岖外表"
+      },
+      {
+        "index": 3,
+        "id": "A0BZ",
+        "name": "长大！"
+      }
+    ]
+  },
+  "H001": {
+    "id": "H001",
+    "name": "流浪剑客",
+    "english": "Rogue Knight",
+    "local_id": "Hmgd",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 23,
+      "agi": 21,
+      "agi_gain": 2.0,
+      "intel": 14,
+      "intel_gain": 1.3,
+      "hp": 150,
+      "armor": 3,
+      "speed": 295,
+      "acquire": 600.0,
+      "attack_base": 36,
+      "attack_dice": 1,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.4,
+      "attack_backswing": 0.3,
+      "cast_point": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A190",
+        "A01K",
+        "A2IS",
+        "A1WH"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A190",
+        "name": "风暴之锤"
+      },
+      {
+        "index": 1,
+        "id": "A01K",
+        "name": "巨力挥舞"
+      },
+      {
+        "index": 2,
+        "id": "A2IS",
+        "name": "战吼"
+      },
+      {
+        "index": 3,
+        "id": "A1WH",
+        "name": "神之力量"
+      }
+    ]
+  },
+  "Harf": {
+    "id": "Harf",
+    "name": "全能骑士",
+    "english": "Omniknight",
+    "local_id": "Hdgo",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 20,
+      "str_gain": 2.65,
+      "agi": 15,
+      "agi_gain": 1.75,
+      "hp": 150,
+      "armor": 4,
+      "speed": 305,
+      "acquire": 600.0,
+      "attack_base": 29,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A08N",
+        "A08V",
+        "A0ER",
+        "A06A",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A08N",
+        "name": "洗礼"
+      },
+      {
+        "index": 1,
+        "id": "A08V",
+        "name": "驱逐"
+      },
+      {
+        "index": 2,
+        "id": "A0ER",
+        "name": "退化光环"
+      },
+      {
+        "index": 3,
+        "id": "A06A",
+        "name": "守护天使"
+      }
+    ]
+  },
+  "H00D": {
+    "id": "H00D",
+    "name": "兽王",
+    "english": "Beastmaster",
+    "local_id": "Orex",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 23,
+      "str_gain": 2.2,
+      "agi": 18,
+      "agi_gain": 1.6,
+      "intel": 16,
+      "intel_gain": 1.9,
+      "hp": 150,
+      "armor": 3,
+      "hp_regen": 0.25,
+      "speed": 310,
+      "acquire": 600.0,
+      "attack_base": 35,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "cast_point": 0.3,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A0OO",
+        "A0O1",
+        "Aamk",
+        "A0BD",
+        "A0O2"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0OO",
+        "name": "野性之斧"
+      },
+      {
+        "index": 1,
+        "id": "A0O1",
+        "name": "野性之心"
+      },
+      {
+        "index": 2,
+        "id": "A0BD",
+        "name": "野性呼唤"
+      },
+      {
+        "index": 3,
+        "id": "A0O2",
+        "name": "原始咆哮"
+      }
+    ]
+  },
+  "H000": {
+    "id": "H000",
+    "name": "半人马酋长",
+    "english": "Centaur Warchief",
+    "local_id": "Ocbh",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 23,
+      "str_gain": 3.8,
+      "agi": 15,
+      "agi_gain": 2.0,
+      "intel": 15,
+      "intel_gain": 1.6,
+      "hp": 150,
+      "mp_regen": 0.5,
+      "speed": 300,
+      "acquire": 600.0,
+      "attack_base": 30,
+      "attack_sides": 2,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.3,
+      "attack_backswing": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.75,
+      "gold": 250,
+      "xp": 45.0,
+      "hero_abilities": [
+        "Aamk",
+        "A2ON",
+        "A00V",
+        "A00S",
+        "A2O6"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2ON",
+        "name": "马蹄践踏"
+      },
+      {
+        "index": 1,
+        "id": "A00V",
+        "name": "双刃剑"
+      },
+      {
+        "index": 2,
+        "id": "A00S",
+        "name": "反击"
+      },
+      {
+        "index": 3,
+        "id": "A2O6",
+        "name": "奔袭冲撞"
+      }
+    ]
+  },
+  "Otch": {
+    "id": "Otch",
+    "name": "撼地神牛",
+    "english": "Earthshaker",
+    "local_id": "Nsjs",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 22,
+      "str_gain": 2.9,
+      "agi": 12,
+      "agi_gain": 1.4,
+      "intel": 16,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "armor": 2,
+      "mp_regen": 0.9,
+      "speed": 310,
+      "acquire": 600.0,
+      "attack_base": 22,
+      "attack_period": 1.7,
+      "attack_point": 0.467,
+      "attack_backswing": 0.863,
+      "cast_point": 0.69,
+      "cast_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A0DH",
+        "A0DL",
+        "A0SK",
+        "A0DJ",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0DH",
+        "name": "强化图腾"
+      },
+      {
+        "index": 1,
+        "id": "A0DL",
+        "name": "沟壑"
+      },
+      {
+        "index": 2,
+        "id": "A0SK",
+        "name": "余震"
+      },
+      {
+        "index": 3,
+        "id": "A0DJ",
+        "name": "回音击"
+      }
+    ]
+  },
+  "H06S": {
+    "id": "H06S",
+    "name": "舰队统帅",
+    "english": "Admiral",
+    "local_id": "Hpal",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 24,
+      "str_gain": 3.0,
+      "agi": 14,
+      "agi_gain": 1.3,
+      "intel": 18,
+      "intel_gain": 1.5,
+      "hp": 150,
+      "armor": 1,
+      "speed": 300,
+      "acquire": 600.0,
+      "attack_base": 25,
+      "attack_dice": 1,
+      "attack_sides": 11,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.4,
+      "attack_backswing": 0.3,
+      "cast_point": 0.4,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A136",
+        "A13T",
+        "A11N",
+        "A11K",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A136",
+        "name": "洪流"
+      },
+      {
+        "index": 1,
+        "id": "A13T",
+        "name": "X标记"
+      },
+      {
+        "index": 2,
+        "id": "A11N",
+        "name": "潮汐使者"
+      },
+      {
+        "index": 3,
+        "id": "A11K",
+        "name": "幽灵船"
+      }
+    ]
+  },
+  "Npbm": {
+    "id": "Npbm",
+    "name": "熊猫酒仙",
+    "english": "Pandaren Brewmaster",
+    "local_id": "Npbm",
+    "tavern_id": "n01B",
+    "tavern": "力量（近卫军团 - 1）",
+    "stats": {
+      "str": 23,
+      "str_gain": 2.9,
+      "agi": 22,
+      "agi_gain": 1.95,
+      "intel": 14,
+      "intel_gain": 1.25,
+      "hp": 150,
+      "armor": 0,
+      "hp_regen": 0.75,
+      "speed": 300,
+      "acquire": 600.0,
+      "attack_base": 28,
+      "attack_dice": 1,
+      "attack_sides": 8,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A06M",
+        "Acdh",
+        "A0MX",
+        "A0MQ",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A06M",
+        "name": "雷霆一击"
+      },
+      {
+        "index": 1,
+        "id": "Acdh",
+        "name": "醉酒云雾"
+      },
+      {
+        "index": 2,
+        "id": "A0MX",
+        "name": "醉拳"
+      },
+      {
+        "index": 3,
+        "id": "A0MQ",
+        "name": "元素分离"
+      }
+    ]
+  },
+  "H00R": {
+    "id": "H00R",
+    "name": "不朽尸王",
+    "english": "Undying",
+    "local_id": "N00Z",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 22,
+      "str_gain": 2.1,
+      "agi_gain": 0.8,
+      "intel": 27,
+      "intel_gain": 2.5,
+      "hp": 150,
+      "armor": 3,
+      "mp_regen": 0.6,
+      "speed": 310,
+      "acquire": 600.0,
+      "attack_base": 30,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "attack_point": 0.3,
+      "attack_backswing": 0.3,
+      "cast_point": 0.45,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 2.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A15S",
+        "A0R5",
+        "A15V",
+        "A15J",
+        "A0NR"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A15S",
+        "name": "腐朽"
+      },
+      {
+        "index": 1,
+        "id": "A0R5",
+        "name": "噬魂"
+      },
+      {
+        "index": 2,
+        "id": "A15V",
+        "name": "墓碑"
+      },
+      {
+        "index": 3,
+        "id": "A15J",
+        "name": "血肉傀儡"
+      }
+    ]
+  },
+  "Udre": {
+    "id": "Udre",
+    "name": "暗夜魔王",
+    "english": "Night Stalker",
+    "local_id": "Udre",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 23,
+      "str_gain": 2.8,
+      "agi": 18,
+      "agi_gain": 2.25,
+      "intel": 16,
+      "intel_gain": 1.6,
+      "hp": 150,
+      "armor": 4,
+      "hp_regen": 0.25,
+      "speed": 295,
+      "acquire": 600.0,
+      "attack_base": 37,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "cast_backswing": 0.3,
+      "sight_day": 6,
+      "sight_night": 1800,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A086",
+        "A08E",
+        "A03K",
+        "Aamk",
+        "A02H"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A086",
+        "name": "虚空"
+      },
+      {
+        "index": 1,
+        "id": "A08E",
+        "name": "伤残恐惧"
+      },
+      {
+        "index": 2,
+        "id": "A03K",
+        "name": "黑夜猎手"
+      },
+      {
+        "index": 3,
+        "id": "A02H",
+        "name": "夜幕降临"
+      }
+    ]
+  },
+  "N00R": {
+    "id": "N00R",
+    "name": "深渊领主",
+    "english": "Pit Lord",
+    "local_id": "Nmag",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 25,
+      "str_gain": 2.6,
+      "agi": 12,
+      "intel": 17,
+      "intel_gain": 2.6,
+      "hp": 150,
+      "armor": 3,
+      "hp_regen": 0.25,
+      "speed": 305,
+      "acquire": 600.0,
+      "attack_base": 35,
+      "attack_sides": 4,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.45,
+      "cast_point": 0.6,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 0.95,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A0RA",
+        "A01I",
+        "A0R0",
+        "AIcd"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0RA",
+        "name": "火焰风暴"
+      },
+      {
+        "index": 1,
+        "id": "A01I",
+        "name": "怨念深渊"
+      },
+      {
+        "index": 2,
+        "id": "A0R0",
+        "name": "衰退光环"
+      },
+      {
+        "index": 3,
+        "id": "AIcd",
+        "name": "黑暗之门"
+      }
+    ]
+  },
+  "U008": {
+    "id": "U008",
+    "name": "狼人",
+    "english": "Lycanthrope",
+    "local_id": "Ucrl",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 22,
+      "str_gain": 2.75,
+      "agi": 18,
+      "agi_gain": 1.9,
+      "intel": 17,
+      "intel_gain": 1.55,
+      "hp": 150,
+      "armor": 2,
+      "hp_regen": 0.25,
+      "speed": 305,
+      "acquire": 600.0,
+      "attack_base": 35,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "sight_night": 1800,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A03E",
+        "A0ZF",
+        "A093",
+        "A03D"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A03E",
+        "name": "召狼"
+      },
+      {
+        "index": 1,
+        "id": "A0ZF",
+        "name": "嗥叫"
+      },
+      {
+        "index": 2,
+        "id": "A093",
+        "name": "野性驱使"
+      },
+      {
+        "index": 3,
+        "id": "A03D",
+        "name": "变狼"
+      }
+    ]
+  },
+  "Udea": {
+    "id": "Udea",
+    "name": "地狱领主",
+    "english": "Lord of Avernus",
+    "local_id": "Uear",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "agi": 17,
+      "intel": 21,
+      "intel_gain": 2.0,
+      "hp": 150,
+      "armor": 0,
+      "hp_regen": 0.25,
+      "speed": 310,
+      "acquire": 600.0,
+      "attack_base": 30,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A0NS",
+        "A0MG",
+        "A0I3",
+        "A0MF",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0NS",
+        "name": "死亡缠绕"
+      },
+      {
+        "index": 1,
+        "id": "A0MG",
+        "name": "无光之盾"
+      },
+      {
+        "index": 2,
+        "id": "A0I3",
+        "name": "霜之哀伤"
+      },
+      {
+        "index": 3,
+        "id": "A0MF",
+        "name": "回光返照"
+      }
+    ]
+  },
+  "U00C": {
+    "id": "U00C",
+    "name": "噬魂鬼",
+    "english": "Lifestealer",
+    "local_id": "Nklj",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 25,
+      "str_gain": 2.4,
+      "agi": 18,
+      "agi_gain": 1.9,
+      "intel": 15,
+      "intel_gain": 1.75,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "mp_regen": 2.1,
+      "speed": 315,
+      "attack_base": 30,
+      "attack_sides": 6,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "projectile_speed": 0,
+      "attack_point": 0.39,
+      "attack_backswing": 0.44,
+      "cast_point": 0.2,
+      "cast_backswing": 0.01,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.5,
+      "gold": 250,
+      "hero_abilities": [
+        "A0SW",
+        "Aamk",
+        "A0SS",
+        "A2TT",
+        "A194"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0SW",
+        "name": "狂暴"
+      },
+      {
+        "index": 1,
+        "id": "A0SS",
+        "name": "盛宴"
+      },
+      {
+        "index": 2,
+        "id": "A2TT",
+        "name": "撕裂伤口"
+      },
+      {
+        "index": 3,
+        "id": "A194",
+        "name": "感染"
+      }
+    ]
+  },
+  "UC42": {
+    "id": "UC42",
+    "name": "末日使者",
+    "english": "Doom Bringer",
+    "local_id": "Npld",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 26,
+      "str_gain": 3.2,
+      "agi": 11,
+      "agi_gain": 0.9,
+      "intel": 13,
+      "intel_gain": 2.1,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "mp_regen": 0.5,
+      "speed": 290,
+      "acquire": 600.0,
+      "attack_base": 25,
+      "attack_sides": 9,
+      "attack_period": 1.7,
+      "attack_range": 150,
+      "attack_point": 0.5,
+      "cast_point": 0.3,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.1,
+      "gold": 250,
+      "xp": 10.0,
+      "hero_abilities": [
+        "A0NR",
+        "A094",
+        "A10R",
+        "A1OP",
+        "A0MU"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A094",
+        "name": "吞噬"
+      },
+      {
+        "index": 1,
+        "id": "A10R",
+        "name": "焦土"
+      },
+      {
+        "index": 2,
+        "id": "A1OP",
+        "name": "等级炮"
+      },
+      {
+        "index": 3,
+        "id": "A0MU",
+        "name": "末日"
+      }
+    ]
+  },
+  "UC91": {
+    "id": "UC91",
+    "name": "鱼人守卫",
+    "english": "Slithereen Guard",
+    "local_id": "N00J",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 21,
+      "str_gain": 2.8,
+      "agi": 17,
+      "agi_gain": 2.4,
+      "intel": 15,
+      "intel_gain": 1.5,
+      "hp": 150,
+      "armor": 4,
+      "hp_regen": 0.25,
+      "speed": 300,
+      "acquire": 600.0,
+      "attack_base": 29,
+      "attack_dice": 1,
+      "attack_sides": 9,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.36,
+      "attack_backswing": 0.64,
+      "cast_point": 0.35,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "sight_night": 1800,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A05C",
+        "A29K",
+        "A0JJ",
+        "A034"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A05C",
+        "name": "冲刺"
+      },
+      {
+        "index": 1,
+        "id": "A29K",
+        "name": "鱼人碎击"
+      },
+      {
+        "index": 2,
+        "id": "A0JJ",
+        "name": "重击"
+      },
+      {
+        "index": 3,
+        "id": "A034",
+        "name": "伤害加深"
+      }
+    ]
+  },
+  "NC00": {
+    "id": "NC00",
+    "name": "骷髅王",
+    "english": "Skeleton King",
+    "local_id": "Uvar",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 22,
+      "str_gain": 2.9,
+      "agi": 18,
+      "agi_gain": 1.7,
+      "intel": 18,
+      "intel_gain": 1.6,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "speed": 300,
+      "acquire": 600.0,
+      "attack_base": 31,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.56,
+      "attack_backswing": 0.44,
+      "cast_point": 0.35,
+      "sight_day": 4,
+      "collision": 24.0,
+      "scale": 1.8,
+      "gold": 250,
+      "abilities": [
+        "A11I",
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "AHtb",
+        "AOcr",
+        "AUav",
+        "A01Y"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "AHtb",
+        "name": "冥火爆击"
+      },
+      {
+        "index": 1,
+        "id": "AOcr",
+        "name": "致死打击"
+      },
+      {
+        "index": 2,
+        "id": "AUav",
+        "name": "吸血光环"
+      },
+      {
+        "index": 3,
+        "id": "A01Y",
+        "name": "重生"
+      }
+    ]
+  },
+  "U00F": {
+    "id": "U00F",
+    "name": "屠夫",
+    "english": "Butcher",
+    "local_id": "Udth",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 25,
+      "agi_gain": 1.5,
+      "intel_gain": 1.5,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "mp_regen": 0.7,
+      "speed": 285,
+      "acquire": 600.0,
+      "attack_base": 25,
+      "attack_period": 1.7,
+      "attack_point": 0.5,
+      "attack_backswing": 1.17,
+      "cast_point": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A06I",
+        "A06D",
+        "A0FL",
+        "A06K",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A06I",
+        "name": "肉钩"
+      },
+      {
+        "index": 1,
+        "id": "A06D",
+        "name": "腐烂"
+      },
+      {
+        "index": 2,
+        "id": "A0FL",
+        "name": "腐肉堆积"
+      },
+      {
+        "index": 3,
+        "id": "A06K",
+        "name": "肢解"
+      }
+    ]
+  },
+  "Opgh": {
+    "id": "Opgh",
+    "name": "斧王",
+    "english": "Axe",
+    "local_id": "Opgh",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 25,
+      "str_gain": 2.5,
+      "agi": 20,
+      "agi_gain": 2.2,
+      "intel": 18,
+      "intel_gain": 1.6,
+      "hp": 150,
+      "hp_regen": 3.0,
+      "speed": 290,
+      "acquire": 600.0,
+      "attack_base": 23,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A0I6",
+        "A0S1",
+        "A0C6",
+        "A0E2"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0I6",
+        "name": "狂战士的怒吼"
+      },
+      {
+        "index": 1,
+        "id": "A0S1",
+        "name": "战斗饥渴"
+      },
+      {
+        "index": 2,
+        "id": "A0C6",
+        "name": "反击螺旋"
+      },
+      {
+        "index": 3,
+        "id": "A0E2",
+        "name": "淘汰之刃"
+      }
+    ]
+  },
+  "U00A": {
+    "id": "U00A",
+    "name": "混沌骑士",
+    "english": "Chaos Knight",
+    "local_id": "Udea",
+    "tavern_id": "n0GK",
+    "tavern": "力量（天灾军团 - 1）",
+    "stats": {
+      "str": 20,
+      "str_gain": 2.9,
+      "agi": 14,
+      "agi_gain": 2.1,
+      "intel": 16,
+      "intel_gain": 1.2,
+      "hp": 150,
+      "armor": 3,
+      "hp_regen": 0.25,
+      "speed": 325,
+      "acquire": 600.0,
+      "attack_base": 26,
+      "attack_dice": 3,
+      "attack_sides": 11,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.5,
+      "attack_backswing": 0.5,
+      "cast_point": 0.4,
+      "cast_backswing": 0.2,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.05,
+      "gold": 250,
+      "abilities": [
+        "A00R",
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A03O",
+        "A03N",
+        "A0RW",
+        "A055",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A03O",
+        "name": "混乱之箭"
+      },
+      {
+        "index": 1,
+        "id": "A03N",
+        "name": "实相裂隙"
+      },
+      {
+        "index": 2,
+        "id": "A0RW",
+        "name": "致命一击"
+      },
+      {
+        "index": 3,
+        "id": "A055",
+        "name": "幻象"
+      }
+    ]
+  },
+  "H00I": {
+    "id": "H00I",
+    "name": "地卜师",
+    "english": "Geomancer",
+    "local_id": "N011",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 23,
+      "str_gain": 1.6,
+      "agi": 23,
+      "agi_gain": 1.9,
+      "intel": 20,
+      "intel_gain": 1.6,
+      "hp": 150,
+      "mp_regen": 0.65,
+      "speed": 315,
+      "acquire": 600.0,
+      "attack_base": 15,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.38,
+      "attack_backswing": 0.6,
+      "cast_point": 0.3,
+      "cast_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.4,
+      "gold": 250,
+      "abilities": [
+        "AInv",
+        "A2QA"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A0N8",
+        "A0NB",
+        "A0N7",
+        "A0MW"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0N8",
+        "name": "地之束缚"
+      },
+      {
+        "index": 1,
+        "id": "A0NB",
+        "name": "忽悠"
+      },
+      {
+        "index": 2,
+        "id": "A0N7",
+        "name": "地之突袭"
+      },
+      {
+        "index": 3,
+        "id": "A0MW",
+        "name": "分则能成"
+      }
+    ]
+  },
+  "Eevi": {
+    "id": "Eevi",
+    "name": "灵魂守卫",
+    "english": "Soul Keeper",
+    "local_id": "Eevi",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 15,
+      "str_gain": 1.4,
+      "agi_gain": 3.2,
+      "intel": 19,
+      "intel_gain": 1.75,
+      "hp": 150,
+      "armor": 5,
+      "hp_regen": 2.0,
+      "speed": 315,
+      "acquire": 600.0,
+      "attack_base": 25,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.5,
+      "attack_range": 128,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A07Q",
+        "A1RI",
+        "A2KZ",
+        "A0H4"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A07Q",
+        "name": "倒影"
+      },
+      {
+        "index": 1,
+        "id": "A1RI",
+        "name": "魔法镜像"
+      },
+      {
+        "index": 2,
+        "id": "A2KZ",
+        "name": "变身"
+      },
+      {
+        "index": 3,
+        "id": "A0H4",
+        "name": "灵魂隔断"
+      }
+    ]
+  },
+  "Hvsh": {
+    "id": "Hvsh",
+    "name": "嗜血狂魔",
+    "english": "Bloodseeker",
+    "local_id": "Osam",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 23,
+      "agi": 24,
+      "agi_gain": 3.0,
+      "intel": 18,
+      "intel_gain": 1.7,
+      "hp": 150,
+      "armor": 1,
+      "mp_regen": 0.5,
+      "speed": 290,
+      "attack_base": 28,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "projectile_speed": 0,
+      "attack_point": 0.43,
+      "attack_backswing": 0.74,
+      "cast_backswing": 1.4,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.25,
+      "gold": 250,
+      "hero_abilities": [
+        "A311",
+        "A0LH",
+        "A0I8",
+        "A2X9",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A311",
+        "name": "血之狂暴"
+      },
+      {
+        "index": 1,
+        "id": "A0LH",
+        "name": "屠戮"
+      },
+      {
+        "index": 2,
+        "id": "A0I8",
+        "name": "嗜血渴望"
+      },
+      {
+        "index": 3,
+        "id": "A2X9",
+        "name": "割裂"
+      }
+    ]
+  },
+  "EC77": {
+    "id": "EC77",
+    "name": "冥界亚龙",
+    "english": "Netherdrake",
+    "local_id": "Uvng",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 20,
+      "str_gain": 2.6,
+      "agi": 21,
+      "agi_gain": 2.5,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "armor": 1,
+      "mp_regen": 0.4,
+      "speed": 285,
+      "acquire": 800.0,
+      "attack_base": 22,
+      "attack_dice": 1,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 575,
+      "projectile_speed": 1200,
+      "attack_point": 0.33,
+      "attack_backswing": 1.0,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "xp": 45.0,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A1A3",
+        "A080",
+        "A09V",
+        "A0MM"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1A3",
+        "name": "毒性攻击"
+      },
+      {
+        "index": 1,
+        "id": "A080",
+        "name": "幽冥剧毒"
+      },
+      {
+        "index": 2,
+        "id": "A09V",
+        "name": "腐蚀外表"
+      },
+      {
+        "index": 3,
+        "id": "A0MM",
+        "name": "蝮蛇突袭"
+      }
+    ]
+  },
+  "U000": {
+    "id": "U000",
+    "name": "地穴刺客",
+    "english": "Nerubian Assassin",
+    "local_id": "Uanb",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 18,
+      "str_gain": 2.0,
+      "agi": 19,
+      "agi_gain": 2.2,
+      "intel": 18,
+      "intel_gain": 2.1,
+      "hp": 150,
+      "armor": 2,
+      "hp_regen": 2.5,
+      "speed": 300,
+      "acquire": 600.0,
+      "attack_base": 29,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 0.8,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A0X7",
+        "A09U",
+        "A1H5",
+        "A2KO"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0X7",
+        "name": "穿刺"
+      },
+      {
+        "index": 1,
+        "id": "A09U",
+        "name": "尖刺外壳"
+      },
+      {
+        "index": 2,
+        "id": "A1H5",
+        "name": "待核"
+      },
+      {
+        "index": 3,
+        "id": "A2KO",
+        "name": "仇杀"
+      }
+    ]
+  },
+  "E004": {
+    "id": "E004",
+    "name": "骷髅射手",
+    "english": "Bone Fletcher",
+    "local_id": "N00R",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 15,
+      "str_gain": 1.6,
+      "agi": 22,
+      "agi_gain": 3.0,
+      "intel": 16,
+      "intel_gain": 1.55,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 14,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 630,
+      "attack_point": 0.7,
+      "attack_backswing": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A04Q",
+        "A025",
+        "A030",
+        "Aamk",
+        "A2UO"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A04Q",
+        "name": "扫射"
+      },
+      {
+        "index": 1,
+        "id": "A025",
+        "name": "灼热之箭"
+      },
+      {
+        "index": 2,
+        "id": "A030",
+        "name": "疾风步"
+      },
+      {
+        "index": 3,
+        "id": "A2UO",
+        "name": "死亡契约"
+      }
+    ]
+  },
+  "EC57": {
+    "id": "EC57",
+    "name": "剧毒术士",
+    "english": "Venomancer",
+    "local_id": "N00M",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str_gain": 1.85,
+      "agi": 22,
+      "agi_gain": 2.6,
+      "intel_gain": 1.75,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "speed": 285,
+      "acquire": 800.0,
+      "attack_base": 18,
+      "attack_dice": 1,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 450,
+      "cast_point": 0.0,
+      "cast_backswing": 0.51,
+      "sight_day": 4,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A173",
+        "A0MY",
+        "A0MS",
+        "A013"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A173",
+        "name": "瘴气"
+      },
+      {
+        "index": 1,
+        "id": "A0MY",
+        "name": "毒刺"
+      },
+      {
+        "index": 2,
+        "id": "A0MS",
+        "name": "瘟疫守卫"
+      },
+      {
+        "index": 3,
+        "id": "A013",
+        "name": "剧毒新星"
+      }
+    ]
+  },
+  "Nfir": {
+    "id": "Nfir",
+    "name": "影魔",
+    "english": "Shadow Fiend",
+    "local_id": "Nfir",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "agi_gain": 2.9,
+      "intel_gain": 2.0,
+      "hp": 150,
+      "mp_regen": 1.0,
+      "speed": 305,
+      "acquire": 800.0,
+      "attack_base": 13,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A0FU",
+        "A0BR",
+        "A29J",
+        "A0EY",
+        "A0NR"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0FU",
+        "name": "毁灭阴影"
+      },
+      {
+        "index": 1,
+        "id": "A0BR",
+        "name": "支配死灵"
+      },
+      {
+        "index": 2,
+        "id": "A29J",
+        "name": "魔王降临"
+      },
+      {
+        "index": 3,
+        "id": "A0EY",
+        "name": "魂之挽歌"
+      }
+    ]
+  },
+  "Ubal": {
+    "id": "Ubal",
+    "name": "地穴编织者",
+    "english": "Nerubian Weaver",
+    "local_id": "U00A",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 15,
+      "str_gain": 1.5,
+      "agi": 14,
+      "agi_gain": 2.5,
+      "intel": 15,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "speed": 290,
+      "acquire": 800.0,
+      "attack_base": 34,
+      "attack_range": 425,
+      "projectile_speed": 900,
+      "attack_point": 0.64,
+      "attack_backswing": 0.36,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A1QW",
+        "A0CA",
+        "A0CG",
+        "A0CT",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1QW",
+        "name": "蝗虫群"
+      },
+      {
+        "index": 1,
+        "id": "A0CA",
+        "name": "缩地"
+      },
+      {
+        "index": 2,
+        "id": "A0CG",
+        "name": "连击"
+      },
+      {
+        "index": 3,
+        "id": "A0CT",
+        "name": "时光倒流"
+      }
+    ]
+  },
+  "U006": {
+    "id": "U006",
+    "name": "育母蜘蛛",
+    "english": "Broodmother",
+    "local_id": "U001",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 17,
+      "str_gain": 2.5,
+      "agi": 18,
+      "agi_gain": 2.2,
+      "intel": 18,
+      "intel_gain": 2.0,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "speed": 295,
+      "acquire": 600.0,
+      "attack_base": 24,
+      "attack_period": 1.7,
+      "attack_point": 0.4,
+      "attack_backswing": 0.5,
+      "cast_point": 0.2,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.36,
+      "gold": 250,
+      "hero_abilities": [
+        "A0WQ",
+        "A0BK",
+        "A0BH",
+        "Aamk",
+        "A2ZS"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0WQ",
+        "name": "孵化蜘蛛"
+      },
+      {
+        "index": 1,
+        "id": "A0BK",
+        "name": "织网"
+      },
+      {
+        "index": 2,
+        "id": "A0BH",
+        "name": "麻痹之咬"
+      },
+      {
+        "index": 3,
+        "id": "A2ZS",
+        "name": "极度饥渴"
+      }
+    ]
+  },
+  "E01B": {
+    "id": "E01B",
+    "name": "幽鬼",
+    "english": "Spectre",
+    "local_id": "Ewrd",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 19,
+      "str_gain": 1.6,
+      "agi": 23,
+      "agi_gain": 2.2,
+      "intel": 16,
+      "intel_gain": 1.9,
+      "hp": 150,
+      "armor": 1,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 22,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_backswing": 0.7,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 0.8,
+      "gold": 250,
+      "hero_abilities": [
+        "A0FX",
+        "A0NA",
+        "A0HW",
+        "A0H9",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0FX",
+        "name": "幽鬼之刃"
+      },
+      {
+        "index": 1,
+        "id": "A0NA",
+        "name": "荒芜"
+      },
+      {
+        "index": 2,
+        "id": "A0HW",
+        "name": "折射"
+      },
+      {
+        "index": 3,
+        "id": "A0H9",
+        "name": "鬼影重重"
+      }
+    ]
+  },
+  "Ewar": {
+    "id": "Ewar",
+    "name": "幻影刺客",
+    "english": "Phantom Assassin",
+    "local_id": "Ewar",
+    "tavern_id": "n005",
+    "tavern": "敏捷（天灾军团 - 1）",
+    "stats": {
+      "str": 20,
+      "str_gain": 1.85,
+      "agi": 23,
+      "agi_gain": 3.15,
+      "intel": 13,
+      "intel_gain": 1.0,
+      "hp": 150,
+      "armor": 2,
+      "hp_regen": 0.25,
+      "speed": 310,
+      "acquire": 600.0,
+      "attack_base": 22,
+      "attack_dice": 1,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "cast_point": 0.3,
+      "cast_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A0YM",
+        "A0PL",
+        "A03P",
+        "A03Q",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0YM",
+        "name": "窒息之刃"
+      },
+      {
+        "index": 1,
+        "id": "A0PL",
+        "name": "模糊"
+      },
+      {
+        "index": 2,
+        "id": "A03P",
+        "name": "幻影突袭"
+      },
+      {
+        "index": 3,
+        "id": "A03Q",
+        "name": "恩赐解脱"
+      }
+    ]
+  },
+  "U00E": {
+    "id": "U00E",
+    "name": "死灵法师",
+    "english": "Necrolyte",
+    "local_id": "U00G",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 16,
+      "str_gain": 2.0,
+      "agi": 15,
+      "agi_gain": 1.7,
+      "intel": 22,
+      "intel_gain": 2.5,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "speed": 290,
+      "acquire": 800.0,
+      "attack_base": 21,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "attack_range": 550,
+      "attack_point": 0.53,
+      "attack_backswing": 0.47,
+      "cast_point": 0.5,
+      "cast_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.3,
+      "gold": 250,
+      "hero_abilities": [
+        "A067",
+        "A05V",
+        "A060",
+        "A01N",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A067",
+        "name": "死亡脉冲"
+      },
+      {
+        "index": 1,
+        "id": "A05V",
+        "name": "竭心光环"
+      },
+      {
+        "index": 2,
+        "id": "A060",
+        "name": "施虐之心"
+      },
+      {
+        "index": 3,
+        "id": "A01N",
+        "name": "死神镰刀"
+      }
+    ]
+  },
+  "E02H": {
+    "id": "E02H",
+    "name": "暗影恶魔",
+    "english": "Shadow Demon",
+    "local_id": "Uwar",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 17,
+      "str_gain": 1.9,
+      "agi": 18,
+      "agi_gain": 2.2,
+      "intel": 23,
+      "intel_gain": 2.7,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "mp_regen": 0.6,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 25,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "attack_point": 0.35,
+      "attack_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.25,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A1S4",
+        "A1S8",
+        "A2XI",
+        "A1SB"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1S4",
+        "name": "崩裂禁锢"
+      },
+      {
+        "index": 1,
+        "id": "A1S8",
+        "name": "灵魂猎手"
+      },
+      {
+        "index": 2,
+        "id": "A2XI",
+        "name": "暗影剧毒"
+      },
+      {
+        "index": 3,
+        "id": "A1SB",
+        "name": "邪恶净化"
+      }
+    ]
+  },
+  "Uktl": {
+    "id": "Uktl",
+    "name": "谜团",
+    "english": "Enigma",
+    "local_id": "N01C",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 17,
+      "str_gain": 2.1,
+      "hp": 150,
+      "armor": 3,
+      "hp_regen": 0.25,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 20,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "attack_point": 0.4,
+      "attack_backswing": 0.77,
+      "cast_point": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.5,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A0I7",
+        "A180",
+        "A0B1",
+        "A1BX"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0I7",
+        "name": "憎恶"
+      },
+      {
+        "index": 1,
+        "id": "A180",
+        "name": "恶魔转化"
+      },
+      {
+        "index": 2,
+        "id": "A0B1",
+        "name": "午夜凋零"
+      },
+      {
+        "index": 3,
+        "id": "A1BX",
+        "name": "黑洞"
+      }
+    ]
+  },
+  "E01C": {
+    "id": "E01C",
+    "name": "术士",
+    "english": "Warlock",
+    "local_id": "Ogld",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str_gain": 2.5,
+      "agi": 10,
+      "agi_gain": 1.0,
+      "intel": 24,
+      "intel_gain": 2.7,
+      "hp": 150,
+      "armor": 2,
+      "mp_regen": 0.4,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 20,
+      "attack_sides": 8,
+      "attack_period": 1.7,
+      "attack_range": 400,
+      "projectile_speed": 1200,
+      "attack_point": 0.3,
+      "attack_backswing": 0.3,
+      "cast_point": 0.5,
+      "cast_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.5,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A0J5",
+        "A0AS",
+        "A06P",
+        "S008",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0J5",
+        "name": "致命连接"
+      },
+      {
+        "index": 1,
+        "id": "A0AS",
+        "name": "暗言术"
+      },
+      {
+        "index": 2,
+        "id": "A06P",
+        "name": "剧变"
+      },
+      {
+        "index": 3,
+        "id": "S008",
+        "name": "混乱之雨"
+      }
+    ]
+  },
+  "Oshd": {
+    "id": "Oshd",
+    "name": "祸乱之源",
+    "english": "Bane Elemental",
+    "local_id": "N00O",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 22,
+      "str_gain": 2.1,
+      "agi": 22,
+      "agi_gain": 2.1,
+      "intel": 22,
+      "intel_gain": 2.1,
+      "hp": 150,
+      "armor": 2,
+      "mp_regen": 0.6,
+      "speed": 315,
+      "acquire": 800.0,
+      "attack_base": 32,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 400,
+      "attack_backswing": 0.7,
+      "cast_point": 0.5,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.5,
+      "gold": 250,
+      "xp": 10.0,
+      "hero_abilities": [
+        "A02Q",
+        "A0GK",
+        "A2OI",
+        "A04Y",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A02Q",
+        "name": "虚弱"
+      },
+      {
+        "index": 1,
+        "id": "A0GK",
+        "name": "蚀脑"
+      },
+      {
+        "index": 2,
+        "id": "A2OI",
+        "name": "噩梦"
+      },
+      {
+        "index": 3,
+        "id": "A04Y",
+        "name": "恶魔的掌握"
+      }
+    ]
+  },
+  "H00H": {
+    "id": "H00H",
+    "name": "湮灭法师",
+    "english": "Oblivion",
+    "local_id": "Uktl",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 17,
+      "str_gain": 1.2,
+      "agi": 16,
+      "agi_gain": 1.6,
+      "intel": 26,
+      "intel_gain": 4.0,
+      "hp": 150,
+      "speed": 320,
+      "acquire": 800.0,
+      "attack_base": 18,
+      "attack_dice": 1,
+      "attack_sides": 9,
+      "attack_period": 1.7,
+      "attack_point": 0.5,
+      "attack_backswing": 0.5,
+      "cast_point": 0.2,
+      "cast_backswing": 0.51,
+      "sight_day": 4,
+      "collision": 24.0,
+      "gold": 250,
+      "level": 3,
+      "hero_abilities": [
+        "Aamk",
+        "A09D",
+        "A0MT",
+        "A2TD",
+        "A0CC"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A09D",
+        "name": "幽冥爆轰"
+      },
+      {
+        "index": 1,
+        "id": "A0MT",
+        "name": "衰老"
+      },
+      {
+        "index": 2,
+        "id": "A2TD",
+        "name": "幽冥守卫"
+      },
+      {
+        "index": 3,
+        "id": "A0CC",
+        "name": "生命汲取"
+      }
+    ]
+  },
+  "Ulic": {
+    "id": "Ulic",
+    "name": "巫妖",
+    "english": "Lich",
+    "local_id": "Nman",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 18,
+      "str_gain": 1.55,
+      "agi": 15,
+      "agi_gain": 2.0,
+      "intel": 18,
+      "intel_gain": 3.25,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "speed": 315,
+      "acquire": 800.0,
+      "attack_base": 23,
+      "attack_dice": 1,
+      "attack_sides": 10,
+      "attack_period": 1.7,
+      "attack_range": 550,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.3,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A053",
+        "A07F",
+        "A08R",
+        "A05T"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A053",
+        "name": "霜冻新星"
+      },
+      {
+        "index": 1,
+        "id": "A07F",
+        "name": "霜冻护甲"
+      },
+      {
+        "index": 2,
+        "id": "A08R",
+        "name": "黑暗仪式"
+      },
+      {
+        "index": 3,
+        "id": "A05T",
+        "name": "连环霜冻"
+      }
+    ]
+  },
+  "UC76": {
+    "id": "UC76",
+    "name": "死亡先知",
+    "english": "Death Prophet",
+    "local_id": "Utic",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 19,
+      "str_gain": 1.9,
+      "agi_gain": 1.4,
+      "intel_gain": 3.0,
+      "hp": 150,
+      "armor": 2,
+      "hp_regen": 0.75,
+      "speed": 280,
+      "acquire": 800.0,
+      "attack_base": 23,
+      "attack_dice": 1,
+      "attack_sides": 13,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "projectile_speed": 1000,
+      "attack_point": 0.56,
+      "attack_backswing": 0.51,
+      "cast_point": 0.5,
+      "cast_backswing": 0.83,
+      "sight_day": 4,
+      "collision": 24.0,
+      "scale": 1.35,
+      "gold": 250,
+      "hero_abilities": [
+        "A02C",
+        "Aamk",
+        "A02M",
+        "A0P6",
+        "A073"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A02C",
+        "name": "食腐蝠群"
+      },
+      {
+        "index": 1,
+        "id": "A02M",
+        "name": "沉默魔法"
+      },
+      {
+        "index": 2,
+        "id": "A0P6",
+        "name": "巫术精研"
+      },
+      {
+        "index": 3,
+        "id": "A073",
+        "name": "驱使恶灵"
+      }
+    ]
+  },
+  "H00N": {
+    "id": "H00N",
+    "name": "黑暗贤者",
+    "english": "Dark Seer",
+    "local_id": "Umal",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 22,
+      "str_gain": 2.3,
+      "agi_gain": 1.2,
+      "intel": 29,
+      "intel_gain": 2.7,
+      "hp": 150,
+      "armor": 6,
+      "speed": 300,
+      "acquire": 600.0,
+      "attack_base": 30,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "projectile_speed": 1500,
+      "attack_point": 0.59,
+      "attack_backswing": 0.58,
+      "cast_backswing": 0.67,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.15,
+      "gold": 250,
+      "hero_abilities": [
+        "A0QK",
+        "A0R7",
+        "A0QG",
+        "Aamk",
+        "A0QE"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0QK",
+        "name": "真空"
+      },
+      {
+        "index": 1,
+        "id": "A0R7",
+        "name": "离子外壳"
+      },
+      {
+        "index": 2,
+        "id": "A0QG",
+        "name": "奔腾"
+      },
+      {
+        "index": 3,
+        "id": "A0QE",
+        "name": "复制之墙"
+      }
+    ]
+  },
+  "UC01": {
+    "id": "UC01",
+    "name": "痛苦女王",
+    "english": "Queen of Pain",
+    "local_id": "U000",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 16,
+      "str_gain": 1.7,
+      "agi": 18,
+      "agi_gain": 2.0,
+      "intel": 24,
+      "intel_gain": 2.5,
+      "hp": 150,
+      "armor": 0,
+      "hp_regen": 0.25,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 24,
+      "attack_dice": 1,
+      "attack_sides": 9,
+      "attack_period": 1.6,
+      "attack_range": 550,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.3,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A0Q7",
+        "A0ME",
+        "A04A",
+        "A306"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0Q7",
+        "name": "暗影突袭"
+      },
+      {
+        "index": 1,
+        "id": "A0ME",
+        "name": "闪烁"
+      },
+      {
+        "index": 2,
+        "id": "A04A",
+        "name": "痛苦尖叫"
+      },
+      {
+        "index": 3,
+        "id": "A306",
+        "name": "超声冲击波"
+      }
+    ]
+  },
+  "UC18": {
+    "id": "UC18",
+    "name": "恶魔巫师",
+    "english": "Demon Witch",
+    "local_id": "U00B",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 16,
+      "str_gain": 1.7,
+      "agi": 15,
+      "agi_gain": 1.5,
+      "intel": 22,
+      "intel_gain": 3.0,
+      "hp": 150,
+      "armor": 3,
+      "hp_regen": 0.25,
+      "speed": 290,
+      "acquire": 800.0,
+      "attack_base": 26,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "attack_point": 0.43,
+      "attack_backswing": 0.74,
+      "cast_point": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 4,
+      "collision": 24.0,
+      "scale": 1.3,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A0X5",
+        "A0MN",
+        "A02N",
+        "A095"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0X5",
+        "name": "穿刺"
+      },
+      {
+        "index": 1,
+        "id": "A0MN",
+        "name": "妖术"
+      },
+      {
+        "index": 2,
+        "id": "A02N",
+        "name": "法力汲取"
+      },
+      {
+        "index": 3,
+        "id": "A095",
+        "name": "死亡一指"
+      }
+    ]
+  },
+  "U00P": {
+    "id": "U00P",
+    "name": "黑曜毁灭者",
+    "english": "Obsidian Destroyer",
+    "local_id": "U008",
+    "tavern_id": "n01D",
+    "tavern": "智力（天灾军团 - 1）",
+    "stats": {
+      "str": 19,
+      "str_gain": 1.85,
+      "agi": 24,
+      "agi_gain": 2.0,
+      "intel": 26,
+      "intel_gain": 3.3,
+      "hp": 150,
+      "armor": 3,
+      "hp_regen": 0.25,
+      "speed": 315,
+      "acquire": 800.0,
+      "attack_base": 19,
+      "attack_dice": 1,
+      "attack_sides": 16,
+      "attack_period": 1.7,
+      "attack_range": 450,
+      "cast_point": 0.25,
+      "cast_backswing": 0.51,
+      "sight_day": 4,
+      "collision": 24.0,
+      "scale": 0.85,
+      "gold": 250,
+      "xp": 33.0,
+      "hero_abilities": [
+        "Aamk",
+        "A0OK",
+        "A0OJ",
+        "A0OI",
+        "A0IF"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0OK",
+        "name": "秘法天球"
+      },
+      {
+        "index": 1,
+        "id": "A0OJ",
+        "name": "星体禁锢"
+      },
+      {
+        "index": 2,
+        "id": "A0OI",
+        "name": "精气光环"
+      },
+      {
+        "index": 3,
+        "id": "A0IF",
+        "name": "神智之蚀"
+      }
+    ]
+  },
+  "Naka": {
+    "id": "Naka",
+    "name": "赏金猎人",
+    "english": "Bounty Hunter",
+    "local_id": "Naka",
+    "tavern_id": "n007",
+    "tavern": "敏捷（近卫军团 - 2）",
+    "stats": {
+      "str": 17,
+      "str_gain": 1.8,
+      "agi": 21,
+      "agi_gain": 3.0,
+      "intel_gain": 1.4,
+      "hp": 150,
+      "armor": 4,
+      "hp_regen": 0.75,
+      "speed": 315,
+      "acquire": 600.0,
+      "attack_base": 22,
+      "attack_period": 1.7,
+      "sight_day": 6,
+      "sight_night": 1000,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A1IQ",
+        "A07A",
+        "A004",
+        "A0B4"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1IQ",
+        "name": "投掷飞镖"
+      },
+      {
+        "index": 1,
+        "id": "A07A",
+        "name": "忍术"
+      },
+      {
+        "index": 2,
+        "id": "A004",
+        "name": "疾风步"
+      },
+      {
+        "index": 3,
+        "id": "A0B4",
+        "name": "追踪术"
+      }
+    ]
+  },
+  "Huth": {
+    "id": "Huth",
+    "name": "熊战士",
+    "english": "Ursa Warrior",
+    "local_id": "N01B",
+    "tavern_id": "n007",
+    "tavern": "敏捷（近卫军团 - 2）",
+    "stats": {
+      "str": 23,
+      "str_gain": 2.9,
+      "agi": 18,
+      "agi_gain": 2.1,
+      "intel": 16,
+      "intel_gain": 1.5,
+      "hp": 150,
+      "armor": 4,
+      "mp_regen": 0.5,
+      "speed": 310,
+      "acquire": 600.0,
+      "attack_base": 26,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.3,
+      "attack_backswing": 0.3,
+      "cast_point": 0.3,
+      "cast_backswing": 0.0,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "hero_abilities": [
+        "A1P9",
+        "A0LC",
+        "A03Y",
+        "Aamk",
+        "A2X2"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1P9",
+        "name": "震撼大地"
+      },
+      {
+        "index": 1,
+        "id": "A0LC",
+        "name": "超强力量"
+      },
+      {
+        "index": 2,
+        "id": "A03Y",
+        "name": "怒意狂击"
+      },
+      {
+        "index": 3,
+        "id": "A2X2",
+        "name": "激怒"
+      }
+    ]
+  },
+  "E01Y": {
+    "id": "E01Y",
+    "name": "圣堂刺客",
+    "english": "Templar Assassin",
+    "local_id": "Etyr",
+    "tavern_id": "n007",
+    "tavern": "敏捷（近卫军团 - 2）",
+    "stats": {
+      "str_gain": 2.1,
+      "agi": 23,
+      "agi_gain": 2.7,
+      "intel": 20,
+      "intel_gain": 2.0,
+      "hp": 150,
+      "armor": 2,
+      "mp_regen": 0.7,
+      "speed": 305,
+      "acquire": 600.0,
+      "attack_base": 29,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 140,
+      "projectile_speed": 1500,
+      "attack_point": 0.3,
+      "attack_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A0RP",
+        "A0RO",
+        "A1EA",
+        "Aamk",
+        "A0RV"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0RP",
+        "name": "折光"
+      },
+      {
+        "index": 1,
+        "id": "A0RO",
+        "name": "隐匿"
+      },
+      {
+        "index": 2,
+        "id": "A1EA",
+        "name": "灵能之刃"
+      },
+      {
+        "index": 3,
+        "id": "A0RV",
+        "name": "灵能陷阱"
+      }
+    ]
+  },
+  "Nbrn": {
+    "id": "Nbrn",
+    "name": "卓尔游侠",
+    "english": "Drow Ranger",
+    "local_id": "Usyl",
+    "tavern_id": "n007",
+    "tavern": "敏捷（近卫军团 - 2）",
+    "stats": {
+      "str": 17,
+      "agi": 26,
+      "agi_gain": 1.9,
+      "intel_gain": 1.4,
+      "hp": 150,
+      "armor": -2,
+      "hp_regen": 0.25,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 17,
+      "attack_dice": 1,
+      "attack_sides": 12,
+      "attack_period": 1.7,
+      "attack_range": 625,
+      "projectile_speed": 1250,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A2WF",
+        "Aamk",
+        "A2O2",
+        "A026",
+        "A0VC"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2WF",
+        "name": "霜冻之箭"
+      },
+      {
+        "index": 1,
+        "id": "A2O2",
+        "name": "阵风"
+      },
+      {
+        "index": 2,
+        "id": "A026",
+        "name": "强击光环"
+      },
+      {
+        "index": 3,
+        "id": "A0VC",
+        "name": "射手天赋"
+      }
+    ]
+  },
+  "N0M0": {
+    "id": "N0M0",
+    "name": "灰烬之灵",
+    "english": "Ember Spirit",
+    "local_id": "N003",
+    "tavern_id": "n007",
+    "tavern": "敏捷（近卫军团 - 2）",
+    "stats": {
+      "str": 19,
+      "str_gain": 2.0,
+      "agi": 22,
+      "agi_gain": 1.8,
+      "intel": 20,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "armor": -1,
+      "hp_regen": 0.75,
+      "speed": 310,
+      "acquire": 600.0,
+      "attack_base": 29,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "projectile_speed": 1200,
+      "attack_point": 0.4,
+      "cast_point": 0.0,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.0,
+      "gold": 250,
+      "level": 5,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A2H0",
+        "A2H3",
+        "A2HS",
+        "A2JK"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2H0",
+        "name": "炽热锁链"
+      },
+      {
+        "index": 1,
+        "id": "A2H3",
+        "name": "无影拳"
+      },
+      {
+        "index": 2,
+        "id": "A2HS",
+        "name": "火焰壁垒"
+      },
+      {
+        "index": 3,
+        "id": "A2JK",
+        "name": "火之余烬"
+      }
+    ]
+  },
+  "Hvwd": {
+    "id": "Hvwd",
+    "name": "复仇之魂",
+    "english": "Vengeful Spirit",
+    "local_id": "Efur",
+    "tavern_id": "n007",
+    "tavern": "敏捷（近卫军团 - 2）",
+    "stats": {
+      "str_gain": 2.6,
+      "agi": 27,
+      "agi_gain": 2.8,
+      "intel_gain": 1.75,
+      "hp": 150,
+      "armor": 1,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 10,
+      "attack_sides": 8,
+      "attack_period": 1.7,
+      "attack_range": 400,
+      "projectile_speed": 1500,
+      "attack_point": 0.33,
+      "attack_backswing": 0.64,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.35,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A02A",
+        "ACac",
+        "A17O",
+        "A0IN"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A02A",
+        "name": "魔法箭"
+      },
+      {
+        "index": 1,
+        "id": "ACac",
+        "name": "恐怖波动"
+      },
+      {
+        "index": 2,
+        "id": "A17O",
+        "name": "命令光环"
+      },
+      {
+        "index": 3,
+        "id": "A0IN",
+        "name": "移形换位"
+      }
+    ]
+  },
+  "N0M7": {
+    "id": "N0M7",
+    "name": "寒冬飞龙",
+    "english": "Winter Wyvern",
+    "local_id": "H00A",
+    "tavern_id": "n0LH",
+    "tavern": "智力（天灾军团 - 2）",
+    "stats": {
+      "str": 24,
+      "str_gain": 2.1,
+      "agi": 16,
+      "agi_gain": 1.9,
+      "intel": 25,
+      "intel_gain": 3.1,
+      "hp": 150,
+      "armor": 1,
+      "mp_regen": 0.4,
+      "speed": 285,
+      "acquire": 800.0,
+      "attack_base": 12,
+      "attack_dice": 1,
+      "attack_sides": 8,
+      "attack_period": 1.7,
+      "attack_range": 425,
+      "projectile_speed": 700,
+      "attack_point": 0.25,
+      "attack_backswing": 0.8,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 0.9,
+      "gold": 250,
+      "xp": 45.0,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A2LA",
+        "A2LB",
+        "A0Z0",
+        "A2NE"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2LA",
+        "name": "严寒烧灼"
+      },
+      {
+        "index": 1,
+        "id": "A2LB",
+        "name": "碎裂冲击"
+      },
+      {
+        "index": 2,
+        "id": "A0Z0",
+        "name": "极寒之拥"
+      },
+      {
+        "index": 3,
+        "id": "A2NE",
+        "name": "寒冬诅咒"
+      }
+    ]
+  },
+  "N0HP": {
+    "id": "N0HP",
+    "name": "远古冰魄",
+    "english": "Ancient Apparition",
+    "local_id": "U00N",
+    "tavern_id": "n0LH",
+    "tavern": "智力（天灾军团 - 2）",
+    "stats": {
+      "str": 17,
+      "str_gain": 1.4,
+      "agi": 20,
+      "agi_gain": 2.2,
+      "intel": 25,
+      "intel_gain": 1.4,
+      "hp": 150,
+      "armor": -2,
+      "hp_regen": 0.25,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 17,
+      "attack_dice": 1,
+      "attack_sides": 12,
+      "attack_period": 1.7,
+      "attack_range": 625,
+      "projectile_speed": 1250,
+      "attack_point": 0.45,
+      "cast_point": 0.01,
+      "cast_backswing": 0.75,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A1HS",
+        "A1MG",
+        "A1MI",
+        "A1HQ"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1HS",
+        "name": "寒霜之足"
+      },
+      {
+        "index": 1,
+        "id": "A1MG",
+        "name": "冰霜漩涡"
+      },
+      {
+        "index": 2,
+        "id": "A1MI",
+        "name": "极寒之触"
+      },
+      {
+        "index": 3,
+        "id": "A1HQ",
+        "name": "冰晶爆轰"
+      }
+    ]
+  },
+  "UC60": {
+    "id": "UC60",
+    "name": "死灵飞龙",
+    "english": "Necro'lic",
+    "local_id": "H009",
+    "tavern_id": "n0LH",
+    "tavern": "智力（天灾军团 - 2）",
+    "stats": {
+      "str": 22,
+      "str_gain": 2.4,
+      "agi": 11,
+      "agi_gain": 1.3,
+      "intel": 24,
+      "intel_gain": 2.5,
+      "hp": 150,
+      "armor": -1,
+      "hp_regen": 0.25,
+      "speed": 285,
+      "acquire": 800.0,
+      "attack_base": 23,
+      "attack_dice": 1,
+      "attack_sides": 11,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "attack_point": 0.4,
+      "attack_backswing": 0.77,
+      "cast_point": 0.2,
+      "cast_backswing": 0.5,
+      "sight_day": 4,
+      "collision": 24.0,
+      "scale": 1.5,
+      "gold": 250,
+      "abilities": [
+        "AInv",
+        "A2TS"
+      ],
+      "hero_abilities": [
+        "A0NR",
+        "A08X",
+        "A1NE",
+        "A0VX",
+        "A1NA"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A08X",
+        "name": "黄泉颤抖"
+      },
+      {
+        "index": 1,
+        "id": "A1NE",
+        "name": "灵魂超度"
+      },
+      {
+        "index": 2,
+        "id": "A0VX",
+        "name": "守墓人的斗篷"
+      },
+      {
+        "index": 3,
+        "id": "A1NA",
+        "name": "召唤佣兽"
+      }
+    ]
+  },
+  "O016": {
+    "id": "O016",
+    "name": "蝙蝠骑士",
+    "english": "Batrider",
+    "local_id": "Ofar",
+    "tavern_id": "n0LH",
+    "tavern": "智力（天灾军团 - 2）",
+    "stats": {
+      "str": 23,
+      "str_gain": 2.4,
+      "agi": 15,
+      "agi_gain": 1.6,
+      "intel": 24,
+      "intel_gain": 3.0,
+      "hp": 150,
+      "armor": 1,
+      "mp_regen": 1.0,
+      "speed": 290,
+      "acquire": 800.0,
+      "attack_base": 13,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "attack_range": 375,
+      "attack_backswing": 0.54,
+      "cast_point": 0.2,
+      "cast_backswing": 0.7,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "xp": 33.0,
+      "hero_abilities": [
+        "A1EL",
+        "A19V",
+        "A19Z",
+        "A19O",
+        "A0NR"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1EL",
+        "name": "黏性燃油"
+      },
+      {
+        "index": 1,
+        "id": "A19V",
+        "name": "烈焰破击"
+      },
+      {
+        "index": 2,
+        "id": "A19Z",
+        "name": "火焰飞行"
+      },
+      {
+        "index": 3,
+        "id": "A19O",
+        "name": "燃烧枷锁"
+      }
+    ]
+  },
+  "H00U": {
+    "id": "H00U",
+    "name": "祈求者",
+    "english": "Invoker",
+    "local_id": "Hkal",
+    "tavern_id": "n0LH",
+    "tavern": "智力（天灾军团 - 2）",
+    "stats": {
+      "str": 19,
+      "str_gain": 1.7,
+      "agi": 20,
+      "agi_gain": 1.9,
+      "intel": 22,
+      "intel_gain": 2.5,
+      "hp": 150,
+      "speed": 280,
+      "acquire": 800.0,
+      "attack_base": 11,
+      "attack_sides": 9,
+      "attack_period": 1.7,
+      "attack_point": 0.4,
+      "attack_backswing": 0.7,
+      "cast_point": 0.0,
+      "cast_backswing": 0.0,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.25,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A21Y",
+        "A21X",
+        "A21W",
+        "A21V"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A21Y",
+        "name": "冰"
+      },
+      {
+        "index": 1,
+        "id": "A21X",
+        "name": "雷"
+      },
+      {
+        "index": 2,
+        "id": "A21W",
+        "name": "火"
+      },
+      {
+        "index": 3,
+        "id": "A21V",
+        "name": "元素祈唤"
+      }
+    ]
+  },
+  "N01W": {
+    "id": "N01W",
+    "name": "暗影牧师",
+    "english": "Shadow Priest",
+    "local_id": "N00N",
+    "tavern_id": "n0LH",
+    "tavern": "智力（天灾军团 - 2）",
+    "stats": {
+      "str": 16,
+      "str_gain": 1.85,
+      "agi": 21,
+      "agi_gain": 1.7,
+      "intel": 27,
+      "intel_gain": 3.4,
+      "hp": 150,
+      "armor": 0,
+      "speed": 305,
+      "acquire": 800.0,
+      "attack_base": 12,
+      "attack_dice": 1,
+      "attack_sides": 10,
+      "attack_period": 1.7,
+      "attack_range": 550,
+      "projectile_speed": 1200,
+      "attack_point": 0.3,
+      "attack_backswing": 0.3,
+      "cast_point": 0.3,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "hero_abilities": [
+        "A10L",
+        "A0OR",
+        "A10Q",
+        "Aamk",
+        "A2X6"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A10L",
+        "name": "剧毒之触"
+      },
+      {
+        "index": 1,
+        "id": "A0OR",
+        "name": "薄葬"
+      },
+      {
+        "index": 2,
+        "id": "A10Q",
+        "name": "暗影波"
+      },
+      {
+        "index": 3,
+        "id": "A2X6",
+        "name": "编织"
+      }
+    ]
+  },
+  "Ekee": {
+    "id": "Ekee",
+    "name": "受折磨的灵魂",
+    "english": "Tormented Soul",
+    "local_id": "Ekgg",
+    "tavern_id": "n0LH",
+    "tavern": "智力（天灾军团 - 2）",
+    "stats": {
+      "str_gain": 1.5,
+      "agi": 23,
+      "agi_gain": 1.7,
+      "intel": 26,
+      "intel_gain": 3.0,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "speed": 315,
+      "acquire": 800.0,
+      "attack_base": 18,
+      "attack_dice": 1,
+      "attack_sides": 5,
+      "attack_period": 1.7,
+      "sight_day": 6,
+      "sight_night": 800,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A20T",
+        "A06W",
+        "A06V",
+        "A21F"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A20T",
+        "name": "撕裂大地"
+      },
+      {
+        "index": 1,
+        "id": "A06W",
+        "name": "恶魔敕令"
+      },
+      {
+        "index": 2,
+        "id": "A06V",
+        "name": "闪电风暴"
+      },
+      {
+        "index": 3,
+        "id": "A21F",
+        "name": "脉冲新星"
+      }
+    ]
+  },
+  "E01A": {
+    "id": "E01A",
+    "name": "巫医",
+    "english": "Witch Doctor",
+    "local_id": "Orkn",
+    "tavern_id": "n0LH",
+    "tavern": "智力（天灾军团 - 2）",
+    "stats": {
+      "str": 16,
+      "agi": 13,
+      "agi_gain": 1.4,
+      "intel": 24,
+      "intel_gain": 2.9,
+      "hp": 150,
+      "mp_regen": 0.4,
+      "speed": 305,
+      "acquire": 800.0,
+      "attack_base": 25,
+      "attack_sides": 6,
+      "attack_period": 1.7,
+      "projectile_speed": 1200,
+      "attack_point": 0.4,
+      "attack_backswing": 0.5,
+      "cast_point": 0.35,
+      "cast_backswing": 0.52,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.25,
+      "gold": 250,
+      "hero_abilities": [
+        "A0NO",
+        "A0NM",
+        "A0NT",
+        "A0NE",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0NO",
+        "name": "麻痹药剂"
+      },
+      {
+        "index": 1,
+        "id": "A0NM",
+        "name": "巫毒恢复术"
+      },
+      {
+        "index": 2,
+        "id": "A0NT",
+        "name": "诅咒"
+      },
+      {
+        "index": 3,
+        "id": "A0NE",
+        "name": "死亡守卫"
+      }
+    ]
+  },
+  "E02I": {
+    "id": "E02I",
+    "name": "巨牙海民",
+    "english": "Tuskarr",
+    "local_id": "H00G",
+    "tavern_id": "n01P",
+    "tavern": "力量（近卫军团 - 2）",
+    "stats": {
+      "str_gain": 2.3,
+      "agi": 23,
+      "agi_gain": 2.1,
+      "intel": 18,
+      "intel_gain": 1.7,
+      "hp": 150,
+      "mp_regen": 0.5,
+      "speed": 305,
+      "acquire": 600.0,
+      "attack_base": 25,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.36,
+      "attack_backswing": 0.64,
+      "cast_point": 0.1,
+      "cast_backswing": 0.4,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A1YO",
+        "A1YQ",
+        "A1S7",
+        "A1YR"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1YO",
+        "name": "寒冰片"
+      },
+      {
+        "index": 1,
+        "id": "A1YQ",
+        "name": "雪球"
+      },
+      {
+        "index": 2,
+        "id": "A1S7",
+        "name": "冰封魔印"
+      },
+      {
+        "index": 3,
+        "id": "A1YR",
+        "name": "海象神拳"
+      }
+    ]
+  },
+  "H008": {
+    "id": "H008",
+    "name": "刚背兽",
+    "english": "Bristleback",
+    "local_id": "N01G",
+    "tavern_id": "n01P",
+    "tavern": "力量（近卫军团 - 2）",
+    "stats": {
+      "str_gain": 2.2,
+      "agi": 17,
+      "agi_gain": 1.8,
+      "intel": 14,
+      "intel_gain": 2.8,
+      "hp": 150,
+      "mp_regen": 1.0,
+      "speed": 295,
+      "acquire": 600.0,
+      "attack_base": 24,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.3,
+      "attack_backswing": 0.3,
+      "cast_point": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.65,
+      "gold": 250,
+      "hero_abilities": [
+        "A0FV",
+        "A0M3",
+        "A0GP",
+        "A0FW",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0FV",
+        "name": "粘稠鼻液"
+      },
+      {
+        "index": 1,
+        "id": "A0M3",
+        "name": "刺针扫射"
+      },
+      {
+        "index": 2,
+        "id": "A0GP",
+        "name": "刚毛后背"
+      },
+      {
+        "index": 3,
+        "id": "A0FW",
+        "name": "战意"
+      }
+    ]
+  },
+  "H00Q": {
+    "id": "H00Q",
+    "name": "神灵武士",
+    "english": "Sacred Warrior",
+    "local_id": "Nbbc",
+    "tavern_id": "n01P",
+    "tavern": "力量（近卫军团 - 2）",
+    "stats": {
+      "str": 21,
+      "str_gain": 2.4,
+      "agi_gain": 1.4,
+      "intel": 18,
+      "intel_gain": 1.5,
+      "hp": 150,
+      "speed": 300,
+      "acquire": 800.0,
+      "attack_base": 18,
+      "attack_dice": 3,
+      "attack_period": 1.6,
+      "attack_range": 400,
+      "projectile_speed": 1400,
+      "attack_point": 0.4,
+      "attack_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.15,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A0QR",
+        "A0QQ",
+        "A0QN",
+        "A0QP",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0QR",
+        "name": "活血术"
+      },
+      {
+        "index": 1,
+        "id": "A0QQ",
+        "name": "沸血之矛"
+      },
+      {
+        "index": 2,
+        "id": "A0QN",
+        "name": "狂战士之血"
+      },
+      {
+        "index": 3,
+        "id": "A0QP",
+        "name": "牺牲"
+      }
+    ]
+  },
+  "H00T": {
+    "id": "H00T",
+    "name": "发条地精",
+    "english": "Clockwerk Goblin",
+    "local_id": "N01F",
+    "tavern_id": "n01P",
+    "tavern": "力量（近卫军团 - 2）",
+    "stats": {
+      "str": 24,
+      "agi_gain": 2.3,
+      "intel_gain": 1.3,
+      "hp": 150,
+      "armor": 1,
+      "speed": 315,
+      "acquire": 600.0,
+      "attack_base": 30,
+      "attack_dice": 1,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.33,
+      "attack_backswing": 0.64,
+      "cast_point": 0.3,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.5,
+      "gold": 250,
+      "hero_abilities": [
+        "A0Z8",
+        "A0Z6",
+        "A0Z5",
+        "Aamk",
+        "A0Z4"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0Z8",
+        "name": "弹幕冲击"
+      },
+      {
+        "index": 1,
+        "id": "A0Z6",
+        "name": "能量齿轮"
+      },
+      {
+        "index": 2,
+        "id": "A0Z5",
+        "name": "照明火箭"
+      },
+      {
+        "index": 3,
+        "id": "A0Z4",
+        "name": "发射钩爪"
+      }
+    ]
+  },
+  "E032": {
+    "id": "E032",
+    "name": "地精撕裂者",
+    "english": "Goblin Shredder",
+    "local_id": "N00Q",
+    "tavern_id": "n01P",
+    "tavern": "力量（近卫军团 - 2）",
+    "stats": {
+      "str": 22,
+      "str_gain": 2.1,
+      "agi": 16,
+      "agi_gain": 1.3,
+      "intel": 21,
+      "intel_gain": 2.4,
+      "hp": 150,
+      "armor": -1,
+      "hp_regen": 0.25,
+      "speed": 290,
+      "acquire": 600.0,
+      "attack_base": 24,
+      "attack_sides": 3,
+      "attack_period": 1.45,
+      "attack_range": 128,
+      "attack_point": 0.36,
+      "attack_backswing": 0.64,
+      "cast_backswing": 0.6,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A2FK",
+        "A2E3",
+        "A2E4",
+        "A2E5"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2FK",
+        "name": "死亡旋风"
+      },
+      {
+        "index": 1,
+        "id": "A2E3",
+        "name": "伐木锯链"
+      },
+      {
+        "index": 2,
+        "id": "A2E4",
+        "name": "活性护甲"
+      },
+      {
+        "index": 3,
+        "id": "A2E5",
+        "name": "锯齿飞轮"
+      }
+    ]
+  },
+  "E02F": {
+    "id": "E02F",
+    "name": "凤凰",
+    "english": "Phoenix",
+    "local_id": "Hamg",
+    "tavern_id": "n01P",
+    "tavern": "力量（近卫军团 - 2）",
+    "stats": {
+      "str": 17,
+      "str_gain": 2.9,
+      "agi": 12,
+      "agi_gain": 1.3,
+      "intel": 18,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "armor": -1,
+      "mp_regen": 1.0,
+      "speed": 285,
+      "acquire": 800.0,
+      "attack_base": 24,
+      "attack_sides": 6,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "projectile_speed": 1100,
+      "attack_point": 0.35,
+      "attack_backswing": 0.633,
+      "cast_point": 0.01,
+      "cast_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.05,
+      "gold": 250,
+      "xp": 33.0,
+      "hero_abilities": [
+        "A0NR",
+        "A1YX",
+        "A1RK",
+        "A1YY",
+        "A1RJ"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1YX",
+        "name": "凤凰冲击"
+      },
+      {
+        "index": 1,
+        "id": "A1RK",
+        "name": "烈火精灵"
+      },
+      {
+        "index": 2,
+        "id": "A1YY",
+        "name": "烈日炙烤"
+      },
+      {
+        "index": 3,
+        "id": "A1RJ",
+        "name": "超新星"
+      }
+    ]
+  },
+  "E02K": {
+    "id": "E02K",
+    "name": "军团指挥官",
+    "english": "Legion Commander",
+    "local_id": "Hlgr",
+    "tavern_id": "n01P",
+    "tavern": "力量（近卫军团 - 2）",
+    "stats": {
+      "str": 26,
+      "str_gain": 2.6,
+      "agi": 18,
+      "agi_gain": 1.7,
+      "intel": 20,
+      "intel_gain": 2.2,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "speed": 315,
+      "acquire": 600.0,
+      "attack_base": 29,
+      "attack_sides": 3,
+      "attack_period": 1.45,
+      "attack_range": 128,
+      "attack_point": 0.46,
+      "attack_backswing": 0.64,
+      "cast_backswing": 0.6,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.3,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A2CI",
+        "A2EY",
+        "A2J2",
+        "A2JB"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2CI",
+        "name": "压倒性优势"
+      },
+      {
+        "index": 1,
+        "id": "A2EY",
+        "name": "强攻"
+      },
+      {
+        "index": 2,
+        "id": "A2J2",
+        "name": "勇气之霎"
+      },
+      {
+        "index": 3,
+        "id": "A2JB",
+        "name": "决斗"
+      }
+    ]
+  },
+  "Hlgr": {
+    "id": "Hlgr",
+    "name": "龙骑士",
+    "english": "Dragon Knight",
+    "local_id": "Hpb2",
+    "tavern_id": "n01P",
+    "tavern": "力量（近卫军团 - 2）",
+    "stats": {
+      "str": 19,
+      "str_gain": 2.8,
+      "agi": 19,
+      "agi_gain": 2.2,
+      "intel": 15,
+      "intel_gain": 1.7,
+      "hp": 150,
+      "speed": 290,
+      "acquire": 600.0,
+      "attack_base": 25,
+      "attack_sides": 4,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.5,
+      "attack_backswing": 0.5,
+      "cast_point": 0.0,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.35,
+      "gold": 250,
+      "hero_abilities": [
+        "A03G",
+        "A03F",
+        "Aamk",
+        "A2AI",
+        "A0CL"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A03G",
+        "name": "火焰气息"
+      },
+      {
+        "index": 1,
+        "id": "A03F",
+        "name": "神龙摆尾"
+      },
+      {
+        "index": 2,
+        "id": "A2AI",
+        "name": "龙族血统"
+      },
+      {
+        "index": 3,
+        "id": "A0CL",
+        "name": "真龙形态"
+      }
+    ]
+  },
+  "N0MU": {
+    "id": "N0MU",
+    "name": "大地之灵",
+    "english": "Earth Spirit",
+    "local_id": "N01H",
+    "tavern_id": "n01P",
+    "tavern": "力量（近卫军团 - 2）",
+    "stats": {
+      "str": 21,
+      "str_gain": 2.9,
+      "agi": 17,
+      "intel": 18,
+      "intel_gain": 2.4,
+      "hp": 150,
+      "armor": 2,
+      "speed": 305,
+      "acquire": 600.0,
+      "attack_base": 24,
+      "attack_dice": 1,
+      "attack_sides": 11,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "cast_point": 0.01,
+      "cast_backswing": 0.0,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A2TJ",
+        "A2QI",
+        "A2UU",
+        "A0NR",
+        "A2TI"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2TJ",
+        "name": "巨石猛击"
+      },
+      {
+        "index": 1,
+        "id": "A2QI",
+        "name": "翻滚巨石"
+      },
+      {
+        "index": 2,
+        "id": "A2UU",
+        "name": "地磁之握"
+      },
+      {
+        "index": 3,
+        "id": "A2TI",
+        "name": "磁化"
+      }
+    ]
+  },
+  "N0MD": {
+    "id": "N0MD",
+    "name": "神谕者",
+    "english": "Oracle",
+    "local_id": "Huth",
+    "tavern_id": "n0GJ",
+    "tavern": "智力（近卫军团 - 2）",
+    "stats": {
+      "agi": 15,
+      "agi_gain": 1.7,
+      "intel": 23,
+      "intel_gain": 2.9,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "speed": 305,
+      "acquire": 800.0,
+      "attack_base": 21,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.4,
+      "attack_range": 620,
+      "cast_point": 0.3,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.25,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A2TF",
+        "A2QT",
+        "A2T5",
+        "A2SG"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2TF",
+        "name": "气运之末"
+      },
+      {
+        "index": 1,
+        "id": "A2QT",
+        "name": "命运敕令"
+      },
+      {
+        "index": 2,
+        "id": "A2T5",
+        "name": "涤罪之焰"
+      },
+      {
+        "index": 3,
+        "id": "A2SG",
+        "name": "虚妄诺言"
+      }
+    ]
+  },
+  "H0DO": {
+    "id": "H0DO",
+    "name": "天怒法师",
+    "english": "Skywrath Mage",
+    "local_id": "Hpb1",
+    "tavern_id": "n0GJ",
+    "tavern": "智力（近卫军团 - 2）",
+    "stats": {
+      "str": 19,
+      "str_gain": 1.5,
+      "agi": 13,
+      "agi_gain": 0.8,
+      "intel": 27,
+      "intel_gain": 3.6,
+      "hp": 150,
+      "armor": -1,
+      "speed": 325,
+      "acquire": 800.0,
+      "attack_base": 11,
+      "attack_dice": 1,
+      "attack_sides": 11,
+      "attack_period": 1.7,
+      "projectile_speed": 1000,
+      "attack_point": 0.4,
+      "attack_backswing": 0.78,
+      "cast_point": 0.1,
+      "cast_backswing": 1.08,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.1,
+      "gold": 250,
+      "xp": 33.0,
+      "hero_abilities": [
+        "Aamk",
+        "A2BE",
+        "A2HN",
+        "A2BG",
+        "A2IT"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2BE",
+        "name": "秘法箭"
+      },
+      {
+        "index": 1,
+        "id": "A2HN",
+        "name": "震荡射击"
+      },
+      {
+        "index": 2,
+        "id": "A2BG",
+        "name": "上古封印"
+      },
+      {
+        "index": 3,
+        "id": "A2IT",
+        "name": "神秘之耀"
+      }
+    ]
+  },
+  "E02X": {
+    "id": "E02X",
+    "name": "大魔导师",
+    "english": "Grand Magus",
+    "local_id": "Hmbr",
+    "tavern_id": "n0GJ",
+    "tavern": "智力（近卫军团 - 2）",
+    "stats": {
+      "str": 19,
+      "str_gain": 1.5,
+      "agi": 14,
+      "agi_gain": 1.6,
+      "intel": 27,
+      "intel_gain": 2.4,
+      "hp": 150,
+      "armor": 0,
+      "hp_regen": 0.25,
+      "speed": 290,
+      "acquire": 800.0,
+      "attack_base": 16,
+      "attack_dice": 1,
+      "attack_sides": 11,
+      "attack_period": 1.7,
+      "projectile_speed": 1125,
+      "cast_point": 0.1,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.15,
+      "gold": 250,
+      "abilities": [
+        "AInv",
+        "A27I",
+        "A27K",
+        "A27J"
+      ],
+      "hero_abilities": [
+        "A0NR",
+        "A27F",
+        "A27G",
+        "A27H",
+        "A27V"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A27F",
+        "name": "隔空取物"
+      },
+      {
+        "index": 1,
+        "id": "A27G",
+        "name": "弱化能流"
+      },
+      {
+        "index": 2,
+        "id": "A27H",
+        "name": "失效力场"
+      },
+      {
+        "index": 3,
+        "id": "A27V",
+        "name": "技能窃取"
+      }
+    ]
+  },
+  "H00K": {
+    "id": "H00K",
+    "name": "地精工程师",
+    "english": "Goblin Techies",
+    "local_id": "N01D",
+    "tavern_id": "n0GJ",
+    "tavern": "智力（近卫军团 - 2）",
+    "stats": {
+      "str": 17,
+      "agi": 14,
+      "agi_gain": 1.3,
+      "intel": 22,
+      "intel_gain": 2.9,
+      "hp": 150,
+      "armor": 6,
+      "acquire": 800.0,
+      "attack_base": 6,
+      "attack_dice": 1,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 700,
+      "attack_point": 0.5,
+      "attack_backswing": 0.5,
+      "cast_point": 0.0,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A0NR",
+        "A06H",
+        "A05J",
+        "A06B",
+        "A0AK"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A06H",
+        "name": "埋布地雷"
+      },
+      {
+        "index": 1,
+        "id": "A05J",
+        "name": "麻痹陷阱"
+      },
+      {
+        "index": 2,
+        "id": "A06B",
+        "name": "自杀攻击"
+      },
+      {
+        "index": 3,
+        "id": "A0AK",
+        "name": "遥控炸弹"
+      }
+    ]
+  },
+  "Hmkg": {
+    "id": "Hmkg",
+    "name": "食人魔魔法师",
+    "english": "Ogre Magi",
+    "local_id": "Nplh",
+    "tavern_id": "n0GJ",
+    "tavern": "智力（近卫军团 - 2）",
+    "stats": {
+      "str": 23,
+      "str_gain": 3.2,
+      "agi": 14,
+      "agi_gain": 1.55,
+      "intel": 17,
+      "intel_gain": 2.4,
+      "hp": 150,
+      "armor": 6,
+      "hp_regen": 2.5,
+      "speed": 295,
+      "acquire": 600.0,
+      "attack_base": 40,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.3,
+      "attack_backswing": 0.3,
+      "cast_point": 0.45,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.4,
+      "gold": 250,
+      "hero_abilities": [
+        "A011",
+        "A04W",
+        "A083",
+        "A088",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A011",
+        "name": "火焰爆轰"
+      },
+      {
+        "index": 1,
+        "id": "A04W",
+        "name": "引燃"
+      },
+      {
+        "index": 2,
+        "id": "A083",
+        "name": "嗜血术"
+      },
+      {
+        "index": 3,
+        "id": "A088",
+        "name": "多重施法"
+      }
+    ]
+  },
+  "Ntin": {
+    "id": "Ntin",
+    "name": "地精修补匠",
+    "english": "Tinker",
+    "local_id": "Ntin",
+    "tavern_id": "n0GJ",
+    "tavern": "智力（近卫军团 - 2）",
+    "stats": {
+      "str": 17,
+      "agi": 13,
+      "agi_gain": 1.2,
+      "intel": 27,
+      "intel_gain": 2.2,
+      "hp": 150,
+      "armor": 3,
+      "speed": 305,
+      "acquire": 800.0,
+      "attack_base": 21,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A065",
+        "A049",
+        "A05E",
+        "Aamk",
+        "A0BQ"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A065",
+        "name": "激光"
+      },
+      {
+        "index": 1,
+        "id": "A049",
+        "name": "热导飞弹"
+      },
+      {
+        "index": 2,
+        "id": "A05E",
+        "name": "机器人的进军"
+      },
+      {
+        "index": 3,
+        "id": "A0BQ",
+        "name": "再装填"
+      }
+    ]
+  },
+  "E00P": {
+    "id": "E00P",
+    "name": "双头龙",
+    "english": "Twin Head Dragon",
+    "local_id": "Ecen",
+    "tavern_id": "n0GJ",
+    "tavern": "智力（近卫军团 - 2）",
+    "stats": {
+      "str": 24,
+      "str_gain": 2.3,
+      "agi": 10,
+      "agi_gain": 1.2,
+      "intel": 28,
+      "intel_gain": 2.8,
+      "hp": 150,
+      "armor": 2,
+      "speed": 290,
+      "acquire": 800.0,
+      "attack_base": 14,
+      "attack_dice": 4,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 400,
+      "projectile_speed": 1100,
+      "attack_point": 0.4,
+      "attack_backswing": 0.5,
+      "cast_point": 0.65,
+      "cast_backswing": 0.3,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "xp": 33.0,
+      "hero_abilities": [
+        "A0O7",
+        "A0O6",
+        "A2VO",
+        "A0O5",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A0O7",
+        "name": "冰火交加"
+      },
+      {
+        "index": 1,
+        "id": "A0O6",
+        "name": "冰封路径"
+      },
+      {
+        "index": 2,
+        "id": "A2VO",
+        "name": "液态火"
+      },
+      {
+        "index": 3,
+        "id": "A0O5",
+        "name": "烈焰焚身"
+      }
+    ]
+  },
+  "Orkn": {
+    "id": "Orkn",
+    "name": "暗影萨满",
+    "english": "Shadow Shaman",
+    "local_id": "Oshd",
+    "tavern_id": "n0GJ",
+    "tavern": "智力（近卫军团 - 2）",
+    "stats": {
+      "str": 19,
+      "str_gain": 1.6,
+      "agi": 16,
+      "agi_gain": 1.6,
+      "intel": 21,
+      "intel_gain": 3.0,
+      "hp": 150,
+      "speed": 285,
+      "acquire": 800.0,
+      "attack_base": 25,
+      "attack_dice": 1,
+      "attack_sides": 8,
+      "attack_period": 1.7,
+      "attack_range": 500,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A00P",
+        "A0RX",
+        "A010",
+        "A00H"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A00P",
+        "name": "苍穹震击"
+      },
+      {
+        "index": 1,
+        "id": "A0RX",
+        "name": "妖术"
+      },
+      {
+        "index": 2,
+        "id": "A010",
+        "name": "枷锁"
+      },
+      {
+        "index": 3,
+        "id": "A00H",
+        "name": "群蛇守卫"
+      }
+    ]
+  },
+  "O00J": {
+    "id": "O00J",
+    "name": "裂魂人",
+    "english": "Spiritbreaker",
+    "local_id": "Ocb2",
+    "tavern_id": "n0LJ",
+    "tavern": "力量（天灾军团 - 2）",
+    "stats": {
+      "str": 29,
+      "str_gain": 2.4,
+      "agi": 17,
+      "agi_gain": 1.7,
+      "intel": 16,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "armor": 4,
+      "hp_regen": 0.75,
+      "mp_regen": 0.9,
+      "speed": 290,
+      "acquire": 600.0,
+      "attack_base": 29,
+      "attack_period": 1.9,
+      "attack_point": 0.6,
+      "attack_backswing": 0.3,
+      "cast_point": 0.69,
+      "cast_backswing": 0.5,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.2,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A1P8",
+        "A0G4",
+        "A0G5",
+        "A30F"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1P8",
+        "name": "暗影冲刺"
+      },
+      {
+        "index": 1,
+        "id": "A0G4",
+        "name": "神行太保"
+      },
+      {
+        "index": 2,
+        "id": "A0G5",
+        "name": "巨力重击"
+      },
+      {
+        "index": 3,
+        "id": "A30F",
+        "name": "幽冥一击"
+      }
+    ]
+  },
+  "UC11": {
+    "id": "UC11",
+    "name": "半人猛犸",
+    "english": "Magnataur",
+    "local_id": "N00Y",
+    "tavern_id": "n0LJ",
+    "tavern": "力量（天灾军团 - 2）",
+    "stats": {
+      "str": 21,
+      "str_gain": 2.75,
+      "agi": 15,
+      "agi_gain": 2.5,
+      "intel": 19,
+      "intel_gain": 1.65,
+      "hp": 150,
+      "armor": 3,
+      "hp_regen": 0.25,
+      "mp_regen": 0.8,
+      "speed": 315,
+      "acquire": 800.0,
+      "attack_base": 27,
+      "attack_dice": 1,
+      "attack_sides": 13,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "projectile_speed": 0,
+      "attack_point": 0.5,
+      "attack_backswing": 0.84,
+      "cast_point": 0.3,
+      "cast_backswing": 0.6,
+      "sight_day": 4,
+      "collision": 24.0,
+      "scale": 1.5,
+      "gold": 250,
+      "hero_abilities": [
+        "Aamk",
+        "A02S",
+        "A037",
+        "A1RD",
+        "A29L"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A02S",
+        "name": "震荡波"
+      },
+      {
+        "index": 1,
+        "id": "A037",
+        "name": "授予力量"
+      },
+      {
+        "index": 2,
+        "id": "A1RD",
+        "name": "獠牙冲刺"
+      },
+      {
+        "index": 3,
+        "id": "A29L",
+        "name": "两极反转"
+      }
+    ]
+  },
+  "U00K": {
+    "id": "U00K",
+    "name": "沙王",
+    "english": "Sand King",
+    "local_id": "O000",
+    "tavern_id": "n0LJ",
+    "tavern": "力量（天灾军团 - 2）",
+    "stats": {
+      "str": 18,
+      "str_gain": 2.6,
+      "agi": 19,
+      "agi_gain": 2.1,
+      "intel": 16,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "armor": 1,
+      "hp_regen": 0.25,
+      "speed": 300,
+      "acquire": 600.0,
+      "attack_base": 23,
+      "attack_sides": 9,
+      "attack_period": 1.7,
+      "attack_point": 0.53,
+      "attack_backswing": 0.47,
+      "cast_point": 0.0,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "hero_abilities": [
+        "A06R",
+        "A0H0",
+        "A06O",
+        "A0FA",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A06R",
+        "name": "掘地穿刺"
+      },
+      {
+        "index": 1,
+        "id": "A0H0",
+        "name": "沙尘暴"
+      },
+      {
+        "index": 2,
+        "id": "A06O",
+        "name": "腐尸毒"
+      },
+      {
+        "index": 3,
+        "id": "A0FA",
+        "name": "地震"
+      }
+    ]
+  },
+  "Ofar": {
+    "id": "Ofar",
+    "name": "潮汐猎人",
+    "english": "Tidehunter",
+    "local_id": "N00K",
+    "tavern_id": "n0LJ",
+    "tavern": "力量（天灾军团 - 2）",
+    "stats": {
+      "str": 22,
+      "str_gain": 3.0,
+      "agi": 15,
+      "agi_gain": 1.5,
+      "intel": 16,
+      "intel_gain": 1.7,
+      "hp": 150,
+      "armor": 2,
+      "speed": 305,
+      "attack_base": 23,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "projectile_speed": 0,
+      "attack_point": 0.6,
+      "attack_backswing": 0.56,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "xp": 10.0,
+      "hero_abilities": [
+        "A29I",
+        "A226",
+        "Aamk",
+        "A046",
+        "A04E"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A29I",
+        "name": "巨浪"
+      },
+      {
+        "index": 1,
+        "id": "A226",
+        "name": "海妖外壳"
+      },
+      {
+        "index": 2,
+        "id": "A046",
+        "name": "锚击"
+      },
+      {
+        "index": 3,
+        "id": "A04E",
+        "name": "毁灭"
+      }
+    ]
+  },
+  "N0MK": {
+    "id": "N0MK",
+    "name": "弧光守望者",
+    "english": "Arc Warden",
+    "local_id": "N013",
+    "tavern_id": "n0LI",
+    "tavern": "敏捷（天灾军团 - 2）",
+    "stats": {
+      "str": 24,
+      "str_gain": 2.6,
+      "agi": 15,
+      "agi_gain": 1.8,
+      "intel": 24,
+      "intel_gain": 2.1,
+      "hp": 150,
+      "armor": -1,
+      "mp_regen": 0.4,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 24,
+      "attack_dice": 1,
+      "attack_sides": 11,
+      "attack_period": 1.7,
+      "attack_range": 625,
+      "projectile_speed": 800,
+      "attack_point": 0.3,
+      "attack_backswing": 0.7,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.35,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "Aamk",
+        "A2LL",
+        "A2LM",
+        "A2M0",
+        "A2M1"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A2LL",
+        "name": "乱流"
+      },
+      {
+        "index": 1,
+        "id": "A2LM",
+        "name": "磁场"
+      },
+      {
+        "index": 2,
+        "id": "A2M0",
+        "name": "闪光怨灵"
+      },
+      {
+        "index": 3,
+        "id": "A2M1",
+        "name": "风暴双雄"
+      }
+    ]
+  },
+  "EC45": {
+    "id": "EC45",
+    "name": "虚空假面",
+    "english": "Faceless Void",
+    "local_id": "N012",
+    "tavern_id": "n0LI",
+    "tavern": "敏捷（天灾军团 - 2）",
+    "stats": {
+      "str": 23,
+      "str_gain": 1.6,
+      "agi": 23,
+      "agi_gain": 2.65,
+      "intel": 15,
+      "intel_gain": 1.5,
+      "hp": 150,
+      "armor": 2,
+      "hp_regen": 0.75,
+      "mp_regen": 1.0,
+      "speed": 300,
+      "acquire": 600.0,
+      "attack_base": 36,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_range": 128,
+      "projectile_speed": 900,
+      "attack_point": 0.5,
+      "attack_backswing": 0.56,
+      "cast_point": 0.35,
+      "sight_day": 6,
+      "collision": 24.0,
+      "scale": 1.3,
+      "gold": 250,
+      "abilities": [
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A081",
+        "Aamk",
+        "A0CZ",
+        "A0LK",
+        "A0J1"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A081",
+        "name": "时间漫游"
+      },
+      {
+        "index": 1,
+        "id": "A0CZ",
+        "name": "回到过去"
+      },
+      {
+        "index": 2,
+        "id": "A0LK",
+        "name": "时间锁定"
+      },
+      {
+        "index": 3,
+        "id": "A0J1",
+        "name": "时间结界"
+      }
+    ]
+  },
+  "H00V": {
+    "id": "H00V",
+    "name": "蛇发女妖",
+    "english": "Gorgon",
+    "local_id": "Hvsh",
+    "tavern_id": "n0LI",
+    "tavern": "敏捷（天灾军团 - 2）",
+    "stats": {
+      "str": 14,
+      "str_gain": 1.65,
+      "agi": 20,
+      "agi_gain": 2.5,
+      "intel": 19,
+      "intel_gain": 1.85,
+      "hp": 150,
+      "armor": 1,
+      "mp_regen": 0.5,
+      "speed": 290,
+      "acquire": 800.0,
+      "attack_base": 22,
+      "attack_dice": 1,
+      "attack_sides": 7,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "projectile_speed": 0,
+      "attack_point": 0.5,
+      "attack_backswing": 0.6,
+      "cast_backswing": 1.4,
+      "sight_day": 4,
+      "collision": 24.0,
+      "scale": 1.25,
+      "gold": 250,
+      "hero_abilities": [
+        "A1AT",
+        "A0G2",
+        "A0MP",
+        "A1C0",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1AT",
+        "name": "分裂箭"
+      },
+      {
+        "index": 1,
+        "id": "A0G2",
+        "name": "秘术异蛇"
+      },
+      {
+        "index": 2,
+        "id": "A0MP",
+        "name": "魔法护盾"
+      },
+      {
+        "index": 3,
+        "id": "A1C0",
+        "name": "石化凝视"
+      }
+    ]
+  },
+  "E002": {
+    "id": "E002",
+    "name": "闪电幽魂",
+    "english": "Lightning Revenant",
+    "local_id": "Ulic",
+    "tavern_id": "n0LI",
+    "tavern": "敏捷（天灾军团 - 2）",
+    "stats": {
+      "str": 21,
+      "str_gain": 2.3,
+      "agi": 22,
+      "agi_gain": 2.0,
+      "intel": 19,
+      "intel_gain": 1.8,
+      "hp": 150,
+      "hp_regen": 0.25,
+      "speed": 295,
+      "acquire": 800.0,
+      "attack_base": 22,
+      "attack_dice": 1,
+      "attack_sides": 3,
+      "attack_period": 1.7,
+      "attack_range": 475,
+      "projectile_speed": 2000,
+      "cast_backswing": 0.125,
+      "sight_day": 6,
+      "collision": 24.0,
+      "gold": 250,
+      "abilities": [
+        "A00W",
+        "AInv"
+      ],
+      "hero_abilities": [
+        "A1E7",
+        "A1DP",
+        "A1E6",
+        "A1AO",
+        "Aamk"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1E7",
+        "name": "等离子场"
+      },
+      {
+        "index": 1,
+        "id": "A1DP",
+        "name": "静电连接"
+      },
+      {
+        "index": 2,
+        "id": "A1E6",
+        "name": "不稳定电流"
+      },
+      {
+        "index": 3,
+        "id": "A1AO",
+        "name": "风暴之眼"
+      }
+    ]
+  },
+  "H071": {
+    "id": "H071",
+    "name": "鱼人夜行者",
+    "english": "Murloc Nightcrawler",
+    "local_id": "Ubal",
+    "tavern_id": "n0LI",
+    "tavern": "敏捷（天灾军团 - 2）",
+    "stats": {
+      "str": 21,
+      "str_gain": 1.8,
+      "agi": 21,
+      "intel": 16,
+      "intel_gain": 1.9,
+      "hp": 150,
+      "armor": 0,
+      "mp_regen": 0.5,
+      "speed": 305,
+      "acquire": 600.0,
+      "attack_base": 32,
+      "attack_dice": 1,
+      "attack_sides": 9,
+      "attack_period": 1.7,
+      "attack_range": 128,
+      "attack_point": 0.5,
+      "attack_backswing": 0.3,
+      "cast_point": 0.001,
+      "cast_backswing": 0.51,
+      "sight_day": 6,
+      "sight_night": 1800,
+      "collision": 8.0,
+      "scale": 1.25,
+      "gold": 250,
+      "hero_abilities": [
+        "A1IM",
+        "A1HR",
+        "Aamk",
+        "A1IN",
+        "A1J7"
+      ]
+    },
+    "skills": [
+      {
+        "index": 0,
+        "id": "A1IM",
+        "name": "黑暗契约"
+      },
+      {
+        "index": 1,
+        "id": "A1HR",
+        "name": "能量转移"
+      },
+      {
+        "index": 2,
+        "id": "A1IN",
+        "name": "突袭"
+      },
+      {
+        "index": 3,
+        "id": "A1J7",
+        "name": "暗影之舞"
+      }
+    ]
+  }
+}

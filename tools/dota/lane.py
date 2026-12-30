@@ -25,6 +25,15 @@ CAMP = {
     "reach_px": "positive_int", "period": "positive", "gold": "count", "xp": "count",
     "respawn_seconds": "positive",
 }
+WEAPON = {"dice": "positive_int", "sides": "positive_int", "base": "count", "attack_back": "nonnegative"}
+HERO_ATTACK = {**WEAPON, "hp_regen": "nonnegative"}
+TROOP_ATTACK = {**WEAPON, "point": "positive", "missile": "nonnegative", "hp_regen": "nonnegative", "mp": "count"}
+CENTAUR = {
+    **WEAPON, "point": "positive", "level": "positive_int", "hp": "positive_int", "mp": "count",
+    "hp_regen": "nonnegative", "armor": "number", "speed": "positive", "reach": "positive",
+    "acquire": "positive", "period": "positive", "gold": "count", "gold_dice": "positive_int",
+    "gold_sides": "positive_int", "xp": "count",
+}
 SCHEMA = {
     "waves": {
         "period": "positive", "melee_start": "positive_int", "ranged_start": "positive_int",
@@ -60,7 +69,18 @@ SCHEMA = {
         "last_hit_base": "count", "last_hit_dice": "positive_int", "last_hit_sides": "positive_int",
     },
     "core": {"hp": "positive_int", "damage": "positive_int", "reach_px": "positive_int", "period": "positive"},
-    "camps": {"slime": CAMP, "eye": CAMP},
+    "camps": "camps",
+    "opening": {
+        "seed": "count", "day_seconds": "positive", "hero_day": "positive", "hero_night": "positive",
+        "creep_day": "positive", "creep_night": "positive", "armor_per_agi": "ratio",
+        "soul_speed": "positive", "soul_tick": "positive", "aura_hero": "nonnegative", "aura_unit": "nonnegative",
+        "guard_distance": "positive", "return_time": "positive", "aggro_range": "positive",
+        "aggro_seconds": "positive", "aggro_cd": "positive", "ninja_mage": HERO_ATTACK,
+        "wind_hunter": HERO_ATTACK, "melee": TROOP_ATTACK,
+        "ranged": {**TROOP_ATTACK, "unec_point": "positive", "unec_back": "nonnegative"},
+        "outrunner": CENTAUR, "khan": CENTAUR,
+        "stomp": {key: "positive" for key in ("radius", "windup", "damage", "hero_stun", "unit_stun", "cost", "cooldown")},
+    },
     "field": {
         "recall_seconds": "positive", "camp_range_px": "positive", "melee_reach_px": "positive",
         "base_range_px": "positive", "base_hp_rate": "ratio", "base_mp_rate": "ratio",
@@ -79,6 +99,12 @@ def unique_object(pairs):
 
 def validate(value, rule=SCHEMA, path="lane"):
     """Return normalized fields in schema order, including explicit float literals."""
+    if rule == "camps":
+        if not isinstance(value, dict) or not value:
+            raise ValueError(f"{path}: expected a non-empty object")
+        if not {"slime", "eye"} <= value.keys():
+            raise ValueError(f"{path}: baseline camps slime and eye are required")
+        return {k: validate(v, CAMP, f"{path}.{k}") for k, v in value.items()}
     if isinstance(rule, dict):
         if not isinstance(value, dict):
             raise ValueError(f"{path}: expected an object")
@@ -121,6 +147,15 @@ def read_lane(path):
     for kind, row in data["creeps"].items():
         if row["gold_min"] > row["gold_max"]:
             raise ValueError(f"creeps.{kind}: gold_min exceeds gold_max")
+    opening = data["opening"]
+    if opening["ranged"]["missile"] <= 0 or opening["melee"]["missile"] != 0:
+        raise ValueError("opening: only the ranged creep launches a projectile")
+    if opening["ranged"]["unec_point"] >= data["creeps"]["ranged"]["period"]:
+        raise ValueError("opening.ranged.unec_point must precede the next attack")
+    for kind in ("outrunner", "khan", "melee", "ranged"):
+        row = opening[kind]
+        if row["point"] >= (row if "period" in row else data["creeps"][kind])["period"]:
+            raise ValueError(f"opening.{kind}: attack point must precede the next attack")
     kill = data["hero_kill"]
     if kill["streak_first"] > kill["streak_max"]:
         raise ValueError("hero_kill: streak_first exceeds streak_max")

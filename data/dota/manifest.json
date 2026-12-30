@@ -64,7 +64,7 @@
           "skills": {
             "gale": [
               "A0EY",
-              "A0EZ",
+              "A0FH",
               "A0F0"
             ],
             "plumes": [
@@ -96,7 +96,7 @@
     "catalog/maps.json": "ff7d4b048ab26447a062ccd402eade2af31ed1a8c270e1300afb2a6730bcd8c0",
     "reference/6.83d/abilities.json": "25d6e66e2c8b44a6e9ae746a83bc538265de1303367fa950050ba3665970dcc5",
     "reference/6.83d/items.json": "dbc673b2714813cec9bea6ac2bda9e1de8bf3fcfba7a8b3db1f9955104d0aa4f",
-    "reference/6.83d/opendota-683d.json": "22aacf40275640964dd4262a93fbc58107afa4d91e8ce45275649b55372ed7f1",
+    "reference/6.83d/opendota-683d.json": "dd64ef3bda2b624a24b385e1867b836ce6d8135bb9ab32519797b8131d009383",
     "reference/6.83d/recipes.json": "3f6a388139fd85f6a6bc73b57d04372a667f025ef7f71a38c004d12a11153aa4",
     "reference/6.83d/units.json": "cfb64a43fefa19e0ff386f304773a6beb8ea3734f613d7ab091a3a517527f2d6",
     "reference/dotawar-6.80/dotawar-680.json": "0ec158c159759052231a0e784c3b528a62239a882b305070fd85dc2141756a3c",

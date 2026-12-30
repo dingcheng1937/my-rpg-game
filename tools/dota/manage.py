@@ -8,6 +8,7 @@ from pathlib import Path
 import heroes
 import items
 import lane
+import replica
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data/dota"
@@ -92,6 +93,11 @@ def check_reference(manifest, version, tables, roster, game_heroes, shop):
         require({s["behavior"] for s in skills} == set(groups), f"{code} 技能组不符")
         require({v[0] for v in groups.values()} == set(by_id[code]["6.83d技能ID（原顺序）"].split(" / "))
                 and all(k in abilities for values in groups.values() for k in values), f"{code} 技能 ID 不符")
+    # The inactive A0EZ has the same cooldown. Check the actual trigger order.
+    gale = read(version["snapshot"])["gale"]
+    ids = playable["Nfir"]["skills"]["gale"]
+    razes = game_heroes["wind_hunter"]["skills"][0]["slots"]
+    require(ids == gale["spell_ids"] == [slot["spell_id"] for slot in razes], "三段影压的版本映射有误")
     for i, rule in enumerate(tables["recipes"], 1):
         item = shop[rule["shop_index"]]
         require(rule["number"] == i and item["id"] == rule["shop_id"] and item["parts"]
@@ -190,6 +196,7 @@ def main():
             find(project, args.term)
         else:
             sync(project, args.action == "build", args.sources)
+            replica.sync(args.action == "build")
     except (ValueError, OSError, KeyError, IndexError, TypeError, RecursionError, csv.Error) as exc:
         parser.exit(1, f"数据检查失败  {exc}\n")
 

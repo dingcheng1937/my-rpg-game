@@ -1,6 +1,7 @@
 """Offline tests for the data manager. No original maps or changes to project files needed."""
 from contextlib import redirect_stdout
 from io import StringIO
+import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -67,8 +68,26 @@ class ManagementTests(unittest.TestCase):
                 manage.sync(self.project, True, False)
                 write.assert_called_once_with(manage.lane.OUTPUT, manage.lane.render(data))
 
+    def test_wrong_raze_with_identical_cost_is_rejected(self):
+        groups = self.version["playable"]["Nfir"]["skills"]
+        with patch.dict(groups, {"gale": ["A0EY", "A0EZ", "A0F0"]}):
+            with self.assertRaisesRegex(ValueError, "影压"):
+                manage.sync(self.project, False, False)
+
+    def test_first_wave_timing_and_missile_bounds(self):
+        data = manage.lane.read_lane(manage.lane.SOURCE)
+        for unit, attr, value in [
+            ("ranged", "unec_point", 1.0), ("ranged", "missile", 0.0),
+            ("melee", "missile", 100.0), ("khan", "point", 1.5),
+            ("outrunner", "gold_dice", 0), ("stomp", "windup", 0.0),
+        ]:
+            with self.subTest(unit=unit, attr=attr), patch.dict(data["opening"][unit], {attr: value}):
+                with patch.object(Path, "read_text", return_value=json.dumps(data)):
+                    with self.assertRaisesRegex(ValueError, "opening"):
+                        manage.lane.read_lane(manage.lane.SOURCE)
+
     def test_lookup(self):
-        for term, result in [("影魔", "A0EY/A0EZ/A0F0"), ("火女", "H004"), ("A01F", "Osh1"),
+        for term, result in [("影魔", "A0EY/A0FH/A0F0"), ("火女", "H004"), ("A01F", "Osh1"),
                              ("神杖", "AghanimsScepterBasic")]:
             with self.subTest(term=term), redirect_stdout(StringIO()) as output:
                 manage.find(self.project, term)
