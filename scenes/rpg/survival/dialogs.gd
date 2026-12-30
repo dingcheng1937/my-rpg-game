@@ -303,7 +303,7 @@ func _manual(b) -> void:
 		_plate(Rect2(x,y-17,142,34),INK,RIM)
 		_label(lines[i][0],x+71,y,14,GOLD,true)
 		_label(lines[i][1],x+277,y,15,IVORY)
-	_label("分配技能后，按 K 可在脱战时换槽。按 G 合成时只花费缺件的金币。",640,501,16,MINT)
+	_label("脱战后按 K 换槽，按 L 切换 6 倍速。遇敌或收到追兵预警时自动恢复正常速度。",640,501,16,MINT)
 	_button(ABANDON,"放弃本局")
 	_button(SOUND,"音效已关闭" if game._muted else "音效已开启")
 	_primary(CONTINUE,"继续    Esc")

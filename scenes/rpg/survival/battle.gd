@@ -5,6 +5,7 @@ const Growth = preload("res://scenes/rpg/survival/growth.gd")
 const Items = preload("res://scenes/hunt/items.gd")
 const Orders = preload("res://scenes/rpg/survival/orders.gd")
 const WARNING_SECONDS := 12.0
+const TRAVEL_SPEED := 6
 var actors: Array[Member] = []
 var growth: Growth
 var seed_used: int
@@ -14,6 +15,7 @@ var rescues := 0
 var _reward_count := 0
 var _retry_at := 0.0
 var incoming := Vector2.ZERO
+var fast_travel := false
 var loot_roll := RandomNumberGenerator.new()
 var _opening_seal := false
 
@@ -65,6 +67,13 @@ func member_cue(kind: String, pos: Vector2, to: Vector2, value: float, h: Dictio
 
 func blocked() -> bool:
 	return phase != "fight" or not growth.pending.is_empty() or rescues > 0
+
+
+func can_speed_up() -> bool:
+	if blocked() or in_combat or boss_count>0 or clock+EPS>=next_boss_at-WARNING_SECONDS: return false
+	for h in party:
+		if h.hp>0 and h.order in ["attack","cast","channel"]: return false
+	return true
 
 
 func credit(member: Member, u: Dictionary, group: Dictionary) -> void:
@@ -296,7 +305,8 @@ func _project_views() -> void:
 
 func step(dt: float) -> void:
 	if blocked(): return
-	super(dt)
+	if fast_travel and not can_speed_up(): fast_travel = false
+	super(dt*TRAVEL_SPEED if fast_travel else dt)
 	_project_views()
 
 
@@ -324,6 +334,10 @@ func _tick(dt: float) -> void:
 		rescues = mini(_reward_count,party.size()-_living().size())
 		_reward_count = 0
 	growth.deal(party)
+	if fast_travel and not can_speed_up():
+		# Discard the unspent accelerated time before the next attack tick.
+		fast_travel = false
+		_remainder = 0.0
 	if blocked(): _remainder = 0.0
 
 

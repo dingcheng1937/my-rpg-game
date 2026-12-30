@@ -29,7 +29,7 @@ func _initialize() -> void:
 	await process_frame
 	path = "user://survival-ui-%d.cfg" % Time.get_ticks_usec()
 	_spawn()
-	for test in [_entry,_tactical,_opening,_sockets,_forge,_outcome]:
+	for test in [_entry,_tactical,_travel,_opening,_sockets,_forge,_outcome]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -159,6 +159,38 @@ func _opening() -> bool:
 	_check(not game.gear.visible and b.chests.is_empty() and b.loadout.bag.size()==count+1,"stow reward once")
 	_key(KEY_F)
 	_check(not game.gear.visible,"cannot reopen")
+	return true
+
+
+func _travel() -> bool:
+	game.start_run("survival",3)
+	_key(KEY_ENTER)
+	var b = game.battle
+	_click(game.hud.TRAVEL)
+	game._process(0.2)
+	_check(b.fast_travel and is_equal_approx(b.clock,1.2),"optional 6x fixed steps")
+	_key(KEY_P)
+	_key(KEY_L)
+	game._process(1.0)
+	_check(not b.fast_travel and is_equal_approx(b.clock,1.2),"tactical pause outranks travel")
+	_key(KEY_P)
+	_key(KEY_L)
+	b.clock = 167.5
+	game._process(0.8)
+	_check(not b.fast_travel and absf(b.clock-168.0)<0.02 and b.incoming!=Vector2.ZERO,"prealert stops accelerated time on exact tick")
+	game.start_run("survival",3)
+	b = game.battle
+	_key(KEY_ENTER)
+	_key(KEY_L)
+	_click(b.squads[0].home+game.field.position+Vector2(0,53),true)
+	game._process(1.0)
+	_check(not b.fast_travel and b.clock<5.0 and b.in_combat,"movement stops speeding at contact")
+	var before: float = b.clock
+	_key(KEY_L)
+	_check(not b.fast_travel,"cannot accelerate under attack")
+	game.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	game._process(1.0)
+	_check(game.tactical_pause and b.clock==before,"window focus loss freezes time")
 	return true
 
 

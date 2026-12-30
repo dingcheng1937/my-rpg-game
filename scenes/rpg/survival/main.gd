@@ -96,6 +96,7 @@ func _render(simulated: float) -> void:
 
 
 func _show(kind: String) -> void:
+	battle.fast_travel = false
 	panel = kind
 	aim_slot = -1
 	chosen = -1
@@ -275,6 +276,13 @@ func _action(action: Array) -> void:
 	if battle.blocked(): return
 	match action[0]:
 		"help","library": _show(action[0])
+		"travel":
+			if battle.fast_travel: battle.fast_travel = false
+			elif not tactical_pause and battle.can_speed_up(): battle.fast_travel = true
+			else: _notify("恢复行动且脱离战斗后可快进，追兵预警时自动停下")
+		"tactical_pause":
+			battle.fast_travel = false
+			super(action)
 		"bag","forge","chest": _open_gear(action[0])
 		"prime": _prime(action[1])
 		"team": _choose([0,1,2])
@@ -332,6 +340,7 @@ func _keyboard(key: Key) -> void:
 			KEY_B: _open_gear("bag")
 			KEY_G: _open_gear("forge")
 			KEY_K: _show("library")
+			KEY_L: _action(["travel"])
 			KEY_D: _action(["potion"])
 			KEY_T: _action(["mana"])
 			KEY_SPACE,KEY_P,KEY_TAB,KEY_A,KEY_H,KEY_S: super(key)
@@ -365,3 +374,11 @@ func _input(event: InputEvent) -> void:
 				_personal(name_key,point,target,_shift or event.shift_pressed)
 				return
 	super(event)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and battle != null:
+		_dragging = false
+		if panel.is_empty() and not gear.visible and not battle.blocked() and not tactical_pause:
+			aim_slot = -1
+			_action(["tactical_pause"])

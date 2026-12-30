@@ -14,6 +14,7 @@ const GUIDE := Rect2(1150,12,112,38)
 const NEXT := Rect2(15,75,230,36)
 const HOME := Rect2(250,75,114,36)
 const ALLY := Rect2(370,75,110,36)
+const TRAVEL := Rect2(1130,75,135,36)
 const COMMANDS := ["bag","forge","library","chest","potion","mana"]
 const TITLES := ["背包  B","合成  G","技能  K","开箱  F","D","T"]
 
@@ -36,6 +37,7 @@ func action_at(p: Vector2) -> Array:
 	if HOME.has_point(p): return ["focus"]
 	if ALLY.has_point(p): return ["team"]
 	if NEXT.has_point(p): return ["camp"]
+	if TRAVEL.has_point(p) and game.battle.incoming==Vector2.ZERO: return ["travel"]
 	for i in 3:
 		if _member(i,3).has_point(p): return ["select",i]
 	for i in 6:
@@ -224,6 +226,10 @@ func _guide_strip(b) -> void:
 		_plate(Rect2(977,75,288,36),Color("351f25"),RED)
 		_label("追兵将从%s来袭    ·    %d 秒" % [_bearing(b.hero.pos,b.incoming),
 			ceili(b.next_boss_at-b.clock)],1121,93,16,RED,true)
+	else:
+		var available: bool = not game.tactical_pause and b.can_speed_up()
+		_plate(TRAVEL,Color("30564b") if b.fast_travel else Color(INK,0.90),GOLD if _hover(TRAVEL) or b.fast_travel else RIM)
+		_label("快进 ×6    L" if b.fast_travel else "赶路快进  L",1197,93,15,GOLD if b.fast_travel else (MINT if available else RIM),true)
 	var a = b.current()
 	var labels := PackedStringArray()
 	for text in [a.spells.status(a),a.item_effects.status(a),a.supplies.status(a)]:
@@ -260,6 +266,7 @@ func _prompt(b) -> void:
 	elif hint.is_empty() and b.kills == 0: hint = "右键移动或集火    ·    Tab 切换主控    ·    Q 施法"
 	if _hover(MAP): hint = "左键查看  ·  右键前往       营地为铜点，宝箱为金色，追兵为红色"
 	if _hover(NEXT): hint = "点击查看目标    ·    空格回到主控"
+	if _hover(TRAVEL) and b.incoming==Vector2.ZERO: hint = "脱战可选 6 倍速    ·    遭遇敌人或收到预警时自动恢复"
 	for i in 6:
 		if _hover(_socket(i)):
 			var id: int = l.slots[i]
