@@ -1,0 +1,132 @@
+{
+  "helmDown": [
+    "......##......",
+    "....##hg##....",
+    "...#ddgcba#...",
+    "..#dfccdbba#..",
+    ".#dcbbbbbbba#.",
+    "#fffeeeeddddc#",
+    ".##ah#ef#ha##.",
+    "..#aa#ed#aa#.."
+  ],
+  "helmUp": [
+    "......##......",
+    "....##hg##....",
+    "...#ddgcba#...",
+    "..#dccabcca#..",
+    ".#dcbbabbbba#.",
+    "#feeeeeddddcc#",
+    ".##aabccbaa##.",
+    "..#kabccbak#.."
+  ],
+  "helmRight": [
+    ".....##.......",
+    "...##hg##.....",
+    "..#cddccba#...",
+    "..#dcbbadba#..",
+    ".#cbbbbabbbc#.",
+    "#eeddddeeffff#",
+    ".#abbaaa#g#e#.",
+    "..#aaaak##ed#."
+  ],
+  "torsoDown": [
+    "..######..",
+    ".#bbddba#.",
+    "#adcaaccb#",
+    "#acbbcbba#",
+    "#kmlhglkk#",
+    "#adcabcba#",
+    ".#a####a#."
+  ],
+  "torsoUp": [
+    "..######..",
+    ".#bbbbba#.",
+    "#adcaaccb#",
+    "#acbababa#",
+    "#kllkkllk#",
+    "#abdccbaa#",
+    ".#a####a#."
+  ],
+  "torsoRight": [
+    "..####...",
+    ".#acbca#.",
+    "#abacbcc#",
+    "#bcbabca#",
+    "#kkllklg#",
+    "#acdcbba#",
+    ".#a###b#."
+  ],
+  "arm": [
+    ".##.",
+    "#dc#",
+    "#fb#",
+    "#ka#",
+    "#lk#",
+    ".##."
+  ],
+  "braced": [
+    ".###.",
+    "#dcb#",
+    "#efb#",
+    "##ka#",
+    ".#ml#",
+    "..##."
+  ],
+  "fist": [
+    ".###.",
+    "#eca#",
+    "#blm#",
+    "#alk#",
+    ".###."
+  ],
+  "neckDown": [
+    "#rs....sr#",
+    ".#tsssst#.",
+    "..#rstr#.."
+  ],
+  "neckUp": [
+    "#r......r#",
+    ".#tssssr#.",
+    "..##rt##..",
+    "....st#...",
+    "....rs#...",
+    "...#st#...",
+    "...#r#...."
+  ],
+  "neckRight": [
+    ".rr.....#.",
+    "#tsrrrrss#",
+    ".#rstttsr#"
+  ],
+  "tail": [
+    "...#r#",
+    "..#ss#",
+    ".#tr#.",
+    "#sr#..",
+    ".##..."
+  ],
+  "boot": [
+    ".##.",
+    "#lk#",
+    "#ml#",
+    "####"
+  ],
+  "foot": [
+    ".##.",
+    "#kk#",
+    "#ll#",
+    "####"
+  ],
+  "sideBoot": [
+    ".##..",
+    "#lk#.",
+    "#lml#",
+    "#####"
+  ],
+  "sideUp": [
+    ".##..",
+    "#kk#.",
+    "#kll#",
+    "#####"
+  ]
+}

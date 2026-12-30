@@ -1,0 +1,10 @@
+# 部件和色板是可编辑源文件。以下文件由 guard_art.gd 生成。
+/atlas.png
+/proof.png
+/guard.generated.psd
+
+# 本地改色对照及实机录制
+/recolor.png
+/charge.png
+/charge-ochre.png
+/charge.mp4
