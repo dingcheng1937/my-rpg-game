@@ -9,6 +9,13 @@ var sound_dic: Dictionary = {
 
 @export var stream_players: Array[AudioStreamPlayer]
 
+func _enter_tree() -> void:
+	# Headless battle tests can exit before Vorbis finishes its first mix.
+	# Disable autoplay before the player enters the tree in those runs.
+	if DisplayServer.get_name() == "headless":
+		$Music.autoplay = false
+
+
 func play(type: int) -> void:
 	var stream_pla = get_free_stream_player()
 	if not stream_pla:
