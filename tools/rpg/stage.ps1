@@ -3,15 +3,15 @@
 # & $godot --headless --path $stage --import
 # Stage the actual working files, including any uncommitted changes.
 [CmdletBinding()]
-param([switch] $Tactics, [switch] $Journey)
+param([switch] $Tactics, [switch] $Journey, [switch] $Defense)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$main = if ($Journey) { 'scenes/rpg/tactics/journey.tscn' } elseif ($Tactics) { 'scenes/rpg/tactics/tactics.tscn' } else { 'scenes/rpg/main.tscn' }
+$main = if ($Defense) { 'scenes/rpg/tactics/defense.tscn' } elseif ($Journey) { 'scenes/rpg/tactics/journey.tscn' } elseif ($Tactics) { 'scenes/rpg/tactics/tactics.tscn' } else { 'scenes/rpg/main.tscn' }
 $rpg = @(Get-ChildItem -LiteralPath "$root/scenes/rpg" -Recurse -File |
     Where-Object Extension -In '.gd','.tscn' |
     ForEach-Object { [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\','/') } | Sort-Object)
-$entries = @('scenes/rpg/main.tscn', 'scenes/rpg/hunt_party.tscn', 'scenes/rpg/tactics/tactics.tscn', 'scenes/rpg/tactics/journey.tscn')
+$entries = @('scenes/rpg/main.tscn', 'scenes/rpg/hunt_party.tscn', 'scenes/rpg/tactics/tactics.tscn', 'scenes/rpg/tactics/journey.tscn', 'scenes/rpg/tactics/defense.tscn')
 foreach ($entry in $entries) {
     if ($entry -cnotin $rpg) { throw "Missing RPG scene: $entry" }
 }

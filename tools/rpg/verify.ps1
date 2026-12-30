@@ -5,11 +5,12 @@ param(
     [string] $Godot = 'D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe',
     [switch] $ExportWindows,
     [switch] $Tactics,
-    [switch] $Journey
+    [switch] $Journey,
+    [switch] $Defense
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$project = & (Join-Path $PSScriptRoot 'stage.ps1') -Tactics:$Tactics -Journey:$Journey
+$project = & (Join-Path $PSScriptRoot 'stage.ps1') -Tactics:$Tactics -Journey:$Journey -Defense:$Defense
 $folder = Split-Path -Parent $project
 $manifest = Get-Content -LiteralPath "$folder/manifest.json" -Raw | ConvertFrom-Json
 Write-Output "Snapshot: $folder ($($manifest.files.Count) files)"
@@ -29,7 +30,7 @@ function Invoke-SquadCheck([string] $label, [string[]] $arguments) {
         if (!($output -match '\b[1-9]\d* checks, 0 failures$')) {
             throw "No passing test summary for $label. Inspect $log"
         }
-        $output | Where-Object {$_ -match 'checks|failures|v4 | damage |camp won|^Journey '}
+        $output | Where-Object {$_ -match 'checks|failures|v4 | damage |camp won|^Journey |^Defense '}
     } else { Write-Output "$label OK" }
 }
 Invoke-SquadCheck 'import' @('--import')
@@ -58,7 +59,7 @@ debug/export_console_wrapper=0
 application/modify_resources=false
 '@
 [IO.File]::WriteAllText("$project/export_presets.cfg",$preset)
-$app = if ($Journey) { 'EmberJourney' } elseif ($Tactics) { 'EmberTactics' } else { 'EmberSquad' }
+$app = if ($Defense) { 'EmberDefense' } elseif ($Journey) { 'EmberJourney' } elseif ($Tactics) { 'EmberTactics' } else { 'EmberSquad' }
 $build = Join-Path $PSScriptRoot "../../build/$app"
 [void][IO.Directory]::CreateDirectory($build)
 $name = $app
@@ -67,18 +68,20 @@ $binary = Join-Path $folder "$name.exe"
 Invoke-SquadCheck 'export' @('--export-release','Windows Desktop',$binary)
 if (!(Test-Path -LiteralPath $binary)) { throw 'Missing Windows executable' }
 $resources = @('rpg/party_battle.gdc','rpg/party_field.gdc','rpg/hunt_battle.gdc','hunt/combat.gdc','hunt/spellcraft.gdc')
-if ($Journey -or $Tactics) {
+$hasTactics = $Defense -or $Journey -or $Tactics
+if ($hasTactics) {
     $resources += 'rpg/journey_battle.gdc','rpg/tactics/journey_art.gdc','rpg/tactics/journey_hud.gdc'
+    $resources += 'rpg/defense_battle.gdc','rpg/defense/abilities.gdc','rpg/defense/economy.gdc','rpg/tactics/defense_hud.gdc'
 }
 foreach ($resource in $resources) {
     if (!(Select-String -LiteralPath "$folder/export.log" -SimpleMatch $resource -Quiet)) {
         throw "Export is missing $resource"
     }
 }
-$defaultScene = if ($Journey) { 'journey' } elseif ($Tactics) { 'hunt' } else { 'practice' }
-$startupName = if ($Tactics -or $Journey) { 'EmberTactics' } else { 'EmberSquad' }
+$defaultScene = if ($Defense) { 'defense' } elseif ($Journey) { 'journey' } elseif ($Tactics) { 'hunt' } else { 'practice' }
+$startupName = if ($hasTactics) { 'EmberTactics' } else { 'EmberSquad' }
 $modes = @('practice','hunt','pressure')
-if ($Tactics -or $Journey) { $modes += 'journey' }
+if ($hasTactics) { $modes += 'journey','defense' }
 foreach ($scene in $modes) {
     $log = "standalone-$scene.log"
     $arguments = @('--headless','--verbose','--quit-after','12','--log-file',$log)

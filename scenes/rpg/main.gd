@@ -21,7 +21,7 @@ const SOUNDS := {
 	"pickup": preload("res://Audio/Sounds/Bonus/Coin.wav")
 }
 
-@export_enum("practice","hunt","pressure","journey") var initial_mode := "practice"
+@export_enum("practice","hunt","pressure","journey","defense") var initial_mode := "practice"
 @export_range(1,6) var initial_size := 3
 var modes := Hud.MODES
 var battle
