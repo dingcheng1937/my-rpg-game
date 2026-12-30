@@ -12,6 +12,7 @@
 # 本机编辑器路径、工具缓存和运行记录
 /.vscode/settings.json
 /.playwright-mcp/
+/面板入口.html
 /.workbuddy/memory/
 __pycache__/
 *.pyc
@@ -24,3 +25,8 @@ __pycache__/
 *~
 Thumbs.db
 desktop.ini
+
+# 素材包的预览文件仅供本地挑选，实际动画帧和图集继续跟踪。
+/Sprites/**/*[Pp]review*.gif
+/Sprites/**/*[Pp]review*.png
+/Sprites/**/*[Pp]review*.png.import
