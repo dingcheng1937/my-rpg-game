@@ -1,0 +1,123 @@
+{
+  "gap": 3.2,
+  "guard1": {
+    "armor": 2,
+    "dmg": 34,
+    "max_hp": 108,
+    "name": "盾卫",
+    "period": 1.8,
+    "power": 34
+  },
+  "guard2": {
+    "armor": 2.2,
+    "dmg": 82,
+    "max_hp": 137,
+    "name": "盾卫",
+    "period": 1.8,
+    "power": 82
+  },
+  "guard6": {
+    "armor": 3,
+    "dmg": 105,
+    "max_hp": 253,
+    "name": "盾卫",
+    "period": 1.8,
+    "power": 105
+  },
+  "healer1": {
+    "armor": 0,
+    "dmg": 23.12,
+    "max_hp": 86,
+    "name": "治疗者",
+    "period": 2.05,
+    "power": 44
+  },
+  "healer2": {
+    "armor": 0.2,
+    "dmg": 55.760000000000005,
+    "max_hp": 115,
+    "name": "治疗者",
+    "period": 2.05,
+    "power": 53
+  },
+  "healer6": {
+    "armor": 1,
+    "dmg": 71.4,
+    "max_hp": 231,
+    "name": "治疗者",
+    "period": 2.05,
+    "power": 89
+  },
+  "mage": {
+    "agility": 18,
+    "armor": 1.5714285714285716,
+    "cooldown": 8.5,
+    "cost": 100,
+    "dmg": 45.5,
+    "guard_hit": 74.93472584856397,
+    "hp_regen": 0.85,
+    "max_hp": 530,
+    "max_mp": 377,
+    "period": 1.4406779661016949,
+    "power": 110,
+    "regen": 1.17,
+    "resistance": 0.25,
+    "skill": "炎潮"
+  },
+  "ranger": {
+    "agility": 26,
+    "armor": 2.7142857142857144,
+    "cooldown": 6,
+    "cost": 50,
+    "dmg": 44,
+    "guard_hit": 70.51597051597054,
+    "hp_regen": 1.17,
+    "max_hp": 511,
+    "max_mp": 247,
+    "period": 1.126984126984127,
+    "power": 111,
+    "regen": 0.86,
+    "resistance": 0.25,
+    "skill": "穿林箭"
+  },
+  "sniper1": {
+    "armor": 0,
+    "dmg": 23.12,
+    "max_hp": 86,
+    "name": "狙击手",
+    "period": 2.05,
+    "power": 44
+  },
+  "sniper2": {
+    "armor": 0.2,
+    "dmg": 55.760000000000005,
+    "max_hp": 115,
+    "name": "狙击手",
+    "period": 2.05,
+    "power": 53
+  },
+  "sniper6": {
+    "armor": 1,
+    "dmg": 71.4,
+    "max_hp": 231,
+    "name": "狙击手",
+    "period": 2.05,
+    "power": 89
+  },
+  "vanguard": {
+    "agility": 20,
+    "armor": 3.857142857142857,
+    "cooldown": 6,
+    "cost": 55,
+    "dmg": 62,
+    "guard_hit": 66.58932714617174,
+    "hp_regen": 1.7,
+    "max_hp": 738,
+    "max_mp": 286,
+    "period": 1.4258333333333333,
+    "power": 105,
+    "regen": 1.13,
+    "resistance": 0.25,
+    "skill": "弧光斩"
+  }
+}
