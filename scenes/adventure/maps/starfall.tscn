@@ -1,0 +1,367 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/adventure/map.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/adventure/site.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/adventure/objective.tscn" id="3"]
+
+[node name="Starfall" type="Node2D"]
+script = ExtResource("1")
+title = "星火谷"
+required = 2
+
+[node name="Start" parent="." instance=ExtResource("2")]
+position = Vector2(2400, 1650)
+kind = "spawn"
+title = "启星台"
+roads = PackedStringArray("EastWatch", "SouthCamp", "Merchant", "Summit")
+
+[node name="EastWatch" parent="." instance=ExtResource("2")]
+position = Vector2(2740, 1580)
+kind = "camp"
+title = "旧哨所"
+roads = PackedStringArray("Raider", "Ruin")
+level = 1
+lineup = "GG"
+
+[node name="Raider" parent="." instance=ExtResource("2")]
+position = Vector2(3530, 1050)
+kind = "camp"
+title = "狼烟寨"
+roads = PackedStringArray("Summit", "HighPass")
+level = 2
+lineup = "GGS"
+
+[node name="SouthCamp" parent="." instance=ExtResource("2")]
+position = Vector2(1680, 2540)
+kind = "camp"
+title = "南林营"
+roads = PackedStringArray("Merchant", "River")
+level = 2
+lineup = "GCG"
+
+[node name="Merchant" parent="." instance=ExtResource("2")]
+position = Vector2(1020, 1540)
+kind = "shop"
+title = "神秘商店"
+roads = PackedStringArray("WestRoad")
+
+[node name="Summit" parent="." instance=ExtResource("2")]
+position = Vector2(2360, 510)
+kind = "boss"
+title = "星陨守卫"
+roads = PackedStringArray("WestRoad")
+level = 4
+lineup = "BG"
+
+[node name="Ruin" parent="." instance=ExtResource("2")]
+position = Vector2(3820, 2550)
+kind = "ruin"
+title = "暮星遗迹"
+roads = PackedStringArray("River")
+radius = 145.0
+
+[node name="WestRoad" parent="." instance=ExtResource("2")]
+position = Vector2(1420, 850)
+kind = "camp"
+title = "古树岗"
+level = 2
+lineup = "SG"
+
+[node name="River" parent="." instance=ExtResource("2")]
+position = Vector2(2830, 2580)
+kind = "camp"
+title = "林间巡队"
+roads = PackedStringArray("EastWatch")
+level = 2
+lineup = "SGG"
+
+[node name="HighPass" parent="." instance=ExtResource("2")]
+position = Vector2(4140, 620)
+kind = "camp"
+title = "瞭望台"
+level = 3
+lineup = "CGH"
+
+[node name="Oak" parent="." instance=ExtResource("2")]
+position = Vector2(870, 2370)
+kind = "camp"
+title = "橡木岗"
+roads = PackedStringArray("SouthCamp")
+level = 1
+lineup = "GS"
+
+[node name="Crossing" parent="." instance=ExtResource("2")]
+position = Vector2(1790, 1500)
+kind = "camp"
+title = "林道"
+level = 1
+lineup = "GG"
+
+[node name="Hollow" parent="." instance=ExtResource("2")]
+position = Vector2(3210, 600)
+kind = "camp"
+title = "石窟"
+level = 3
+lineup = "SG"
+
+[node name="FarCamp" parent="." instance=ExtResource("2")]
+position = Vector2(4360, 2160)
+kind = "camp"
+title = "东岗"
+roads = PackedStringArray("Ruin")
+level = 2
+lineup = "GSG"
+
+[node name="FarWest" parent="." instance=ExtResource("2")]
+position = Vector2(525, 630)
+kind = "camp"
+title = "守林人"
+roads = PackedStringArray("WestRoad")
+level = 2
+lineup = "CHG"
+
+[node name="Coast" parent="." instance=ExtResource("2")]
+position = Vector2(3180, 2950)
+kind = "camp"
+title = "伐木场"
+level = 3
+lineup = "HGG"
+
+[node name="Grove1" parent="." instance=ExtResource("2")]
+position = Vector2(2110, 1510)
+kind = "tree"
+radius = 54.0
+
+[node name="Grove2" parent="." instance=ExtResource("2")]
+position = Vector2(2670, 1840)
+kind = "tree"
+radius = 55.0
+
+[node name="Grove3" parent="." instance=ExtResource("2")]
+position = Vector2(2120, 1810)
+kind = "rock"
+radius = 40.0
+
+[node name="Grove4" parent="." instance=ExtResource("2")]
+position = Vector2(2540, 1400)
+kind = "rock"
+radius = 47.0
+
+[node name="Grove5" parent="." instance=ExtResource("2")]
+position = Vector2(2960, 1430)
+kind = "tree"
+radius = 56.0
+
+[node name="Grove6" parent="." instance=ExtResource("2")]
+position = Vector2(1910, 2040)
+kind = "tree"
+radius = 52.0
+
+[node name="Grove7" parent="." instance=ExtResource("2")]
+position = Vector2(1520, 1860)
+kind = "tree"
+radius = 63.0
+
+[node name="Grove8" parent="." instance=ExtResource("2")]
+position = Vector2(3310, 2180)
+kind = "tree"
+radius = 57.0
+
+[node name="Grove9" parent="." instance=ExtResource("2")]
+position = Vector2(3380, 1320)
+kind = "rock"
+radius = 46.0
+
+[node name="Grove10" parent="." instance=ExtResource("2")]
+position = Vector2(3640, 810)
+kind = "tree"
+radius = 58.0
+
+[node name="Grove11" parent="." instance=ExtResource("2")]
+position = Vector2(960, 1190)
+kind = "tree"
+radius = 64.0
+
+[node name="Grove12" parent="." instance=ExtResource("2")]
+position = Vector2(1200, 1690)
+kind = "rock"
+radius = 37.0
+
+[node name="Grove13" parent="." instance=ExtResource("2")]
+position = Vector2(1970, 690)
+kind = "tree"
+radius = 68.0
+
+[node name="Grove14" parent="." instance=ExtResource("2")]
+position = Vector2(2650, 690)
+kind = "tree"
+radius = 70.0
+
+[node name="Grove15" parent="." instance=ExtResource("2")]
+position = Vector2(2510, 1020)
+kind = "rock"
+radius = 44.0
+
+[node name="Grove16" parent="." instance=ExtResource("2")]
+position = Vector2(2030, 1030)
+kind = "tree"
+radius = 56.0
+
+[node name="Grove17" parent="." instance=ExtResource("2")]
+position = Vector2(1275, 2680)
+kind = "tree"
+radius = 48.0
+
+[node name="Grove18" parent="." instance=ExtResource("2")]
+position = Vector2(1660, 2860)
+kind = "tree"
+radius = 67.0
+
+[node name="Grove19" parent="." instance=ExtResource("2")]
+position = Vector2(3120, 1730)
+kind = "rock"
+radius = 48.0
+
+[node name="Grove20" parent="." instance=ExtResource("2")]
+position = Vector2(3560, 2370)
+kind = "tree"
+radius = 66.0
+
+[node name="Grove21" parent="." instance=ExtResource("2")]
+position = Vector2(3920, 2090)
+kind = "rock"
+radius = 58.0
+
+[node name="Grove22" parent="." instance=ExtResource("2")]
+position = Vector2(3800, 1350)
+kind = "tree"
+radius = 64.0
+
+[node name="Grove23" parent="." instance=ExtResource("2")]
+position = Vector2(2780, 2280)
+kind = "rock"
+radius = 45.0
+
+[node name="Grove24" parent="." instance=ExtResource("2")]
+position = Vector2(1630, 2250)
+kind = "tree"
+radius = 65.0
+
+[node name="Grove25" parent="." instance=ExtResource("2")]
+position = Vector2(3100, 980)
+kind = "tree"
+radius = 48.0
+
+[node name="Grove26" parent="." instance=ExtResource("2")]
+position = Vector2(4070, 2670)
+kind = "tree"
+radius = 65.0
+
+[node name="Grove27" parent="." instance=ExtResource("2")]
+position = Vector2(600, 1620)
+kind = "rock"
+radius = 50.0
+
+[node name="Grove28" parent="." instance=ExtResource("2")]
+position = Vector2(850, 1920)
+kind = "tree"
+radius = 58.0
+
+[node name="Grove29" parent="." instance=ExtResource("2")]
+position = Vector2(610, 2620)
+kind = "tree"
+radius = 53.0
+
+[node name="Grove30" parent="." instance=ExtResource("2")]
+position = Vector2(1250, 510)
+kind = "rock"
+radius = 65.0
+
+[node name="Grove31" parent="." instance=ExtResource("2")]
+position = Vector2(2180, 2730)
+kind = "rock"
+radius = 61.0
+
+[node name="Grove32" parent="." instance=ExtResource("2")]
+position = Vector2(600, 990)
+kind = "tree"
+radius = 62.0
+
+[node name="Grove33" parent="." instance=ExtResource("2")]
+position = Vector2(4160, 1010)
+kind = "rock"
+radius = 54.0
+
+[node name="Grove34" parent="." instance=ExtResource("2")]
+position = Vector2(4230, 1550)
+kind = "tree"
+radius = 47.0
+
+[node name="Grove35" parent="." instance=ExtResource("2")]
+position = Vector2(2390, 2410)
+kind = "tree"
+radius = 49.0
+
+[node name="Grove36" parent="." instance=ExtResource("2")]
+position = Vector2(2370, 2020)
+kind = "tree"
+radius = 55.0
+
+[node name="Grove37" parent="." instance=ExtResource("2")]
+position = Vector2(3070, 1260)
+kind = "rock"
+radius = 45.0
+
+[node name="Grove38" parent="." instance=ExtResource("2")]
+position = Vector2(3220, 2580)
+kind = "tree"
+radius = 62.0
+
+[node name="Grove39" parent="." instance=ExtResource("2")]
+position = Vector2(1960, 1260)
+kind = "rock"
+radius = 37.0
+
+[node name="Grove40" parent="." instance=ExtResource("2")]
+position = Vector2(2620, 3000)
+kind = "tree"
+radius = 55.0
+
+[node name="Grove41" parent="." instance=ExtResource("2")]
+position = Vector2(4140, 2840)
+kind = "tree"
+radius = 50.0
+
+[node name="Grove42" parent="." instance=ExtResource("2")]
+position = Vector2(3780, 520)
+kind = "tree"
+radius = 48.0
+
+[node name="Grove43" parent="." instance=ExtResource("2")]
+position = Vector2(3740, 1670)
+kind = "tree"
+radius = 44.0
+
+[node name="DefeatCaptain" parent="." instance=ExtResource("3")]
+objective_id = "raid"
+title = "击败山寨队长"
+event = "captain_defeated"
+target = NodePath("../Raider")
+gold = 420
+restore_percent = 25
+
+[node name="ClearSouth" parent="." instance=ExtResource("3")]
+objective_id = "clear"
+title = "清剿南林营"
+event = "camp_cleared"
+target = NodePath("../SouthCamp")
+gold = 250
+restore_percent = 25
+bonus_chest = true
+
+[node name="DiscoverShop" parent="." instance=ExtResource("3")]
+objective_id = "trade"
+title = "发现神秘商店"
+event = "shop_discovered"
+target = NodePath("../Merchant")
+gold = 360
