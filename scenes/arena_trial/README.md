@@ -1,6 +1,6 @@
 # 烬林 · 守誓
 
-双击 [EmberOath-v2.exe](../../build/EmberOath-v2/EmberOath-v2.exe) 即可在 Windows 64 位系统上游玩。也可以在 Godot 4.8 打开 [main.tscn](main.tscn) 后按 F6。工程默认入口仍是城镇。
+在 Godot 4.8 打开 [main.tscn](main.tscn) 后按 F6 即可游玩。按文末命令打包后，也可以在 Windows 64 位系统上双击 `build/EmberOath-v2/EmberOath-v2.exe` 启动。工程默认入口仍是城镇。
 
 ## 第一战
 

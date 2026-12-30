@@ -1,6 +1,6 @@
 # 烬林前线 · 单路对决
 
-在 Godot 4.8 中打开 `scenes/frontline/main.tscn`，按 F6 单独运行场景。工程原来的主入口保持不变。[试玩说明](../../build/EmberFront-v5/试玩说明.md) 包含操作、出装和示例截图。
+在 Godot 4.8 中打开 `scenes/frontline/main.tscn`，按 F6 单独运行场景。工程原来的主入口保持不变。[试玩说明](../../docs/frontline/ember-front-v5/试玩说明.md) 包含操作、出装和示例截图。
 
 ## 对战规则在何处修改
 
