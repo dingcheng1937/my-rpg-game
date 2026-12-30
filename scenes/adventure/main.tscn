@@ -1,0 +1,9 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/adventure/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/adventure/maps/starfall.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/adventure/maps/dusk.tscn" id="3"]
+
+[node name="EmberAdventure" type="Node2D"]
+script = ExtResource("1")
+maps = Array[PackedScene]([ExtResource("2"), ExtResource("3")])

@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/adventure/maps/starfall.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/adventure/objective.tscn" id="2"]
+
+[node name="Dusk" instance=ExtResource("1")]
+title = "暮星渡"
+required = 3
+
+[node name="Merchant" parent="." index="4"]
+position = Vector2(3790, 1890)
+roads = PackedStringArray("Ruin", "Raider")
+
+[node name="FindRuin" parent="." instance=ExtResource("2")]
+objective_id = "ruin"
+title = "到达暮星遗迹"
+event = "area_entered"
+target = NodePath("../Ruin")
+gold = 230
+restore_percent = 40
