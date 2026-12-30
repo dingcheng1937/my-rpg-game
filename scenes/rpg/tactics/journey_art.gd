@@ -74,7 +74,8 @@ static func _bivouac(f, p: Vector2) -> void:
 	f._gem(lamp, 4, Color("fffcc4"))
 	# The broken ring marks the exact rest range, independent of selection.
 	var r: float = f.b.FIRE_RADIUS
-	var light := Color("ffd27e") if f.b.rest_blocker().is_empty() else Color("ecdca8")
+	var safe: bool = f.b.fire_safe() if f.b.mode == "defense" else f.b.rest_blocker().is_empty()
+	var light := Color("ffd27e") if safe else Color("ecdca8")
 	for i in 32:
 		var angle := TAU*i/32.0
 		var a := p + Vector2.from_angle(angle-0.063)*r

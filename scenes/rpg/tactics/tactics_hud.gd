@@ -5,6 +5,7 @@ const PAUSE := Rect2(850, 616, 246, 47)
 const COMMANDS := {
 	"move": "移动", "attack": "集火", "attack_move": "攻移", "cast": "施法",
 	"stop": "停止", "stance": "警戒", "guard": "警戒", "potion": "用药",
+	"ability": "技能", "item_0": "装备X", "item_1": "装备C",
 }
 
 
@@ -31,6 +32,7 @@ func _status(u: Dictionary) -> String:
 	if u.hp <= 0: return super(u)
 	var plans: Array = game.plans_for(u.party_index)
 	if plans.is_empty():
+		if u.get("guarding",false) and u.stun <= 0: return "驻防"
 		if u.order == "idle" and u.stun <= 0 and not u.stopped and u.target_id <= 0:
 			return "警戒"
 		return super(u)
@@ -146,7 +148,7 @@ func _help() -> void:
 		["P  战术暂停", "暂停时可以移镜、选人和下令。再按 P 恢复，英雄各自行动。"],
 		["Shift + 指令", "追加后续动作。直接下令会替换该英雄原有的计划。"],
 		["中键拖动  /  空格", "拖动视角，空格回到主控。小地图左键查看，右键移动队伍。"],
-		["F1 – F4  /  R  /  M", "换场、重开或开关音效。按 ＋ 或 － 调整人数并重开。"],
+		["F1 – F5  /  R  /  M", "换场、重开或开关音效。按 ＋ 或 － 调整人数并重开。"],
 	]
 	if game.battle.mode == "journey":
 		rows.append(["G  /  B  /  E  /  F", "G 查看目标，B 查看篝火。E 分配锁子甲，F 全员到火旁后休整。"])

@@ -3,14 +3,24 @@ extends "res://scenes/rpg/party_field.gd"
 ## while paused never shifts an order's target.
 
 const JourneyArt = preload("res://scenes/rpg/tactics/journey_art.gd")
+const DefenseHud = preload("res://scenes/rpg/tactics/defense_hud.gd")
 
 func _landmarks() -> void:
+	if b.mode == "defense":
+		var bounds := _view.grow(260)
+		if bounds.has_point(b.fire_pos): JourneyArt._bivouac(self,b.fire_pos)
+		for pos in [b.near_pos,b.far_pos,b.boss_pos]:
+			if bounds.has_point(pos): JourneyArt._banner(self,pos+Vector2(-123,-43),pos==b.boss_pos)
+		return
 	if b.mode != "journey":
 		super()
 		return
 	JourneyArt.draw(self)
 
 func _event_labels() -> void:
+	if b.mode == "defense":
+		_defense_marks()
+		return
 	if b.mode != "journey":
 		super()
 		return
@@ -30,6 +40,65 @@ func _event_labels() -> void:
 			_gem(center,7,HOSTILE)
 			_gem(center,3,DARK)
 			_landmark_label(center + Vector2.UP*49, "按 A 攻击移动", Color("fff1c6"))
+
+func _defense_marks() -> void:
+	_occupied.append(Rect2(DefenseHud.PANEL.position-position,DefenseHud.PANEL.size))
+	_occupied.append(Rect2(Vector2(332,552)-position,Vector2(616,44)))
+	_occupied.append(Rect2(b.fire_pos-Vector2(39,57),Vector2(78,74)))
+	_waypoint(b.fire_pos+Vector2(-83,63),"据点篝火",GOLD)
+	if not b.near_camp.active:
+		_waypoint(b.near_pos+Vector2(0,125),"近营已清" if b.near_cleared else "近营",FRIEND if b.near_cleared else GOLD)
+	if not b.far_camp.active:
+		_waypoint(b.far_pos+Vector2(0,125),"远营已清" if b.far_cleared else "远营",FRIEND if b.far_cleared else GOLD)
+	if _view.grow(b.BOSS_RADIUS).has_point(b.boss_pos):
+		draw_circle(b.boss_pos,b.BOSS_RADIUS,Color(DARK,0.72),false,5)
+		draw_circle(b.boss_pos,b.BOSS_RADIUS,HOSTILE,false,2)
+		_waypoint(b.boss_pos+Vector2(0,125),"赤旗营地",HOSTILE)
+	var guard: Dictionary = b.party[0]
+	if guard.guarding:
+		var p: Vector2 = guard.guard_pos
+		draw_circle(p,b.GUARD_RADIUS,Color(FRIEND,0.65),false,2)
+		_gem(p,7,DARK)
+		_gem(p,4,FRIEND)
+	if b.scout_until > b.clock:
+		var remaining: float = (b.scout_until-b.clock)/b.SCOUT_SECONDS
+		draw_arc(b.scout_pos,20,-PI/2,TAU*remaining-PI/2,40,AQUA,3)
+		_gem(b.scout_pos,6,AQUA)
+		_waypoint(b.scout_pos+Vector2.DOWN*42,"侦察 %.1f" % (b.scout_until-b.clock),AQUA)
+
+func _draw_aim() -> void:
+	if b.mode != "defense" or aim_slot == 0:
+		super()
+		return
+	if DefenseHud.PANEL.has_point(aim_point+position): return
+	var h: Dictionary = b.hero
+	var p: Vector2 = h.pos
+	var dest := aim_point
+	var reach := 0.0
+	var radius := 22.0
+	var valid := false
+	if aim_slot == 1:
+		dest = b.ability_point(h,aim_point)
+		valid = b.can_command_for(h,"ability",dest,-1)
+		reach = b.reach(1)
+		radius = b.radius(1)
+		if h.party_index == 0: p = b.fire_pos
+		if h.party_index == 1:
+			draw_circle(p,radius,Color(AQUA,0.16))
+			radius = 20.0
+	else:
+		var slot := aim_slot-2
+		var id: int = b.economy.item_id(h,slot)
+		if id < 0: return
+		reach = Goods.reach(id)
+		valid = b.economy.can_use(b,h,slot,aim_point,hover_id)
+		if hover_id > 0: dest = b.enemy(hover_id).get("pos",aim_point)
+	var tint := AQUA if valid else ROSE
+	draw_circle(p,reach,Color(AQUA,0.06))
+	draw_circle(p,reach,Color(AQUA,0.8),false,2)
+	draw_circle(dest,radius,Color(tint,0.13))
+	draw_circle(dest,radius,tint,false,2)
+	draw_dashed_line(p,dest,tint,2,7)
 
 func _waypoint(p: Vector2, text: String, tint: Color) -> void:
 	if not _view.grow(-18).has_point(p): return
@@ -87,6 +156,26 @@ func _base(u: Dictionary) -> void:
 			_gem(p+Vector2(side*32,0),4,FRIEND)
 
 func _bar(u: Dictionary) -> void:
+	if b.mode == "defense" and u.id > 0:
+		var effect := ""
+		var tint := GOLD
+		if u.get("cyclone_left",0.0) > 0:
+			effect = "吹起 %.1f" % u.cyclone_left
+			tint = AQUA
+		elif u.stun > 0:
+			effect = "眩晕 %.1f" % u.stun
+			tint = AQUA
+		elif u.get("ward",0.0) > 0:
+			effect = "护甲 %.1f" % u.ward
+		elif u.get("artillery",false) and not u.get("captain",false) and u.id != hover_id and u.id != b.hero.target_id:
+			effect = "攻城手"
+			tint = HOSTILE
+		super(u)
+		if effect != "":
+			var box := _place_label(Rect2(u.pos-Vector2(41,119),Vector2(82,21)))
+			draw_rect(box,Color(DARK,0.9))
+			_text(box.get_center(),effect,tint,14)
+		return
 	if b.mode == "hunt" and u.id == b.objective.captain_id:
 		var display := u.duplicate()
 		display.name = "首营 · " + u.name
@@ -130,7 +219,13 @@ func _orders() -> void:
 					dest = target.pos
 					tint = HOSTILE
 				"attack_move": tint = HOSTILE
-				"cast": tint = SELECTED
+				"cast","ability": tint = SELECTED
+				"item_0","item_1":
+					if order.target > 0:
+						var enemy: Dictionary = b.enemy(order.target)
+						if enemy.is_empty() or not b.visible_at(enemy.pos): continue
+						dest = enemy.pos
+					tint = AQUA
 				"move": pass
 				_: continue
 			if p.distance_to(dest) > 36:
@@ -143,7 +238,7 @@ func _orders() -> void:
 				_gem(dest,8,tint)
 				_gem(dest,5,DARK)
 				_gem(dest,2,Color.WHITE)
-			if order.action != "cast": p = dest
+			if order.action in ["move","attack_move","attack"]: p = dest
 
 func _draw() -> void:
 	super()

@@ -1,7 +1,8 @@
 extends "res://scenes/rpg/main.gd"
 ## The camera, current caster and recipient set are independent. Party indices
 ## are stable for a run. The simulation owns each hero's current order.
-const TacticsHud = preload("res://scenes/rpg/tactics/journey_hud.gd")
+const TacticsHud = preload("res://scenes/rpg/tactics/defense_hud.gd")
+const Defense = preload("res://scenes/rpg/defense_battle.gd")
 const Journey = preload("res://scenes/rpg/journey_battle.gd")
 const TacticsField = preload("res://scenes/rpg/tactics/tactics_field.gd")
 const Formation = preload("res://scenes/rpg/tactics/formation.gd")
@@ -11,6 +12,8 @@ var selected: Array[int] = []
 var groups := {}
 var tactical_pause := false
 var journey_dialog := ""
+var shop_owner := 0
+var shop_choice := -1
 var box_start := Vector2.INF
 var _extend := false
 var _shift := false
@@ -18,7 +21,7 @@ var _ctrl := false
 var _queue := CommandQueue.new()
 
 func _ready() -> void:
-	modes = Hud.MODES + ["journey"]
+	modes = Hud.MODES + ["journey","defense"]
 	field = TacticsField.new()
 	hud = TacticsHud.new()
 	super()
@@ -26,6 +29,7 @@ func _ready() -> void:
 	print_verbose("EmberTactics ready ",battle.mode," ",battle.party.size())
 
 func _new_battle(mode: String, size: int):
+	if mode == "defense": return Defense.new(3, SEED)
 	if mode == "journey": return Journey.new(size, SEED)
 	return super(mode, size)
 
@@ -33,7 +37,8 @@ func _opening_hint(mode: String) -> String:
 	return ["框选英雄，右键移动    Ctrl + 数字编队    P 暂停布令",
 		"清除右上方首营守卫    框选英雄 · 右键集火 · P 暂停",
 		"击退追兵    P 暂停布令    Esc 查看操作",
-		"Ctrl + A 全选    G 查看林道岗哨    右键前进    P 暂停布令"][modes.find(mode)]
+		"Ctrl + A 全选    G 查看林道岗哨    右键前进    P 暂停布令",
+		"W 点篝火旁让卫士驻防    G 查看野营    Esc 查看规则"][modes.find(mode)]
 
 func start_run(mode: String, size: int) -> void:
 	if not mode in modes or size < 1 or size > Practice.MAX_MEMBERS: return
@@ -41,6 +46,8 @@ func start_run(mode: String, size: int) -> void:
 	groups.clear()
 	tactical_pause = false
 	journey_dialog = ""
+	shop_owner = 0
+	shop_choice = -1
 	box_start = Vector2.INF
 	_queue = CommandQueue.new()
 	super(mode,size)
@@ -126,7 +133,7 @@ func _issue(action: String, point := Vector2.ZERO, target := -1, append := false
 	if paused or battle.phase != "fight": return
 	aim_slot = -1
 	var actors: Array[Dictionary] = []
-	if action in ["cast","potion"]:
+	if action in ["cast","potion","ability","item_0","item_1"]:
 		actors.append(battle.hero)
 	else:
 		for i in selected:
@@ -140,7 +147,12 @@ func _issue(action: String, point := Vector2.ZERO, target := -1, append := false
 		var order := {"action":action, "point":slots.get(h.id,point), "target":target}
 		if _queue.issue(battle,h,order,append,tactical_pause): accepted += 1
 	if not accepted:
-		_notify("满血、受控或药剂不可用" if action == "potion" else "当前无法执行指令")
+		if action in ["item_0","item_1"]:
+			_notify(battle.economy.use_blocker(battle,battle.hero,0 if action == "item_0" else 1,point,target))
+		elif action == "ability":
+			_notify("请在篝火附近选择驻防点" if battle.hero.party_index == 0 else "落点无效或技能尚未就绪")
+		else:
+			_notify("满血、受控或药剂不可用" if action == "potion" else "当前无法执行指令")
 	elif accepted < actors.size():
 		_notify("部分英雄受控，无法执行指令")
 
@@ -152,7 +164,11 @@ func _open_dialog(kind: String) -> void:
 	if tactical_pause:
 		_notify("请先按 P 恢复战斗")
 		return
-	if kind == "rest":
+	if battle.mode == "defense":
+		kind = "supply" if kind == "rest" else "shop"
+		shop_owner = battle.hero.party_index
+		shop_choice = -1
+	elif kind == "rest":
 		var reason: String = battle.rest_blocker()
 		if reason != "":
 			_notify(reason)
@@ -166,12 +182,35 @@ func _open_dialog(kind: String) -> void:
 	_dragging = false
 	toast = ""
 
+func purchase_blocker() -> String:
+	var e = battle.economy
+	if journey_dialog == "supply": return e.rest_blocker(battle,shop_owner)
+	if shop_choice == e.MAIL: return e.mail_blocker(battle,shop_owner)
+	if shop_choice < 0: return "点选装备查看差价，确认后立即穿戴。每种主动装备全队限一件。"
+	return e.buy_blocker(battle,shop_owner,shop_choice)
+
+func _purchase() -> void:
+	if not journey_dialog in ["shop","supply"] or not purchase_blocker().is_empty(): return
+	var e = battle.economy
+	if journey_dialog == "supply":
+		if not e.rest(battle,shop_owner): return
+	elif shop_choice == e.MAIL:
+		if not e.claim_mail(battle,shop_owner): return
+	elif not e.buy(battle,shop_owner,shop_choice): return
+	journey_dialog = ""
+
 func _dialog_action(action: Array) -> void:
 	# The dialog freezes time and captures input. A click on its backdrop
 	# must not spend a potion, move anyone, switch scenes or end a run.
 	match action[0]:
 		"dismiss":
 			journey_dialog = ""
+		"owner":
+			if action[1] >= 0 and action[1] < battle.party.size(): shop_owner = action[1]
+		"offer":
+			if journey_dialog == "shop": shop_choice = action[1]
+		"purchase":
+			_purchase()
 		"confirm_rest":
 			if journey_dialog != "rest": return
 			journey_dialog = ""
@@ -190,11 +229,52 @@ func _dialog_action(action: Array) -> void:
 				_notify("%d 号 · %s 已装备锁子甲" % [i+1, battle.party[i].name])
 	_render(0.0)
 
+func _defense_action(action: Array) -> void:
+	if paused or battle.phase != "fight": return
+	var b = battle
+	var h: Dictionary = b.hero
+	match action[0]:
+		"reward","rest":
+			_open_dialog(action[0])
+		"fire","near","far","boss","goal":
+			var point: Vector2 = b.boss_pos
+			if action[0] == "fire": point = b.fire_pos
+			elif action[0] == "near": point = b.near_pos
+			elif action[0] == "far": point = b.far_pos
+			elif action[0] == "goal" and b.boss.is_empty():
+				if not b.near_cleared: point = b.near_pos
+				elif not b.far_cleared: point = b.far_pos
+			_pan(VIEW.get_center()-point)
+		"summon":
+			if tactical_pause: _notify("请先按 P 恢复战斗")
+			elif not b.summon_boss(): _notify("清除双营后，第七波起可提前引战")
+			else: _pan(VIEW.get_center()-b.boss_pos)
+		"wave":
+			if tactical_pause: _notify("请先按 P 恢复战斗")
+			elif not b.request_wave(): _notify("领主出现前，击退当前攻势后可提前迎战")
+		"ability":
+			if aim_slot == 1: aim_slot = -1
+			elif h.stun > 0 or h.cd[1] > b.EPS or h.order == "cast": _notify("技能尚未就绪")
+			elif h.mp < b.cost(1): _notify("法力不足")
+			else: aim_slot = 1
+		"item":
+			var slot: int = action[1]
+			var id: int = b.economy.item_id(h,slot)
+			if aim_slot == slot+2: aim_slot = -1
+			elif id < 0: _notify("主动装备格为空    按 E 合成装备")
+			elif id == b.economy.MEK: _issue("item_%d" % slot,h.pos,-1,_shift)
+			else: aim_slot = slot+2
+
 func _action(action: Array) -> void:
 	if action.is_empty(): return
 	if journey_dialog != "":
 		_dialog_action(action)
 		return
+	if battle.mode == "defense":
+		if action[0] == "size": return
+		if action[0] in ["fire","near","far","boss","summon","wave","goal","reward","rest","ability","item"]:
+			_defense_action(action)
+			return
 	match action[0]:
 		"rest","reward","fire","goal":
 			if paused or battle.phase != "fight" or battle.mode != "journey": return
@@ -221,6 +301,9 @@ func _action(action: Array) -> void:
 func _keyboard(key: Key) -> void:
 	if journey_dialog != "":
 		if key == KEY_ESCAPE: _action(["dismiss"])
+		elif battle.mode == "defense":
+			if key in [KEY_ENTER, KEY_KP_ENTER]: _action(["purchase"])
+			elif key >= KEY_1 and key <= KEY_3: _action(["owner",key-KEY_1])
 		elif key in [KEY_ENTER, KEY_KP_ENTER]: _action(["confirm_rest"])
 		elif key >= KEY_1 and key <= KEY_6: _action(["equip",key-KEY_1])
 		return
@@ -232,6 +315,11 @@ func _keyboard(key: Key) -> void:
 		_control_group(key-KEY_1+1,_ctrl)
 		return
 	match key:
+		KEY_W: _action(["ability"])
+		KEY_X: _action(["item",0])
+		KEY_C: _action(["item",1])
+		KEY_T: _action(["summon"])
+		KEY_N: _action(["wave"])
 		KEY_F: _action(["rest"])
 		KEY_E: _action(["reward"])
 		KEY_B: _action(["fire"])
@@ -294,6 +382,7 @@ func _input(event: InputEvent) -> void:
 		box_start = Vector2.INF
 		return
 	if right and battle.mode == "journey" and TacticsHud.ROUTE.has_point(cursor): return
+	if right and battle.mode == "defense" and TacticsHud.PANEL.has_point(cursor): return
 	if Hud.MAP.has_point(cursor):
 		var dest := hud.map_target(battle,cursor)
 		if left: _pan(VIEW.get_center()-dest)
@@ -302,7 +391,9 @@ func _input(event: InputEvent) -> void:
 	if not VIEW.has_point(cursor): return
 	var point := cursor-field.position
 	if left and aim_slot >= 0:
-		_issue("cast",point,-1,append)
+		if aim_slot == 0: _issue("cast",point,-1,append)
+		elif aim_slot == 1: _issue("ability",battle.ability_point(battle.hero,point),-1,append)
+		else: _issue("item_%d" % (aim_slot-2),point,battle.pick(point),append)
 	elif left:
 		box_start = cursor
 		_extend = append

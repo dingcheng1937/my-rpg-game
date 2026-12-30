@@ -85,6 +85,12 @@ func bind(battle) -> void:
 	floor_art.route.clear()
 	if battle.mode == "journey":
 		floor_art.route = PackedVector2Array([battle.fire_pos, battle.camp_pos, battle.elite_pos])
+	elif battle.mode == "defense":
+		var post: Vector2 = battle.fire_pos
+		var fork_a := Vector2(battle.near_pos.x,post.y)
+		var fork_b := Vector2(battle.far_pos.x,post.y)
+		floor_art.route = PackedVector2Array([post,fork_a,battle.near_pos,fork_a,
+			fork_b,battle.far_pos,fork_b,battle.boss_pos])
 	hunt_art = true
 	super(battle)
 	if not _masks.has(GUARD_SKIN.idle): _cache_skin_masks([GUARD_SKIN])

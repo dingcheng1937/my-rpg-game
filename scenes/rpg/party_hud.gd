@@ -43,6 +43,8 @@ func _ready() -> void:
 
 
 func _tab(i: int) -> Rect2:
+	if game.modes.size() == 5:
+		return Rect2(72 + 85 * i, 10, 131 if i == 4 else 80, 42)
 	if game.modes.size() == 4: return Rect2(178 + 92 * i, 10, 87, 42)
 	return Rect2(178 + 122 * i, 10, 116, 42)
 
@@ -139,30 +141,34 @@ func _top(b) -> void:
 	_gem(Vector2(37,31), 24, BRASS)
 	_gem(Vector2(37,31), 21, INK)
 	draw_texture_rect(ATTACK, Rect2(22,16,30,30), false)
-	_label("烬林小队", 113, 30, 21, IVORY, true)
-	var compact: bool = game.modes.size() == 4
+	if game.modes.size() < 5: _label("烬林小队", 113, 30, 21, IVORY, true)
+	var compact: bool = game.modes.size() >= 4
 	for i in game.modes.size():
 		var r := _tab(i)
 		var active: bool = b.mode == game.modes[i]
 		var c := r.get_center()
 		_plate(r, Color("3b3a2f") if active else (WASH if _hover(r) else INK), GOLD if active or _hover(r) else RIM)
-		_label("F%d" % (i + 1), c.x - (24 if compact else 38), c.y, 13, GOLD if active else MIST, true)
-		var caption: String = ["练习","首营","追兵","远征"][i] if compact else NAMES[i]
+		_label("F%d" % (i + 1), r.position.x + 16, c.y, 13, GOLD if active else MIST, true)
+		var caption: String = ["练习","首营","追兵","远征","守备与远征"][i] if compact else NAMES[i]
 		_label(caption, c.x + 14, c.y, 16, IVORY if active else MIST, true)
 		if active:
 			draw_rect(Rect2(c.x - 29, 50, 58, 2), GOLD)
 			_gem(Vector2(c.x,52), 5, GOLD)
 	for x in [550, 726, 934, 1032]:
 		draw_rect(Rect2(x,16,1,30), RIM)
+	_session(b)
+	_label(_time(b), 982, 30, 19, MINT, true)
+	_button(RESTART, "重开  R")
+	_button(HELP, "帮助  Esc")
+
+
+func _session(b) -> void:
 	var n: int = b.party.size()
 	_button(LESS, "－", n > 1)
 	_button(MORE, "＋", n < b.MAX_MEMBERS)
 	_label("%d 人" % n, 638, 30, 18, IVORY, true)
 	_label(_goal_label(b), 808, 30, 16, MIST)
 	_label(str(b.remaining()), 897, 30, 22, GOLD, true)
-	_label(_time(b), 982, 30, 19, MINT, true)
-	_button(RESTART, "重开  R")
-	_button(HELP, "帮助  Esc")
 
 
 func _bar(r: Rect2, value: float, maximum: float, tint: Color, show_value: bool) -> void:
