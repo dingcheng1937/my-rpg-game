@@ -485,6 +485,11 @@ func _cast_enemy(b,u: Dictionary,piece: Dictionary) -> void:
 func _tag(b,u: Dictionary,key: String,duration: float) -> void:
 	if u.hp <= 0: return
 	if not u.has("afflictions"): u.afflictions = {}
+	# Teammates may affect the same enemy. Only the most recent applier
+	# resolves each timed hit and its kill credit.
+	if not u.has("appliers"): u.appliers = {}
+	u.appliers[key] = b.hero.id
+	if key == "poison": u.poison_speed = 0.88 if b.loadout.melee else 0.96
 	u.afflictions[key] = b.clock+duration
 	_affected[u.id] = u
 	_rates(b,u)
@@ -497,7 +502,7 @@ func _rates(b,u: Dictionary) -> void:
 	u.item_silence = maxf(0,a.get("orchid",0.0)-b.clock)
 	u.item_disarm = maxf(0,maxf(a.get("halberd",0.0),a.get("ethereal",0.0))-b.clock)
 	u.item_invulnerable = a.has("cyclone")
-	if "poison" in a: u.item_speed = 0.88 if b.loadout.melee else 0.96
+	if "poison" in a: u.item_speed = u.poison_speed
 	if "dust" in a: u.item_speed = minf(0.85,u.item_speed)
 	if "chill" in a: u.item_attack_speed -= 0.4
 	if "maim" in a:
@@ -517,7 +522,7 @@ func _rates(b,u: Dictionary) -> void:
 
 
 func _tick_debuffs(b) -> void:
-	if 163 in b.loadout.gear:
+	if b.hero.hp>0 and 163 in b.loadout.gear:
 		for u in _near(b,b.hero.pos,900*SCALE): _tag(b,u,"chill",0.2)
 	for key in _affected.keys():
 		var u: Dictionary = _affected[key]
@@ -526,14 +531,15 @@ func _tick_debuffs(b) -> void:
 			continue
 		var a: Dictionary = u.afflictions
 		for effect in ["urn","poison"]:
-			if effect not in a: continue
+			if effect not in a or u.appliers[effect] != b.hero.id: continue
 			var next: String = effect+"_next"
 			if u[next] <= b.clock+0.0001 and u[next] <= a[effect]+0.0001:
 				u[next] += 1.0
 				b.deal(u,18.75 if effect=="urn" else 3.0,"pure" if effect=="urn" else "magic")
 		for effect in a.keys():
-			if a[effect] > b.clock+0.0001: continue
+			if a[effect] > b.clock+0.0001 or u.appliers[effect] != b.hero.id: continue
 			a.erase(effect)
+			u.appliers.erase(effect)
 			if effect == "cyclone":
 				u.item_invulnerable = false
 				b.deal(u,50)

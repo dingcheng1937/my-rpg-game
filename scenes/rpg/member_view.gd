@@ -53,8 +53,7 @@ func deal(unit: Dictionary, amount: float, kind := "magic") -> float:
 	return world.strike(hero, unit, amount, kind)
 
 func leaping() -> bool:
-	# The three fixed starting kits have no aerial movement.
-	return false
+	return hero.cast_time > 0 and hero.get("action",-1) == Hunt.Book.LEAP
 
 func enemy(id: int) -> Dictionary:
 	return world.enemy(id)

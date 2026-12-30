@@ -14,6 +14,14 @@ func update(b) -> void:
 			_reveal(h.pos,SIGHT)
 	if next.size() != eyes.size(): _dirty = true
 	eyes = next
+	var observers: Array[Vector2] = []
+	for ward in b.supplies.wards:
+		if ward.item != 200: continue
+		observers.append(ward.pos)
+		if ward.pos not in _observers: _reveal(ward.pos,WARD_SIGHT)
+	if _observers != observers:
+		_observers = observers
+		_dirty = true
 
 func fog() -> ImageTexture:
 	if not _dirty: return _fog
@@ -22,6 +30,8 @@ func fog() -> ImageTexture:
 	for i in range(7,-1,-1):
 		for p in eyes.values():
 			_disk(_mask,p,SIGHT-70+i*10,Color(EXPLORED,i*0.07))
+		for p in _observers:
+			_disk(_mask,p,WARD_SIGHT-70+i*10,Color(EXPLORED,i*0.07))
 	if _fog: _fog.update(_mask)
 	else: _fog = ImageTexture.create_from_image(_mask)
 	_dirty = false

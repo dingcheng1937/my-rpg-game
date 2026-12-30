@@ -1,0 +1,28 @@
+extends "res://scenes/rpg/tactics/command_queue.gd"
+## Store physical item identity as well as slot. Swapping two identical
+## items while paused must not silently spend the other item's charges.
+
+
+func issue(b, h: Dictionary, order: Dictionary, append: bool, frozen: bool) -> bool:
+	if b.blocked(): return false
+	var saved := order.duplicate()
+	if saved.action.begins_with("item_"):
+		var slot := int(saved.action.get_slice("_",1))
+		if slot < 0 or slot >= 6 or h.build.gear[slot]<0: return false
+		saved.piece = h.build._worn[slot].uid
+		saved.item = h.build.gear[slot]
+	elif saved.action == "cast" or saved.action.begins_with("skill_"):
+		var slot := 0 if saved.action=="cast" else int(saved.action.get_slice("_",1))
+		if slot<0 or slot>=4 or h.build.slots[slot]<0: return false
+		saved.skill = h.build.slots[slot]
+	return super(b,h,saved,append,frozen)
+
+
+func _run(b, h: Dictionary, order: Dictionary) -> bool:
+	if order.has("piece"):
+		var slot := int(order.action.get_slice("_",1))
+		if h.build.gear[slot] != order.item or h.build._worn[slot].get("uid",-1)!=order.piece: return false
+	if order.has("skill"):
+		var slot := 0 if order.action == "cast" else int(order.action.get_slice("_",1))
+		if h.build.slots[slot] != order.skill: return false
+	return super(b,h,order)
