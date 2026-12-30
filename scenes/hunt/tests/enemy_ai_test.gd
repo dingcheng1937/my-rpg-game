@@ -18,6 +18,8 @@ func _initialize() -> void:
 	_boss()
 	_champions()
 	_teamwork()
+	_wave_counters()
+	_scaling()
 	# Let the audio server release the stopped title track in fast headless runs.
 	await create_timer(0.45).timeout
 	print("Hunt enemy AI: %d checks, %d failures" % [checks,failures])
@@ -67,7 +69,7 @@ func _guard() -> void:
 		_check((b.hero.hp == b.hero.max_hp) == dodge,"step out of the lane to avoid charge")
 		_check(guard.pos.is_equal_approx(mark) and guard.recovery > 1.0, "charge ends in a punish window")
 		if not dodge:
-			var expected: float = guard.dmg*b.item_effects.physical_multiplier(b)
+			var expected: float = guard.dmg * AI.VETERAN_THREAT_SCALE * b.item_effects.physical_multiplier(b)
 			_check(is_equal_approx(b.hero.max_hp-b.hero.hp,expected), "charge only hits once")
 	var fight = _fight()
 	var shield := _enemy(fight,"guard")
@@ -125,6 +127,11 @@ func _healer() -> void:
 		if interrupt: b.stun_enemy(healer,0.8)
 		_resolve(b,healer)
 		_check((ally.hp == hp) == interrupt, "interrupt prevents healing")
+		if not interrupt:
+			_check(is_equal_approx(ally.hp-hp,minf(healer.spell_power,ally.max_hp-hp)), "no bonus to healing")
+		else:
+			b.clock = b.squads.back().spell_at
+			_check(b._begin_threat(_enemy(b,"guard",120)), "the next escort can act after a heal is interrupted")
 
 
 func _boss() -> void:
@@ -203,3 +210,57 @@ func _teamwork() -> void:
 	b.clock = group.spell_at
 	_check(not b._begin_threat(_enemy(b,"boss",130)), "sniper has priority for the follow-up")
 	_check(b._begin_threat(shooter) and shooter.cast=="snipe", "follow-up has a visible shot warning")
+
+
+func _wave_counters() -> void:
+	# Swap just the ranged escort. Take the same step after the shot locks.
+	for index in 3:
+		for lineup in ["BGHS","BGHC"]:
+			for step in [0,40,100]:
+				var run := Run.new()
+				run.set_hero(index)
+				run.gain_xp(run.Lane.EXPERIENCE.total_xp[7])
+				var b := Battle.new(run,104)
+				b.start()
+				b.obstacles.clear()
+				var group := b._create_squad(b.SPAWN+Vector2.RIGHT*200,8,true,lineup)
+				var shooter: Dictionary = group.members.back()
+				shooter.pos = b.hero.pos + Vector2.RIGHT*200
+				b.clock = 10.0
+				var sniper: bool = lineup == "BGHS"
+				_check(b._begin_threat(shooter) and shooter.cast == ("snipe" if sniper else "curse"),
+					"ranged escort starts the advertised cast")
+				_check(is_equal_approx(group.spell_at-b.clock,AI.VETERAN_CAST_GAP),"veteran team cast interval")
+				if sniper:
+					while shooter.cast_left > AI.SHOT_LOCK: b._mob_step(shooter,b.DT)
+				b.hero.pos.y += step
+				_resolve(b,shooter)
+				var hit: bool = step == 0 or (not sniper and step == 40)
+				var damage: float = shooter.spell_power*b.item_effects.physical_multiplier(b) if sniper else (
+					shooter.spell_power+AI.VETERAN_RUNE_BONUS)*(1.0-run.stats.resistance)
+				var amount := damage*AI.VETERAN_THREAT_SCALE if hit else 0.0
+				_check(is_equal_approx(b.hero.max_hp-b.hero.hp,amount),
+					"hero %d, %s, lateral step %d applies mitigation once" % [index,lineup,step])
+
+
+func _scaling() -> void:
+	var b := Battle.new(Run.new(),55)
+	b.start()
+	b.obstacles.clear()
+	for group in b.squads:
+		for u in group.members:
+			var scale := AI.ELITE_THREAT_SCALE if group.elite else 1.0
+			_check(u.get("threat_scale",1.0)==scale, "ordinary camps keep base damage")
+	for fixed in [false,true]:
+		var group := b._create_squad(b.SPAWN+Vector2.RIGHT*140,5,true,"BGHS",fixed)
+		var shooter := _enemy(b,"sniper",200)
+		var stats := b.Groups.stats("sniper",5,false)
+		_check(shooter.dmg==stats.dmg and shooter.spell_power==stats.spell_power,"base attack and power preserved")
+		b.clock += 10.0
+		var hp: float = b.hero.hp
+		_check(b._begin_threat(shooter),"opening sniper casts")
+		_resolve(b,shooter)
+		var scale := 1.0 if fixed else AI.ELITE_THREAT_SCALE
+		_check(is_equal_approx(hp-b.hero.hp,stats.spell_power*scale*b.item_effects.physical_multiplier(b)),
+			"only the roaming hunt gets the bonus")
+		_check(is_equal_approx(group.spell_at-b.clock,b.Encounters.CAST_GAP),"original opening and fixed cast gap")

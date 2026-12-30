@@ -1,11 +1,18 @@
 extends "res://scenes/arena_trial/loadout.gd"
 
 const Items = preload("res://scenes/hunt/items.gd")
-const Ranger = preload("res://scenes/hunt/ranger.gd")
+const Profiles = preload("res://scenes/hunt/hero_profiles.gd")
 const Book = preload("res://scenes/hunt/skill_book.gd")
 
 # The four cast keys are a projection of the run's book. The last two
 # positions are passive sockets, never indices into the cast timers.
+var profile: Dictionary
+var hero_id := ""
+var souls := 0
+var weakened := false
+var armor_loss := 0
+var skill_rows: Array = Book.ALL
+var group_count := Book.ALL.size()
 var free_build := false
 var known := {}
 var slots := [-1, -1, -1, -1, -1, -1]
@@ -13,12 +20,18 @@ var pending_levels: Array[int] = []
 var choices: Array[int] = []
 var fresh_skill := -1
 var _choice_rng := RandomNumberGenerator.new()
+var reroll_enabled := true
+var rerolls_left := 0
+var _reroll_rng := RandomNumberGenerator.new()
 
 
 var boost := {}
 var supply_bonus := {}
 var ranger := false
+var uses_secret_shop := false
 var near_shop := false
+var shop_hint := "随处购买装备和补齐材料"
+var loot_sale_percent := 50
 
 
 func _init(is_melee := false) -> void:
@@ -28,19 +41,39 @@ func _init(is_melee := false) -> void:
 		if id not in Items.REFERENCE: _catalogue[id] = true
 
 
+func roster() -> Array:
+	return Profiles.WOODS
+
+
+func _rows_for(_profile: Dictionary) -> Array:
+	return Book.ALL
+
+
 func set_hero(index: int) -> void:
-	ranger = index == 2
-	melee = index == 1
-	base = Ranger.BASE if ranger else (FIGHTER if melee else BASE)
+	hero_id = roster()[index]
+	profile = Profiles.ALL[hero_id]
+	base = Profiles.stats(profile)
+	melee = base.projectile_speed <= 0.0
+	ranger = profile.style == "ranger"
+	skill_rows = _rows_for(profile).duplicate()
+	for id in profile.get("casts",{}):
+		var row: Dictionary = skill_rows[id].duplicate()
+		row.windup = profile.casts[id]
+		skill_rows[id] = row
 	_embers = 0
-	if free_build:
-		known.clear()
-		slots.fill(-1)
-		slots[0] = index * 4
-		known[slots[0]] = 1
-		sync_skills()
+	souls = 0
+	armor_loss = 0
+	weakened = false
+	if not free_build:
+		_rebuild()
 		return
-	_rebuild()
+	known.clear()
+	slots.fill(-1)
+	for slot in profile.opening.size():
+		var id: int = profile.opening[slot]
+		slots[slot] = id
+		known[group_for(id)] = 1
+	sync_skills()
 
 
 func set_melee(value: bool) -> void:
@@ -50,8 +83,14 @@ func set_melee(value: bool) -> void:
 func start_build(index: int, run_seed := -1) -> void:
 	free_build = true
 	points = 0
+	pending_levels.clear()
+	choices.clear()
+	fresh_skill = -1
+	rerolls_left = 1 if reroll_enabled else 0
 	if run_seed < 0: _choice_rng.randomize()
 	else: _choice_rng.seed = run_seed
+	# A redraw must not advance the level-up, chest or world random streams.
+	_reroll_rng.seed = _choice_rng.seed ^ 0x3DF12AC5
 	set_hero(index)
 
 
@@ -60,18 +99,58 @@ func can_upgrade(slot: int) -> bool:
 
 
 func skill_rank(id: int) -> int:
-	if free_build: return known.get(id,0) if id in slots else 0
-	return ranks[id % 4] if id >= 0 and id / 4 == (2 if ranger else (1 if melee else 0)) else 0
+	if free_build: return learned_rank(id) if equipped(id) else 0
+	var slot: int = profile.groups.find(group_for(id))
+	return ranks[slot] if slot >= 0 else 0
+
+
+func portrait_override() -> Texture2D:
+	return profile.get("portrait")
+
+
+func hero_title() -> String:
+	return profile.name
+
+
+func attack_text() -> String:
+	if is_equal_approx(stats.dmg_min,stats.dmg_max):
+		return str(snappedf(stats.dmg,0.1))
+	return "%s–%s" % [snappedf(stats.dmg_min,0.1),snappedf(stats.dmg_max,0.1)]
+
+
+func group_for(id: int) -> int:
+	for group in Book.ACTION_GROUPS:
+		if id in Book.ACTION_GROUPS[group]: return group
+	return id
+
+
+func learned_rank(id: int) -> int:
+	return known.get(group_for(id),0) if free_build else skill_rank(id)
+
+
+func equipped(id: int) -> bool:
+	for action in Book.ACTION_GROUPS.get(id,[id]):
+		if action in slots: return true
+	return false
+
+
+func library_actions() -> Array:
+	var actions := []
+	for group in known:
+		actions.append_array(Book.ACTION_GROUPS.get(group,[group]))
+	return actions
 
 
 func sync_skills() -> void:
-	for i in 4: ranks[i] = known.get(slots[i],0)
+	for i in 4: ranks[i] = learned_rank(slots[i])
 	if Book.EMBERS not in slots: _embers = 0
+	if Book.SOUL not in slots: souls = 0
 	_rebuild()
 
 
 func next_requirement(id: int) -> int:
-	var skill: Dictionary = Book.ALL[id]
+	id = group_for(id)
+	var skill: Dictionary = skill_rows[id]
 	var gates := [6,11,16] if skill.get("ultimate",false) else [1,3,5,7]
 	var rank: int = known.get(id,0)
 	return gates[rank] if rank < gates.size() else 0
@@ -81,23 +160,28 @@ func _draw_one(pool: Array[int]) -> void:
 	choices.append(pool.pop_at(_choice_rng.randi_range(0,pool.size()-1)))
 
 
+func _first_offer(_new: Array[int], _upgrades: Array[int], _stored: Array[int]) -> void:
+	pass
+
+
 func draft_skills() -> Array[int]:
 	if pending_levels.is_empty() or fresh_skill != -1 or not choices.is_empty(): return choices
 	var unlearned: Array[int] = []
 	var upgrades: Array[int] = []
 	var stored: Array[int] = []
-	for id in Book.ALL.size():
+	for id in group_count:
 		var need := next_requirement(id)
 		if need == 0 or need > pending_levels[0]: continue
 		if not known.has(id): unlearned.append(id)
-		elif id in slots: upgrades.append(id)
+		elif equipped(id): upgrades.append(id)
 		else: stored.append(id)
-	if not unlearned.is_empty(): _draw_one(unlearned)
-	if not upgrades.is_empty(): _draw_one(upgrades)
+	_first_offer(unlearned,upgrades,stored)
+	if not unlearned.is_empty() and (choices.is_empty() or known.has(choices[0])): _draw_one(unlearned)
+	if not upgrades.is_empty() and (choices.is_empty() or not equipped(choices[0])): _draw_one(upgrades)
 	unlearned.append_array(upgrades)
 	while choices.size() < 3 and not unlearned.is_empty(): _draw_one(unlearned)
 	while choices.size() < 3 and not stored.is_empty(): _draw_one(stored)
-	# There are 30 skills for 24 picks. Treat an exhausted catalogue as a
+	# There are more learnable skills than picks. Treat an exhausted catalogue as a
 	# configuration error instead of handing out duplicate or invalid ranks.
 	assert(choices.size() == 3)
 	# Avoid a fixed key always choosing a new skill over an upgrade.
@@ -107,6 +191,34 @@ func draft_skills() -> Array[int]:
 		choices[i] = choices[j]
 		choices[j] = tmp
 	return choices
+
+
+func _reroll_pool(_index := -1) -> Array[int]:
+	var pool: Array[int] = []
+	if pending_levels.is_empty(): return pool
+	for id in group_count:
+		if id in choices or known.has(id): continue
+		var gate := next_requirement(id)
+		if gate > 0 and gate <= pending_levels[0]: pool.append(id)
+	return pool
+
+
+func reroll_blocker(index: int) -> String:
+	if not reroll_enabled or not free_build: return "当前模式无法换牌"
+	if rerolls_left <= 0: return "本局换牌已用完"
+	if pending_levels.is_empty() or fresh_skill >= 0 or index < 0 or index >= choices.size():
+		return "请先选择一张新技能卡"
+	if known.has(choices[index]): return "强化卡不可更换"
+	if _reroll_pool(index).is_empty(): return "没有可替换的新技能，次数保留"
+	return ""
+
+
+func reroll_skill(index: int) -> bool:
+	if not reroll_blocker(index).is_empty(): return false
+	var pool := _reroll_pool(index)
+	choices[index] = pool[_reroll_rng.randi_range(0,pool.size()-1)]
+	rerolls_left -= 1
+	return true
 
 
 func choose_skill(index: int) -> bool:
@@ -121,7 +233,7 @@ func choose_skill(index: int) -> bool:
 
 
 func fits_slot(id: int, slot: int) -> bool:
-	return slot >= 0 and slot < 6 and known.has(id) and (Book.ALL[id].target == "passive") == (slot >= 4)
+	return slot >= 0 and slot < 6 and learned_rank(id) > 0 and (skill_rows[id].target == "passive") == (slot >= 4)
 
 
 # A fresh pick permits exactly one replacement, even during an engagement.
@@ -129,7 +241,7 @@ func fits_slot(id: int, slot: int) -> bool:
 func assign_skill(id: int, slot: int, resting: bool) -> bool:
 	if not free_build or not choices.is_empty() or slot < 0 or slot >= 6: return false
 	if fresh_skill >= 0:
-		if id != fresh_skill: return false
+		if group_for(id) != fresh_skill: return false
 	elif not resting or not pending_levels.is_empty(): return false
 	if id != -1 and not fits_slot(id,slot): return false
 	if slots[slot] == id: return false
@@ -187,22 +299,28 @@ func stats_for(slots: Array) -> Dictionary:
 		a.ias += Skills.MAGE[2].power[ember_rank - 1] * _embers
 		a.speed_pct += Skills.BURN_SPEED[ember_rank - 1] * _embers
 	var ias := clampf(a.ias + a.agi, 20.0, 600.0)
-	# Moving after release is free. Reduce how long the player must stand
-	# still without increasing the number of attacks per second.
-	var windup: float = base.attack_point if ranger else (0.30 if melee else 0.39)
+	var spread: float = profile.roll.dice*(profile.roll.sides-1)*0.5
+	var damage: float = a.dmg + a[base.primary] + souls*Skills.CHARGE_DAMAGE
+	var speed: float = clampf((base.speed + a.speed) * (1.0 + a.speed_pct),100,522)
+	if weakened: speed = clampf(speed*Skills.NOVA_MOVE_FACTOR,100,522)
 	return {
 		"strength": a.str, "agility": a.agi, "intelligence": a.intel,
 		"max_hp": a.hp + 19.0 * a.str, "max_mp": a.mp + 13.0 * a.intel,
-		"dmg": a.dmg + a[base.primary], "armor": a.armor + a.agi / 7.0,
+		"dmg": damage, "dmg_min": damage-spread, "dmg_max": damage+spread,
+		"armor": a.armor + a.agi*Profiles.OPEN.armor_per_agi - armor_loss,
 		"hp_regen": a.hp_regen + 0.03 * a.str,
 		"regen": (a.regen + 0.04 * a.intel) * (1.0 + a.mana_pct),
 		"resistance": a.resistance, "ias": ias,
 		"crit":a.crit, "crit_chance":a.crit_chance, "block":a.block, "leech":a.leech,
 		"evasion":clampf(a.evasion,0.0,1.0), "spell":a.spell, "spell_leech":a.spell_leech,
-		"speed": clampf((base.speed + a.speed) * (1.0 + a.speed_pct), 100, 522),
-		"period": base.attack_period * 100.0 / ias, "attack_point": windup * 100.0 / ias,
+		"speed": speed,
+		"period": base.attack_period * 100.0 / ias, "attack_point": base.attack_point * 100.0 / ias,
 		"range": base.attack_range, "scepter": Shop.has_scepter(slots),
 	}
+
+
+func item_description(id: int) -> String:
+	return Items.desc(id)
 
 
 func item_effect(slot: int) -> String:
@@ -298,8 +416,8 @@ func resale(index: int, equipped := false) -> int:
 	var piece: Dictionary = items[index]
 	var value := Items.price(piece.item)
 	var loot := mini(value, piece.get("loot_value", 0))
-	# Only the purchased portion earns a half-price refund, even after upgrades.
-	return floori(((value - loot) * 5 + loot) / 10.0)
+	# Hunt pays half the final price for all sources. Adventure discounts loot.
+	return floori(((value - loot) * 50 + loot * loot_sale_percent) / 100.0)
 
 
 func sell(index: int, equipped := false) -> bool:
@@ -315,13 +433,21 @@ func sell(index: int, equipped := false) -> bool:
 	return true
 
 
+func secret_stock(id: int) -> bool:
+	return uses_secret_shop and Items.secret(id)
+
+
+func at_secret_shop() -> bool:
+	return uses_secret_shop and near_shop
+
+
 func recharge(index: int, equipped := false) -> bool:
 	var items := _worn if equipped else bag
 	if index < 0 or index >= items.size(): return false
 	var piece: Dictionary = items[index]
 	if piece.get("item",-1) != Shop.DRUM or piece.charges >= 6: return _fail("无需补充次数")
 	var scroll := bag.find_custom(func(p): return p.item == Shop.DRUM_SCROLL)
-	if scroll < 0 and not near_shop and Items.secret(Shop.DRUM_SCROLL):
+	if scroll < 0 and not near_shop and secret_stock(Shop.DRUM_SCROLL):
 		return _fail("请到神秘商店补购卷轴")
 	var price := 0 if scroll >= 0 else Items.price(Shop.DRUM_SCROLL)
 	if gold < price: return _fail("还差 %d 金" % (price-gold))
@@ -346,7 +472,7 @@ func offer(id: int, include_worn := false) -> Dictionary:
 func _missing(id: int, order: Dictionary) -> void:
 	order.price += Items.price(id)
 	order.missing.append(id)
-	if not near_shop and Items.secret(id): order.restricted.append(id)
+	if not near_shop and secret_stock(id): order.restricted.append(id)
 	order.rows.append({"item":id,"slot":-1,"source":"missing"})
 
 

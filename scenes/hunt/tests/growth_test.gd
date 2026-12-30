@@ -2,10 +2,6 @@ extends "res://scenes/hunt/tests/progression_test.gd"
 ## Two-weapon buying route with the progression pilot's combat and chest picks.
 ## No grants, clock skips, stat overrides or guaranteed survival.
 const BUILD := [131,130] # Daedalus, then Divine Rapier
-# Scout both sides of the eastern ruins before an exact map marker is known.
-const SEARCH := [Vector2(3730,460), Vector2(3730,2830), Vector2(4290,2830), Vector2(4290,460)]
-var seek_shop := false
-var waypoint := 0
 var earned := 0
 var sold := 0
 var spent := 0
@@ -45,8 +41,6 @@ func _play(hero_index: int, map_seed: int) -> void:
 	sold = 0
 	spent = 0
 	discounted = 0
-	seek_shop = false
-	waypoint = 0
 	finished.clear()
 	draft.seed = map_seed
 	var run := Run.new()
@@ -66,6 +60,8 @@ func _play(hero_index: int, map_seed: int) -> void:
 		b.step(0.2)
 		if (frame+1)%900==0 or b.phase=="lost":
 			_check(run.gold==initial+earned+sold-spent, "unexplained balance change")
+			print("Build hero %d seed %d t=%.1f level %d ranks %s gear %s" % [
+				hero_index,map_seed,b.clock,run.level,run.ranks,run.gear])
 			print("%s seed %d, %.1fs %s, kills %d, bosses %d, boxes %d, bounty %d, sales %d, spent %d, materials %d, balance %d, crafted %s" % [
 				b.hero.name,map_seed,b.clock,b.phase,b.kills,b.boss_kills,boxes,earned,sold,spent,discounted,run.gold,finished])
 		if b.phase=="lost": break
@@ -90,8 +86,7 @@ func _shop(b) -> void:
 	if finished.size()==BUILD.size(): return
 	var item: int = BUILD[finished.size()]
 	var quote: Dictionary = run.offer(item,true)
-	seek_shop = quote.price <= run.gold and not quote.restricted.is_empty()
-	if seek_shop: return
+	_check(quote.restricted.is_empty(), "all missing components are available in the field")
 	if quote.price>run.gold: return
 	if not run.forge(item,true,true):
 		_check(false,"affordable purchase failed")
@@ -122,13 +117,6 @@ func _decide(b) -> void:
 	if b.clock<180 or b.next_boss_at-b.clock<19 or b.boss_count>0: return
 	var h: Dictionary = b.hero
 	if b.chasing or h.cast!="" or h.stun>0 or not _priority_target(b).is_empty(): return
-	if seek_shop:
-		if b.exploration.shop_found:
-			if not b.moving or b.destination != b.exploration.shop: b.move_to(b.exploration.shop)
-		elif not b.moving:
-			if h.pos.distance_to(SEARCH[waypoint]) < 120.0: waypoint = (waypoint+1) % SEARCH.size()
-			b.move_to(SEARCH[waypoint])
-		return
 	if b.moving: return
 	if h.hp<h.max_hp*0.7 or h.mp<h.max_mp*0.5: return
 	var goal := {}

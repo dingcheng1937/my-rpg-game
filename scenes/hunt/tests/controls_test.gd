@@ -43,64 +43,59 @@ func _start(role: int):
 		u.hp = 2000.0
 		u.max_hp = 2000.0
 	b.enemies[0].pos = b.hero.pos+Vector2(60,0)
+	b.hero.dir = Vector2.RIGHT
 	b.start()
 	return b
 
 
 func _move_during_attack(role: int) -> void:
+	# Orders one tick before release must not create a hit. The same order
+	# one tick later must leave a released projectile (or melee hit) intact.
+	for before in [true,false]:
+		var b = _start(role)
+		var h: Dictionary = b.hero
+		var u: Dictionary = b.enemies[0]
+		var pos: Vector2 = h.pos
+		b.pursue(u.id)
+		var frames := ceili(b.loadout.stats.attack_point/b.DT-0.000001)
+		b.step((frames-int(before))*b.DT)
+		_check(h.has("released_at")!=before, "attack boundary")
+		if before: _check(h.windup>0 and u.hp==u.max_hp,"still winding up")
+		else: _check(absf(h.released_at-frames*b.DT)<b.EPS,"released on the exact tick")
+		b.move_to(pos+Vector2(0,180))
+		b.step(b.DT)
+		_check(h.pos==pos and h.windup<0 and not b.chasing,"turn before walking, drop target")
+		b.step(0.45)
+		_check(h.pos.y>pos.y and b.moving,"walk in the new direction")
+		_check((u.hp==u.max_hp)==before and b.bolts.is_empty(),"only a released attack lands")
+		_check((b.shots==0 if before else b.shots==1),"one attack at most")
 	var b = _start(role)
-	var h: Dictionary = b.hero
-	var u: Dictionary = b.enemies[0]
-	var pos: Vector2 = h.pos
-	b.pursue(u.id)
-	b.step(0.05)
-	b.move_to(pos+Vector2(0,240))
-	b.step(0.4)
-	_check(not h.has("released_at") and u.hp==u.max_hp and b.bolts.is_empty(),"early movement cancels without a swing")
-	b = _start(role)
-	h = b.hero
-	u = b.enemies[0]
-	b.pursue(u.id)
-	b.step(b.loadout.stats.attack_point-0.06)
-	_check(b._shot_committed(), "inside walk grace period")
-	b.move_to(pos+Vector2(0,180))
-	b.step(b.DT)
-	_check(h.pos.y>pos.y and not h.has("released_at"),"walk now, preserve original release time")
-	b.move_to(pos+Vector2(0,200))
-	b.step(0.1)
-	_check(h.timer>0 and b.moving and not b.chasing and h.released_at>=b.loadout.stats.attack_point-b.EPS, "movement releases shot once")
-	b.step(0.35)
-	_check(u.hp<u.max_hp and b.bolts.is_empty(),"moving attack actually lands")
-	b = _start(role)
 	b.pursue(b.enemies[0].id)
 	b.step(b.loadout.stats.attack_point-0.06)
 	b.stop()
-	b.step(0.08)
-	_check(not b.hero.has("released_at"),"S cancels even in final frames")
+	b.step(0.8)
+	_check(not b.hero.has("released_at"),"S cancels even in final frames and holds position")
 
 
 func _cast_then_walk(role: int) -> void:
-	var b = _start(role)
-	var h: Dictionary = b.hero
-	var start: Vector2 = h.pos
-	var mp: float = h.mp
-	b.pursue(b.enemies[0].id)
-	_check(b.cast_at(0,start+Vector2.RIGHT*100),"cast Q")
-	b.pursue(b.enemies[0].id)
-	_check(h.cast=="q","repeat chase does not eat Q")
-	var t: float = h.cast_time
-	b.step(t-0.06)
-	b.move_to(start+Vector2.DOWN*120)
-	b.step(b.DT)
-	_check(h.pos.y>start.y and h.mp==mp and h.cd[0]==0, "walk before paying cost")
-	b.step(0.1)
-	_check(h.cd[0]>0 and h.mp<mp and b.moving and not b.chasing, "finish Q in motion")
-	_check(h.recovery<=0.08,"no long backswing lock")
-	b = _start(role)
-	b.cast_at(0,start+Vector2.RIGHT*90)
-	b.move_to(start+Vector2.UP*120)
-	b.step(0.4)
-	_check(b.hero.cd[0]==0 and b.hero.mp==mp,"early cancel costs nothing")
+	for before in [true,false]:
+		var b = _start(role)
+		var h: Dictionary = b.hero
+		var start: Vector2 = h.pos
+		var mp: float = h.mp
+		b.pursue(b.enemies[0].id)
+		_check(b.cast_at(0,start+Vector2.RIGHT*100),"cast Q")
+		b.pursue(b.enemies[0].id)
+		_check(h.cast=="q","repeat chase does not eat Q")
+		var frames := ceili(h.cast_time/b.DT-0.000001)
+		b.step((frames-int(before))*b.DT)
+		_check((h.cast=="q")==before,"cast boundary")
+		if not before: _check(is_equal_approx(h.recovery,b.loadout.base.backswing),"configured recovery")
+		b.move_to(start+Vector2.DOWN*120)
+		b.step(0.35)
+		_check(h.pos.y>start.y and b.moving and not b.chasing,"release or cancel then turn and walk")
+		_check((h.cd[0]==0 and h.mp==mp) if before else (h.cd[0]>0 and h.mp<mp),"only pay on release")
+		_check(h.fired==int(not before),"no moving cast window")
 
 
 func _buffer(role: int) -> void:
@@ -127,9 +122,13 @@ func _buffer(role: int) -> void:
 	b = _start(role)
 	b.pursue(b.enemies[0].id)
 	b.step(b.loadout.stats.attack_point-0.06)
-	_check(b.cast_at(0,aim) and not b.queued_cast.is_empty(),"finish committed attack before skill")
-	b.step(0.5)
-	_check(b.hero.timer>0 and b.hero.cd[0]>0,"both auto and skill released")
+	_check(b.cast_at(0,aim) and b.queued_cast.is_empty(),"a new cast cancels an unreleased attack")
+	b.step(ceili(b.hero.cast_time/b.DT-0.000001)*b.DT)
+	_check(b.shots==0 and b.hero.cd[0]>0,"only the skill was released")
+	b.step((ceili(b.loadout.stats.attack_point/b.DT-0.000001)-1)*b.DT)
+	_check(b.shots==0,"attack must restart from the beginning")
+	b.step(b.DT)
+	_check(b.shots==1,"pursuit resumes after the complete windup")
 
 
 func _attack_orders() -> void:

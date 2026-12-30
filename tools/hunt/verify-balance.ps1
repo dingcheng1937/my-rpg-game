@@ -113,6 +113,29 @@ $report = @(
     "时间包含赶路和清随从。lost 为死亡，fight 为到时仍未清完。此结果不能估算真人胜率。"
     ''
 )
+if ($Suite -eq 'Full') {
+    $report += @(
+        '## 追猎压力与实局出装'
+        ''
+        '按新经济下的装备快照，分别模拟持续输出和主动反制。每波 9 对，阵亡记零血，保留超时。'
+        ''
+        '| 出兵 | 硬吃跌破半血或阵亡 | 反制后最低生命提高至少 20 个百分点 | 反制清队（术士 / 卫士 / 游侠） |'
+        '|---|---:|---:|---|'
+        foreach ($line in Get-Content -LiteralPath "$dest/pressure_test.log") {
+            if ($line -match '^Wave (\d+): below half (\d+/\d+), gained 20pp (\d+/\d+), active clears \[(\d+), (\d+), (\d+)\]') {
+                "| $([int]$Matches[1]/60) 分钟 | $($Matches[2]) | $($Matches[3]) | $($Matches[4]) / $($Matches[5]) / $($Matches[6]) |"
+            }
+        }
+        ''
+        '[查看每场接敌时间、施法、最低生命和用药](pressure_test.log)'
+        ''
+        $route = ($checks | Where-Object test -eq 'build_route_test').summary
+        if ($route -match '^Hunt build route: (\d+) runs, (\d+) equipped builds, (\d+) reached 360s, (\d+) cleared both hunts') {
+            "[另跑 $($Matches[1]) 局自由构筑](build_route_test.log)，$($Matches[2]) 局完成换牌、出售和合成大炮，$($Matches[3]) 局活到第二波，$($Matches[4]) 局清完两波。"
+        }
+        ''
+    )
+}
 if ($Baseline) {
     $prior = @{}
     foreach ($row in $previous.runs) { $prior["$($row.hero)/$($row.seed)"] = $row }

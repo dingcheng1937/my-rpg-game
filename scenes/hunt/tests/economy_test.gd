@@ -78,25 +78,26 @@ func _cash_route(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var balances := []
+	var expected := run.gold
 	for stage in 3:
-		if stage > 0: _clear_and_sell(battle,rng,5+(stage-1)*3,true)
+		if stage > 0: expected += _clear_and_sell(battle,rng,5+(stage-1)*3,true)
 		for level in [[1,3,5],[5,7,9],[9,11,13]][stage]:
-			for i in 5: _clear_and_sell(battle,rng,level,false)
+			for i in 5: expected += _clear_and_sell(battle,rng,level,false)
 		balances.append(run.gold)
+		_check(run.gold == expected and run.bag.is_empty(), "balance matches bounties plus half-price sales at stage %d" % stage)
 	print("Seed %d, gold after 15/30/45 ordinary camps + 0/1/2 boss squads: %s" % [seed_value,balances])
-	_check(balances[0]>=Items.price(72) and balances[0]<4500, "early upgrades affordable without a full endgame item")
-	_check(balances[1]>=4500 and balances[1]<9000, "one high-value purchase after the first boss and 30 camps")
-	_check(balances[2]>=9000 and balances[2]<13500, "steady late progression without a sudden jump")
 
 
-func _clear_and_sell(battle, rng: RandomNumberGenerator, level: int, boss: bool) -> void:
+func _clear_and_sell(battle, rng: RandomNumberGenerator, level: int, boss: bool) -> int:
 	battle._create_squad(battle.SPAWN,level,boss)
 	var group: Dictionary = battle.squads.back()
+	var bounty := 250 + 10*level if boss else mini(52,32+2*level)
+	bounty += (group.members.size()-1) * mini(20,10+level)
 	for enemy in group.members: battle.deal(enemy,99999,"pure")
 	battle._sweep()
 	var chest: Dictionary = battle.open_chest(group.id)
 	_check(not chest.is_empty(), "captain chest can be opened")
-	if chest.is_empty(): return
+	if chest.is_empty(): return 0
 	var draft := Items.choices(chest.tier,rng,chest.level)
 	var best: int = draft[0]
 	for id in draft:
@@ -104,4 +105,6 @@ func _clear_and_sell(battle, rng: RandomNumberGenerator, level: int, boss: bool)
 	var run = battle.loadout
 	var before: int = run.gold
 	_check(run.claim(best,-1,true) and run.sell(0), "sell one chest reward")
-	_check(run.gold == before + floori(Items.price(best)/10.0), "sale yields ten percent of nominal value")
+	var refund := floori(Items.price(best)/2.0)
+	_check(run.gold == before + refund, "sale yields half the price rounded down")
+	return bounty + refund

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Render the four illustrated index pages with the same UI and icons as the game.
 const Items = preload("res://scenes/hunt/items.gd")
-const OUT := "res://build/EmberHunt-v3-QA"
+const OUT := "res://build/EmberHunt-v4-QA"
 
 
 class Gallery extends "res://scenes/hunt/gear_panel.gd":

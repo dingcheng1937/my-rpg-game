@@ -4,6 +4,13 @@ const Items = preload("res://scenes/hunt/items.gd")
 
 
 func _initialize() -> void:
+	# The full project autoloads music. The isolated release project does not.
+	var music := root.get_node_or_null("SoundManager/Music") as AudioStreamPlayer
+	if music:
+		music.autoplay = false
+		music.stop()
+		music.stream = null
+		await process_frame
 	var rows := []
 	for i in Items.CATEGORIES.size()+1: rows.append(PackedStringArray())
 	var active := 0
@@ -15,8 +22,6 @@ func _initialize() -> void:
 		var price := "仅查阅" if reference else "首领宝箱"
 		if Items.price(id)>0:
 			price = str(Items.price(id))
-			if id in Items.SECRET_STOCK: price += "（神秘商店）"
-			elif Items.secret(id): price += "（含神秘材料）"
 			sales += 1
 		var casting := "—"
 		if Items.active(id):
@@ -29,11 +34,11 @@ func _initialize() -> void:
 		if not components.is_empty() and not reference: recipes += 1
 		var formula := " ＋ ".join(components) if components.size() else "—"
 		rows[category].append("| %s | %s | %s | %s | %s |" % [Items.title(id),price,formula,casting,Items.desc(id)])
-	print("# 烬林 · 荒野追猎 v3 装备与配方\n")
+	print("# 烬林 · 荒野追猎 v4 装备与配方\n")
 	print("图鉴共 %d 项，其中 %d 项可购买，2 项来自首领宝箱，%d 项仅供查阅。可合成 %d 种成品，%d 项可主动使用，含消耗品和切换形态。\n" % [
 		Items.IDS.size(),sales,Items.REFERENCE.size(),recipes,active])
 	print("按 **C** 搜索物品。配方列给出直接材料，同名材料需要多份。价格为没有任何材料时的总价。主动栏列出施放方式、法力消耗和初始冷却时间。装备格按从左至右依次使用 **1、2、Z、X、V、N**。\n")
-	print("标有“神秘商店”的物品只在东境遗迹出售。标有“含神秘材料”的配方，若已经集齐其中的神秘材料，可以在任意位置补购其余普通材料并合成。\n")
+	print("所有标价商品都可随处购买。已有材料按全价抵扣，缺件可随处补购。出售时按物品标价的五折结算，金币向下取整。\n")
 	print("本表从对局数据生成。近战与远程指持有者的攻击方式。不同英雄、充能和临时状态可能改变实际冷却或收益。单人模式的特殊规则见《试玩说明》。")
 	for i in rows.size():
 		if rows[i].is_empty(): continue

@@ -4,6 +4,7 @@ extends SceneTree
 const Main = preload("res://scenes/hunt/main.tscn")
 const Run = preload("res://scenes/hunt/loadout.gd")
 const Book = preload("res://scenes/hunt/skill_book.gd")
+const AdventureRun = preload("res://scenes/adventure/loadout.gd")
 var failures := 0
 var checks := 0
 var game
@@ -22,7 +23,10 @@ func _initialize() -> void:
 	if music: music.stop()
 	for role in 3:
 		for run_seed in 12: _draft_run(role,run_seed)
+	_reroll_rules()
 	_controls()
+	await _redraw_controls()
+	_pair_previews()
 	game.queue_free()
 	await process_frame
 	print("Hunt draft: %d checks, %d failures" % [checks,failures])
@@ -66,11 +70,151 @@ func _draft_run(role: int, run_seed: int) -> void:
 	if run_seed%2==0: _check(l.known.size()==25,"enough distinct skills even with no upgrades")
 
 
-func _key(code: Key) -> void:
+func _reroll_rules() -> void:
+	for seed_value in 12:
+		var control := Run.new()
+		var run := Run.new()
+		var repeat := Run.new()
+		for l in [control,run,repeat]:
+			l.start_build(seed_value%3,seed_value)
+			l.gain_xp(l.Lane.EXPERIENCE.total_xp.back())
+			l.draft_skills()
+		var index := seed_value%3
+		var original := control.choices.duplicate()
+		_check(not run.reroll_skill(-1) and not run.reroll_skill(3),"invalid card cannot spend the redraw")
+		_check(run.reroll_skill(index) and repeat.reroll_skill(index),"one redraw per run")
+		_check(run.choices==repeat.choices and run.choices!=original,"reproducible replacement")
+		var new_id := run.choices[index]
+		_check(new_id not in original and not run.known.has(new_id) and run.next_requirement(new_id)<=2,
+			"fresh, unique and legal for the queued level, not the eventual hero level")
+		for i in 3:
+			if i!=index: _check(run.choices[i]==original[i],"preserve other cards and order")
+		_check(run.pending_levels==control.pending_levels and run.known==control.known and run.fresh_skill<0,
+			"redrawing never chooses, levels, or equips")
+		_check(not run.reroll_skill(index) and run.rerolls_left==0,"no repeat redraw")
+		for l in [control,run]:
+			l.choose_skill((index+1)%3)
+			l.fresh_skill = -1
+			l.draft_skills()
+		_check(run.choices==control.choices and not run.reroll_skill(0),"future drafts use their own stream and share the budget")
+		var upgrade := control.choices.find(control.slots[0])
+		_check(upgrade>=0 and not control.reroll_skill(upgrade) and control.rerolls_left==1,"upgrades protected")
+		_check(control.reroll_skill((upgrade+1)%3) and control.choices[upgrade]==control.slots[0],"keep guaranteed upgrade")
+	var exhausted := Run.new()
+	exhausted.start_build(0,127)
+	exhausted.gain_xp(exhausted.Lane.EXPERIENCE.total_xp[1])
+	exhausted.draft_skills()
+	for id in Book.ALL.size():
+		if id not in exhausted.choices: exhausted.known[id] = 1
+	var original := exhausted.choices.duplicate()
+	_check(not exhausted.reroll_skill(0) and exhausted.reroll_blocker(0).contains("次数保留")
+		and exhausted.rerolls_left==1 and exhausted.choices==original,"empty pool keeps the hand and budget")
+	var adventure := AdventureRun.new(AdventureRun.Balance.new())
+	adventure.start_build(0,127)
+	adventure.gain_xp(adventure.Lane.EXPERIENCE.total_xp[1])
+	_check(adventure.draft_skills()==original and not adventure.reroll_skill(0) and adventure.rerolls_left==0,
+		"adventure keeps the original draft without redraw")
+
+
+func _key(code: Key, shift := false) -> void:
 	var event := InputEventKey.new()
 	event.pressed = true
 	event.keycode = code
+	event.shift_pressed = shift
 	game._input(event)
+
+
+func _click(point: Vector2, right := false) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = point
+	event.button_index = MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT
+	event.pressed = true
+	game._input(event)
+
+
+func _redraw_controls() -> void:
+	for mouse in [false,true]:
+		game.new_run(19)
+		_key(KEY_SPACE)
+		var b = game.battle
+		var l = game.loadout
+		l.gain_xp(l.Lane.EXPERIENCE.total_xp[1])
+		game._process(0)
+		var original: Array = l.choices.duplicate()
+		var streams := [game._draft.state,b._rng.state,l._choice_rng.state,l._reroll_rng.state]
+		_check(l.rerolls_left==1 and game.reroll_pending<0,"new run gives a fresh redraw")
+		_key(KEY_1,true)
+		_key(KEY_2)
+		_check(game.reroll_pending==0 and game.screen=="draft" and l.known.size()==1,"confirmation blocks selection")
+		_key(KEY_ESCAPE)
+		_check(game.reroll_pending<0 and original==l.choices and l.rerolls_left==1
+			and l._reroll_rng.state==streams[3],"escape cancels without rolling")
+		if mouse:
+			await process_frame
+			await process_frame
+			_click(Vector2(312,600))
+			_check(game.reroll_pending==0,"mouse opens confirmation")
+			await process_frame
+			_click(Vector2(500,407))
+			_check(game.reroll_pending<0 and l.rerolls_left==1,"cancel button retains charge")
+			await process_frame
+			_click(Vector2(312,600))
+			_click(Vector2(312,600),true)
+			_check(game.reroll_pending<0 and l.rerolls_left==1,"right click cancels")
+			await process_frame
+			_click(Vector2(312,600))
+			await process_frame
+			_click(Vector2(750,407))
+		else:
+			_key(KEY_1,true)
+			_key(KEY_ENTER)
+		_check(l.rerolls_left==0 and original[0]!=l.choices[0] and b.clock==0 and game.screen=="draft",
+			"confirmation rerolls just the card while paused")
+		_check([game._draft.state,b._rng.state,l._choice_rng.state]==streams.slice(0,3),"chest, battle and level RNG unchanged")
+		var fresh: int = l.choices[0]
+		_key(KEY_1,true)
+		_check(game.reroll_pending<0 and game.screen=="draft","spent shortcut cannot choose a card")
+		_key(KEY_1)
+		await process_frame
+		var slot := 4 if Book.ALL[fresh].target=="passive" else 1
+		_key(game.SLOT_KEYS[slot])
+		_check(l.slots[slot]==fresh and l.pending_levels.is_empty() and game.screen=="","equip the redrawn skill and resume")
+		var enemy: Dictionary = b.squads[0].members[0]
+		game.cursor = enemy.pos + game.field.position + Vector2.UP*24
+		_key(KEY_A)
+		for frame in 80:
+			game._process(0.05)
+			if enemy.hp < enemy.max_hp: break
+		_check(enemy.hp < enemy.max_hp and l.slots[slot]==fresh,"fight a real camp after the redraw")
+
+
+func _pair_previews() -> void:
+	game.new_run(77)
+	var l = game.loadout
+	var ui = game.hud
+	ui.l = l
+	for id in [Book.VOLLEY,Book.SIPHON,Book.SPLASH,Book.BREACH,Book.HUSH]: l.known[id] = 1
+	l.claim(55)
+	l.claim(142)
+	_check(ui._pair_hint(Book.SIPHON,1)=="" and not ui._pair_hint(Book.BREACH,1).contains("勋章"),
+		"stored skills and backpack items never imply an active combination")
+	l.assign_skill(Book.VOLLEY,4,true)
+	l.assign_skill(Book.SIPHON,5,true)
+	l.assign_skill(Book.BREACH,1,true)
+	_check(ui._pair_hint(Book.VOLLEY,1).contains("饮锋") and ui._pair_hint(Book.ARROW,1).contains("破隙"),
+		"equipped complementary skills are recognized")
+	l.equip(l.bag.find_custom(func(p): return p.item==55),0)
+	l.equip(l.bag.find_custom(func(p): return p.item==142),1)
+	_check(ui._pair_hint(Book.SIPHON,1).contains("20%") and ui._swap_hint(Book.SPLASH,5).contains("20% → 15%"),
+		"preview keeps mask leech when siphon is replaced")
+	_check(ui._pair_hint(Book.BREACH,1).contains("不叠加") and ui._swap_hint(Book.HUSH,1).contains("自身也降 7 甲"),
+		"preview warns that the medallion replaces rather than stacks with breach")
+	l.unequip(0)
+	l.unequip(1)
+	_check(ui._swap_hint(Book.SPLASH,5).contains("5% → 0%") and not ui._swap_hint(Book.HUSH,1).contains("勋章"),
+		"removing equipment immediately updates the comparison")
+	for row: Dictionary in Book.ALL:
+		_check(ui._wrap(row.desc,260,14).size()<=4,"draft description fits without covering stats: "+row.name)
 
 
 func _controls() -> void:

@@ -339,7 +339,7 @@ func _draw() -> void:
 		draw_texture_rect_region(CHEST, Rect2(113, 55, 64, 56), Rect2(16, 0, 16, 14))
 		_label("选择一件战利品", 199, 83, 28, PAPER, false, 252, true)
 		_label("Lv. %d   ·   %s宝箱" % [_level, "首领" if _tier == 3 else "队长"], 461, 85, 18, TINT[_tier])
-		_label("材料全额抵扣  ·  战利品一折回收", 700, 85, 16, MUTED)
+		_label("材料全额抵扣  ·  战利品按标价 %d%% 出售" % _data.loot_sale_percent, 700, 85, 16, MUTED)
 		_pause(1047)
 		_rewards(hot)
 	else:
@@ -395,7 +395,7 @@ func _rewards(hot: Vector2i) -> void:
 		_frame(Rect2(x + 274, 157, 36, 32), INK, LINE)
 		_label(str(i + 1), x + 292, 173, 17, PAPER, true, 30, true)
 		_label(Items.title(item), cx, 296, 24, PAPER, true, 290, true)
-		_lines(Items.desc(item), cx, 354, 17, MUTED, 290, 3)
+		_lines(_data.item_description(item), cx, 354, 17, MUTED, 290, 3)
 		if full:
 			_button(Rect2(x + 22, 398, 292, 42), "收入背包", focus, true)
 		else:
@@ -464,9 +464,10 @@ func _details(hot: Vector2i) -> void:
 	var preview: Dictionary = _data.stats
 	var heading := "当前属性"
 	if id < 0:
-		var portrait := Ranger.PORTRAIT if _data.ranger else (WARDEN if _data.melee else MAGE)
+		var portrait: Texture2D = _data.portrait_override()
+		if not portrait: portrait = Ranger.PORTRAIT if _data.ranger else (WARDEN if _data.melee else MAGE)
 		draw_texture_rect(portrait, Rect2(763, 170, 76, 76), false)
-		_label("赤羽游侠" if _data.ranger else ("铁誓卫士" if _data.melee else "烬林术士"), 861, 194, 24, PAPER, false, 270, true)
+		_label(_data.hero_title(), 861, 194, 24, PAPER, false, 270, true)
 		_label("Lv. %d" % _data.level, 861, 228, 18, GOLD)
 		_label("悬停查看装备效果，拖动时可预览属性变化。", 950, 290, 16, MUTED, true, 398)
 	else:
@@ -540,7 +541,10 @@ func _confirmation(hot: Vector2i) -> void:
 		action = "出售"
 		var where := "第 %d 格装备" % (_selected.y + 1) if _selected.x == GEAR else "背包物品"
 		detail = "移除%s，获得 %d 金。余额将为 %d 金。" % [where, _refund(), _data.gold + _refund()]
-		_label("购入部分按五折回收，宝箱材料按一折回收。", 640, 370, 15, MUTED, true, 442)
+		var policy := "按物品标价的五折出售，金币向下取整。"
+		if _data.loot_sale_percent != 50:
+			policy = "购入部分按五折回收，宝箱材料按标价 %d%% 回收。" % _data.loot_sale_percent
+		_label(policy, 640, 370, 15, MUTED, true, 442)
 	elif _confirm == REFILL:
 		action = "补充"
 		var scroll: int = _data.Shop.DRUM_SCROLL
@@ -584,7 +588,7 @@ func _charges(ref: Vector2i) -> int:
 
 func _description(ref: Vector2i) -> String:
 	var id := _item(ref)
-	var desc := Items.desc(id)
+	var desc: String = _data.item_description(id)
 	if id == _data.Shop.DRUM:
 		desc = desc.replace("共 6 次", "剩余 %d 次" % _charges(ref))
 	return desc

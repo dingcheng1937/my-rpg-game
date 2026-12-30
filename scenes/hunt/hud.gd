@@ -6,11 +6,18 @@ const MAP := Rect2(1061, 85, 198, 136.125)
 const DEEP := Color("0b1d22")
 const HUNTER := Color("ff7064")
 const Ranger = preload("res://scenes/hunt/ranger.gd")
-const HEROES := [
-	["烬林术士", "智力", "炎潮  ·  瞄准一列敌人，释放收窄的火浪。", PORTRAIT],
-	["铁誓卫士", "力量", "弧光斩  ·  贴近敌人，挥剑横扫前方扇区。", WARDEN],
-	["赤羽游侠", "敏捷", "穿林箭  ·  穿透一排敌人，避开树石。", Ranger.PORTRAIT]
-]
+const Profiles = preload("res://scenes/hunt/hero_profiles.gd")
+static var HEROES := _hero_rows()
+
+
+static func _hero_rows() -> Array:
+	var rows := []
+	for key in Profiles.WOODS:
+		var p: Dictionary = Profiles.ALL[key]
+		rows.append([p.name,Profiles.ATTRIBUTES[p.stats.primary],p.clue,p.portrait])
+	return rows
+
+
 const COUNTER := {
 	"guard":"横向躲开冲锋，趁硬直反击",
 	"sniper":"瞄准线锁定后横移，或借树石挡枪",
@@ -23,10 +30,11 @@ const HELP_ROWS := [
 	["Q W E R / T", "四个主动技能，左键确认，Esc 取消。T 切换快速施法。"],
 	["技能库  K", "升级可立即装新技能。连续 6 秒未造成或受到伤害后自由换装。"],
 	["F / 左键点宝箱", "队长倒下就可以开箱，三选一期间战斗暂停。"],
-	["B 背包 / C 商店", "高级材料到东境遗迹的神秘商店购买。材料齐全可随地合成。"],
+	["B 背包 / C 商店", "随处购买或合成装备。材料按全价抵扣，出售按标价五折。"],
 	["1 2 Z X V N", "六格装备的快捷键。左键指定目标，3 / 4 使用生命与法力药剂。"],
-	["小地图", "点击移动。探索迷雾发现事件和商店。红色箭头指示追兵方向。"],
-	["追猎规则", "每三分钟来一支，最多两支。首领阵亡后残部继续追击。"],
+	["小地图", "点击移动。探索迷雾发现事件。红色箭头指示追兵方向。"],
+	["追猎规则", "每三分钟检查一次，最多两队。首领阵亡后残部继续追击。"],
+	["换牌  Shift + 1/2/3", "升级时每局可换一张新技能卡。Enter 确认，Esc 取消。"],
 ]
 
 
@@ -59,6 +67,10 @@ func _clock(t: float) -> String:
 	return "%02d:%02d" % [floori(t / 60), int(t) % 60]
 
 
+func _mode_name() -> String:
+	return "烬林 · 荒野追猎"
+
+
 func _top() -> void:
 	draw_rect(Rect2(0,0,1280,60),DEEP)
 	draw_rect(Rect2(0,57,1280,3),TRIM)
@@ -67,7 +79,7 @@ func _top() -> void:
 	_gem(Vector2(32,29),14,TRIM)
 	_gem(Vector2(32,29),10,DEEP)
 	_gem(Vector2(32,29),6,GOLD)
-	_label("烬林 · 荒野追猎",54,28,20,PAPER,false,true)
+	_label(_mode_name(),54,28,20,PAPER,false,true)
 	_label("生存",225,29,15,SUB)
 	_label(_clock(b.clock),278,28,23,TEAL,false,true,88)
 	_label("击杀",398,29,15,SUB)
@@ -77,8 +89,9 @@ func _top() -> void:
 	_label("追猎小队",699,29,15,SUB)
 	_label("%d / 2" % b.boss_count,809,29,19,HUNTER if b.boss_count else PAPER,true,true)
 	var wait := ceilf(maxf(0, b.next_boss_at-b.clock))
-	_label("下次追猎",889,29,15,SUB)
-	_label(_clock(wait),967,28,21,RED if wait<=15 else GOLD,false,true)
+	var full: bool = b.boss_count >= b.BOSS_LIMIT
+	_label("满队则跳过" if full else "下次追猎",881,29,15,SUB)
+	_label(_clock(wait),969,28,21,TEAL if full else (RED if wait<=15 else GOLD),false,true)
 	_button(Rect2(1063,10,84,37),"静音 M" if game.muted else "音效 M","sound",false,14)
 	_button(Rect2(1152,10,110,37),"暂停  Esc","back",false,14)
 
@@ -130,20 +143,15 @@ func _minimap() -> void:
 		var dist := p.distance_to(game.cursor)
 		if dist < nearest:
 			nearest = dist
-			var title := "追兵" if squad.boss else ("精英" if squad.get("elite",false) else "小队")
+			var title := _hunt_label(squad) if squad.boss else ("精英" if squad.get("elite",false) else "小队")
 			info = "Lv.%d  %s  ·  可见 %d 人" % [squad.level,title,seen.size()]
 	for ev in chart.events:
 		if not ev.found or ev.state in ["failed","done"]: continue
 		var p := _map_pos(ev.pos)
 		draw_circle(p,7,Color("d893ff") if ev.timed else GOLD,false,2)
-		if p.distance_to(game.cursor)<8: info = ev.title
-	if chart.shop_found:
-		var p := _map_pos(chart.shop)
-		_gem(p,9,INK)
-		_gem(p,7,GOLD)
-		_gem(p,4,INK)
-		_gem(p,2,TEAL)
-		if p.distance_to(game.cursor)<9: info = "神秘商店  ·  点击前往"
+		if p.distance_to(game.cursor)<8:
+			info = chart.challenge_text(ev,b.clock) if ev.timed else "守卫宝藏  ·  清队加送宝箱"
+			if ev.state == "active": info = "挑战进行中  ·  清剿整队"
 	for chest in b.chests:
 		if not b.visible_at(chest.pos): continue
 		var p := _map_pos(chest.pos)
@@ -154,23 +162,27 @@ func _minimap() -> void:
 	draw_circle(player,3.5,TEAL)
 	var footer := Rect2(area.position.x-7,area.end.y+10,area.size.x+14,28)
 	_cut(footer,DEEP)
-	var hint := "金菱标记商店" if chart.shop_found else "向东寻找商店"
-	if chart.region_at(b.hero.pos) == "东境遗迹" and not chart.shop_found:
-		hint = "在此寻找商店"
-	if chart.near_shop: hint = "神秘商店 F / C"
-	var note: String = chart.region_at(b.hero.pos)+"  ·  "+hint
-	for ev in chart.events:
-		if ev.state == "active": note = "清剿挑战  ·  剩余 %d 秒" % ceili(ev.until-b.clock)
+	var note: String = chart.region_at(b.hero.pos)+"  ·  点击地图移动"
 	if area.has_point(game.cursor):
 		var region: String = chart.region_at((game.cursor-area.position)/area.size*b.WORLD_SIZE)
 		note = info if info else region+"  ·  点击前往"
 	_label(note,footer.get_center().x,footer.get_center().y,14,GOLD if not info else PAPER,true,false,202)
+	# Hovering a marker should never replace an active challenge clock.
+	var top := footer.end.y+4
+	for ev in chart.events:
+		if ev.state != "active": continue
+		_cut(Rect2(footer.position.x,top,footer.size.x,28),DEEP)
+		_label(chart.challenge_text(ev,b.clock),footer.get_center().x,top+14,14,RED if ev.until-b.clock<=5 else GOLD,true,true,202)
+		top += 32
 	if b.boss_count > 0:
-		var row := 0
 		for squad in b.squads:
 			if not squad.boss: continue
-			_tracker(squad,Vector2(area.position.x-7,footer.end.y+4+row*43))
-			row += 1
+			_tracker(squad,Vector2(footer.position.x,top))
+			top += 43
+
+
+func _hunt_label(squad: Dictionary) -> String:
+	return "残部追击" if squad.captain_id < 0 else "追兵"
 
 
 func _seen_members(squad: Dictionary) -> Array:
@@ -191,6 +203,9 @@ func _tracker(squad: Dictionary, origin: Vector2) -> void:
 	if seen.is_empty():
 		_label("追兵来袭  ·  迷雾中",origin.x+37,origin.y+18,14,HUNTER)
 		return
+	if squad.captain_id < 0:
+		_label("%s  ·  可见 %d 人" % [_hunt_label(squad),seen.size()],origin.x+37,origin.y+19,15,GOLD,false,true,167)
+		return
 	var hp := 0.0
 	var maximum := 0.0
 	for enemy in seen:
@@ -201,15 +216,19 @@ func _tracker(squad: Dictionary, origin: Vector2) -> void:
 	draw_rect(Rect2(origin+Vector2(8,29),Vector2(196*hp/maximum,4)),HUNTER)
 
 
+func _portrait() -> void:
+	_icon(HEROES[game.hero_index][3],24,607,76)
+
+
 func _bottom() -> void:
 	draw_rect(Rect2(0,583,1280,137),INK)
 	draw_rect(Rect2(0,585,1280,135),PANEL)
 	draw_rect(Rect2(0,585,1280,2),TRIM)
 	_panel(Rect2(18,601,88,88),INNER,TRIM)
-	_icon(HEROES[game.hero_index][3],24,607,76)
+	_portrait()
 	_label("Lv. %d"%l.level,62,703,15,GOLD,true,true)
 	_label(b.hero.name,119,608,18,PAPER,false,true,96)
-	_label("攻击 %d   护甲 %.1f"%[roundi(l.stats.dmg),l.stats.armor],221,609,14,SUB,false,false,142)
+	_label("攻击 %s  护甲 %.1f"%[l.attack_text(),l.stats.armor],218,609,14,SUB,false,false,146)
 	_bar(Rect2(118,626,244,23),b.hero.hp,b.hero.max_hp,Color("228568"),"生命")
 	_bar(Rect2(118,651,244,23),b.hero.mp,b.hero.max_mp,Color("30669c"),"法力")
 	var levels: Array = Lane.EXPERIENCE.total_xp
@@ -221,7 +240,8 @@ func _bottom() -> void:
 	draw_rect(Rect2(778,600,1,104),HAIR)
 	_label("装备",800,605,15,SUB,false,true)
 	_label("%d 金" % l.gold,918,605,15,GOLD,true,true,109)
-	_button(Rect2(986,589,133,32),"神秘商店  C" if l.near_shop else "购买与合成  C","forge",l.near_shop,14)
+	var nearby: bool = l.at_secret_shop()
+	_button(Rect2(986,589,133,32),"神秘商店  C" if nearby else "购买与合成  C","forge",nearby,14)
 	for i in 6: _item_slot(i)
 	for i in 2: _potion_slot(i)
 	_button(Rect2(1129,657,133,48),"背包  B  ·  %d" % l.bag.size(),"gear",false,15)
@@ -254,7 +274,7 @@ func _item_slot(i: int) -> void:
 		var text := "第 %d 格    ·    拖拽换装" % (i+1)
 		if Loot.active(id):
 			text = "按 %s   ·   耗蓝 %d   ·   冷却 %.0f 秒" % [Loot.KEYS[i],Loot.cost(id),Loot.cooldown(id)]
-		_tip = [Loot.title(id),text,Loot.desc(id)]
+		_tip = [Loot.title(id),text,l.item_description(id)]
 		if not Loot.mods(id).is_empty(): _tip.append(l.item_effect(i))
 
 
@@ -265,6 +285,8 @@ func _potion_slot(i: int) -> void:
 
 
 func _departure() -> void:
+	if not game.other_mode.is_empty():
+		_button(Rect2(22,385,394,45),"五英雄追猎    ·    自由构筑            F4","mode",false,17)
 	_panel(Rect2(22,77,394,297),DEEP,TRIM)
 	_label("选择英雄",43,106,22,PAPER,false,true)
 	_label("H 切换",148,108,14,TEAL)
@@ -285,6 +307,10 @@ func _departure() -> void:
 	_label("升级三选一，自由搭配 4 个主动和 2 个被动。",43,286,15,TEXT,false,false,354)
 	_button(Rect2(43,308,151,48),"快速施法  T" if game.quick_cast else "手动施法  T","quick",false,15)
 	_button(Rect2(204,308,190,48),"出发    空格","go",true,18)
+
+
+func _start_tip() -> String:
+	return "右键移动   ·   A 攻击   ·   " + ("Q 快速施法" if game.quick_cast else "Q 瞄准，左键施放") + "   ·   F 开箱"
 
 
 func _prompts() -> void:
@@ -310,11 +336,11 @@ func _prompts() -> void:
 		var tip: String = b.aim_error(game.aim_slot,game.field.aim_point,game.field.hover_id)
 		_cut(Rect2(408,532,464,36),DEEP)
 		_label("%s   ·   %s   ·   Esc 取消" % [ability.name,tip if tip else "左键施放"],640,550,16,RED if tip else TEAL,true)
-	elif l.near_shop:
+	elif l.at_secret_shop():
 		_button(Rect2(532,515,216,45),"进入神秘商店    F","forge",true,17)
 	elif b.clock < 12 and b.kills == 0:
 		_cut(Rect2(418,535,444,33),Color("081b21e0"))
-		_label("右键移动   ·   A 攻击   ·   " + ("Q 快速施法" if game.quick_cast else "Q 瞄准，左键施放") + "   ·   F 开箱",640,551,15,PAPER,true)
+		_label(_start_tip(),640,551,15,PAPER,true)
 	if game.toast_left > 0:
 		var width := clampf(font.get_string_size(game.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+48,188,640)
 		_cut(Rect2(640-width/2,78,width,38),DEEP)
@@ -349,8 +375,8 @@ func _overlay() -> void:
 		_label("狩猎暂停",339,135,29,PAPER,false,true)
 		_label(("快速施法" if game.quick_cast else "手动施法")+"   ·   F11 全屏   ·   M 音效",708,136,15,SUB)
 		for i in HELP_ROWS.size():
-			var y := 199 + i * 43
-			draw_rect(Rect2(338,y-22,604,1),HAIR)
+			var y := 196 + i * 39
+			draw_rect(Rect2(338,y-20,604,1),HAIR)
 			_label(HELP_ROWS[i][0],339,y,15,GOLD,false,true)
 			_label(HELP_ROWS[i][1],495,y,15,TEXT,false,false,448)
 		_button(Rect2(348,551,248,52),"重新开始","restart")

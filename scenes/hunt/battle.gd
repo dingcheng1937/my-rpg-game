@@ -13,10 +13,12 @@ const BOSS_INTERVAL := 180.0
 const BOSS_LIMIT := 2
 const CHEST_RANGE := 86.0
 const FIELD_MARGIN := Vector2(38,86)
-const MAP_SPEED := 1.28
 const ALERT_RANGE := 172.0
 const LEASH := 490.0
-const MOVE_GRACE := 0.10
+const Combat = preload("res://scenes/hunt/combat.gd")
+const Spellcraft = preload("res://scenes/hunt/spellcraft.gd")
+const Profiles = preload("res://scenes/hunt/hero_profiles.gd")
+const SCALE := Skills.SCALE
 const SKILL_BUFFER := 0.18
 const Book = preload("res://scenes/hunt/skill_book.gd")
 const SpellEffects = preload("res://scenes/hunt/skill_effects.gd")
@@ -24,9 +26,17 @@ const SpellEffects = preload("res://scenes/hunt/skill_effects.gd")
 var spells := SpellEffects.new()
 var queued_cast := {}
 var _attack_move := false
-var _moving_shot := -1
+var magic := Spellcraft.new()
+var roll := RandomNumberGenerator.new()
+var approach := {}
+var halted := false
+var dying := false
+var finishing := false
+var hits := 0
+var shots := 0
 
 var squads: Array[Dictionary] = []
+var spawn_point: Vector2
 var chests: Array[Dictionary] = []
 var obstacles: Array[Dictionary] = []
 var boss_count := 0
@@ -50,16 +60,23 @@ var _danger_until := 0.0
 var _dirty := false
 
 
-func _init(run, seed_value := -1) -> void:
+func _init(run, seed_value := -1, origin := SPAWN) -> void:
 	super(run,seed_value)
+	roll.seed = _rng.seed ^ 0x683D
+	magic.effects = effects
 	if loadout.free_build: spells.changed(self)
-	hero.pos = SPAWN
+	spawn_point = origin
+	hero.pos = origin
 	hero.dir = Vector2.DOWN
-	hero.aim = SPAWN
-	destination = SPAWN
+	hero.aim = origin
+	destination = origin
 	info = {"altar":false}
+	_setup_world()
+
+
+func _setup_world() -> void:
 	obstacles = Groups.terrain(_rng)
-	exploration.place_shop(obstacles,_rng)
+	exploration.init_fog()
 	for i in Groups.CAMPS:
 		if i < Groups.OPENING.size():
 			_create_squad(Groups.OPENING[i],Groups.OPENING_LEVELS[i],false)
@@ -72,22 +89,28 @@ func _init(run, seed_value := -1) -> void:
 func _spawn(boss: bool, old := Vector2.ZERO) -> bool:
 	var p := Groups.location(self,_rng,boss,old)
 	if p == Vector2.ZERO: return false
-	_create_squad(p,Groups.level_for(self,_rng,boss),boss)
+	var level := Groups.level_for(self,_rng,boss)
+	_create_squad(p,level,boss)
 	return true
 
 
-func _create_squad(p: Vector2, level: int, boss: bool) -> void:
+func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp := false) -> Dictionary:
 	_last_squad += 1
+	var chasing_hero := boss and not fixed_camp
 	var group := {
 		"id":_last_squad, "home":p, "pos":p, "level":level, "tier":Groups.tier_for(level,boss),
-		"boss":boss, "captain_id":_last_enemy+1, "active":boss,
-		"elite":boss or (level >= 5 and _last_squad > Groups.OPENING.size() and _last_squad % 2 == 1),
-		"state":"chase" if boss else "idle", "members":[], "spell_at":clock+1.0,
+		"boss":boss, "captain_id":_last_enemy+1, "active":chasing_hero, "fixed_camp":fixed_camp,
+		"elite":boss or (not fixed_camp and level >= 5 and _last_squad > Groups.OPENING.size() and _last_squad % 2 == 1),
+		"state":"chase" if chasing_hero else "idle", "members":[], "spell_at":clock+1.0,
 	}
 	squads.append(group)
 	_by_squad[group.id] = group
-	var roles := Groups.formation(group,_rng)
+	var roles := Groups.formation(group,_rng) if lineup.is_empty() else lineup
 	var turn := _rng.randf_range(0.0,TAU)
+	if chasing_hero and roles == "BGHC":
+		# Start the caster on a forward flank, within spell range before
+		# the guard can take the first team cast. Vary the approach side.
+		turn = p.direction_to(hero.pos).angle() - TAU*2/3 + (0.82 if turn < PI else -0.82)
 	for j in roles.length():
 		var kind: String = Encounters.ROLE[roles[j]]
 		var pos := p
@@ -97,8 +120,15 @@ func _create_squad(p: Vector2, level: int, boss: bool) -> void:
 		_last_enemy += 1
 		var u := _actor(_last_enemy,kind,pos)
 		u.merge(Groups.stats(kind,level,j==0))
+		u.attack_point = minf(0.26,u.period*0.3)
+		u.projectile_speed = 0.0 if u.melee else 342.0
+		u.hit_recovery = 0.45 if u.melee else 0.0
+		u.roll = Profiles.FIXED
 		u.merge({"level":level, "captain":j==0, "boss":boss, "squad_id":group.id,
 			"home":pos, "next_cast":clock+1.5+j*0.7})
+		if group.elite and not fixed_camp:
+			u.veteran = chasing_hero and level >= EnemyAI.VETERAN_LEVEL
+			u.threat_scale = EnemyAI.VETERAN_THREAT_SCALE if u.veteran else EnemyAI.ELITE_THREAT_SCALE
 		if j == 0 and group.elite: EnemyAI.equip_captain(u)
 		u.dir = pos.direction_to(hero.pos)
 		group.members.append(u)
@@ -106,7 +136,9 @@ func _create_squad(p: Vector2, level: int, boss: bool) -> void:
 		_by_id[u.id] = u
 	if boss:
 		boss_count += 1
+	if chasing_hero:
 		notice.emit("首领小队正在追踪你  ·  Lv.%d" % level)
+	return group
 
 
 func _schedule() -> void:
@@ -163,7 +195,7 @@ func cycle_target() -> void:
 func _nearest(require_shot := false) -> Dictionary:
 	if require_shot:
 		# Do not let a new automatic attack steal a buffered cooldown input.
-		if not queued_cast.is_empty() and not _shot_committed(): return {}
+		if not queued_cast.is_empty(): return {}
 		if supplies.channel>0 or hero.get("item_disarm",false): return {}
 		if not chasing and (hero.get("item_hidden",false) or supplies.smoked(self)): return {}
 	var locked := enemy(target_id)
@@ -220,11 +252,16 @@ func target_hint() -> String:
 
 func sync_stats() -> void:
 	super()
-	if loadout.ranger: hero.name = "赤羽游侠"
+	hero.hero_id = loadout.hero_id
+	hero.build = loadout
+	hero.name = loadout.hero_title()
 	if not hero.has("plumes"): hero.plumes = 0
+	if not hero.has("fired"): hero.fired = 0
 
 
 func skill_changed() -> void:
+	if loadout.skill_rank(Book.SOUL)==0: magic.discard(hero)
+	if not approach.is_empty() and skill_id(approach.slot)!=approach.action: approach.clear()
 	if loadout.free_build: spells.changed(self)
 	sync_stats()
 
@@ -232,12 +269,12 @@ func skill_changed() -> void:
 func skill_id(i: int) -> int:
 	if i < 0 or i > 3: return -1
 	if loadout.free_build: return loadout.slots[i]
-	return i + (8 if loadout.ranger else (4 if loadout.melee else 0))
+	return loadout.profile.groups[i]
 
 
 func _entry(i: int) -> Dictionary:
 	var id := skill_id(i)
-	return Book.ALL[id] if id >= 0 else Book.EMPTY
+	return loadout.skill_rows[id] if id >= 0 else Book.EMPTY
 
 
 func abilities() -> Array:
@@ -245,14 +282,13 @@ func abilities() -> Array:
 
 
 func cost(i: int) -> int:
-	var level := maxi(0,loadout.ranks[i]-1)
-	if skill_id(i) == Book.THUNDER and loadout.stats.scepter: return Skills.SCEPTER_COST[level]
-	return _entry(i).cost[level]
+	var action := skill_id(i)
+	return 0 if action<0 else Combat.price(loadout,action,maxi(1,loadout.ranks[i]))
 
 
 func reach(i: int) -> float:
-	if skill_id(i) == Book.THUNDER and loadout.stats.scepter: return Skills.SCEPTER_REACH
-	return _entry(i).reach
+	var action := skill_id(i)
+	return 0.0 if action<0 else Combat.reach(loadout,action)
 
 
 func radius(i: int) -> float:
@@ -271,7 +307,7 @@ func power(i: int) -> int:
 
 func aim_error(i: int, point: Vector2, id: int) -> String:
 	match _entry(i).target:
-		"self": return ""
+		"self","facing": return ""
 		"direction": return "请选择施放方向" if point.is_equal_approx(hero.pos) else ""
 		"enemy":
 			var target := enemy(id)
@@ -281,8 +317,8 @@ func aim_error(i: int, point: Vector2, id: int) -> String:
 			if skill_id(i) == Book.HAMMER and is_blocked(hero.pos,point): return "地形遮挡"
 		"ground": pass
 		_: return "请先装配主动技能"
-	if hero.pos.distance_to(point) > reach(i): return "超出施法距离"
 	if _mobility_spell(i):
+		if hero.pos.distance_to(point) > reach(i): return "超出施法距离"
 		if hero.get("item_root", 0.0) > 0: return "定身中，无法位移"
 		if not point.is_equal_approx(_outside(point, hero.pos)): return "无法在此落地"
 	return ""
@@ -290,8 +326,9 @@ func aim_error(i: int, point: Vector2, id: int) -> String:
 
 func stop() -> void:
 	queued_cast.clear()
+	approach.clear()
 	_attack_move = false
-	_moving_shot = -1
+	halted = true
 	super()
 
 
@@ -303,26 +340,11 @@ func leaping() -> bool:
 	return hero.cast_time > 0 and skill_id(SPELL_KEYS.find(hero.cast)) == Book.LEAP
 
 
-func _shot_committed() -> bool:
-	if hero.windup < 0: return false
-	# With high attack speed, keep at least half the windup interruptible.
-	var point: float = loadout.stats.attack_point
-	return (1.0-hero.windup)*point <= minf(MOVE_GRACE,point*0.5)+EPS
-
-
 func move_to(pos: Vector2) -> void:
-	if phase != "fight": return
-	var casting: bool = hero.cast != "" and hero.cast_left <= MOVE_GRACE+EPS
-	if casting and _mobility_spell(SPELL_KEYS.find(hero.cast)): casting = false
-	if not casting and not _shot_committed():
-		super(pos)
-		return
-	# The last part of a committed action can overlap walking. Never fire
-	# early or transfer this attack to a different enemy.
-	queued_cast.clear()
-	_attack_move = false
-	_moving_shot = hero.attack_id if not casting else -1
-	chasing = false
+	if phase!="fight" or dying: return
+	# No moving shot window. A projectile belongs to the world after launch.
+	stop()
+	halted = false
 	destination = _outside(pos,hero.pos)
 	moving = true
 	cue.emit("move",destination,destination,0.0)
@@ -331,17 +353,16 @@ func move_to(pos: Vector2) -> void:
 func pursue(id: int) -> void:
 	var prey := enemy(id)
 	if prey.is_empty() or not visible_at(prey.pos): return
-	if phase == "fight" and not enemy(id).is_empty():
-		_attack_move = false
-		if hero.cast != "" or id == _moving_shot:
-			# Reissuing a chase during the cast sets the next attack target.
-			# The actual spell still uses its original cast_id and aim.
-			moving = false
-			_moving_shot = -1
-			focus(id)
-			chasing = true
-			return
-	super(id)
+	_attack_move = false
+	approach.clear()
+	if phase=="fight" and hero.cast!="":
+		# A right click during the windup orders the next attack, without
+		# changing the spell's aim or interrupting an ongoing cast.
+		moving = false
+		focus(id)
+		chasing = true
+	else: super(id)
+	if chasing: halted = false
 
 
 func attack_move(point: Vector2) -> void:
@@ -375,89 +396,91 @@ func can_aim(i: int) -> bool:
 
 
 func cast_at(i: int, point: Vector2, id := -1) -> bool:
-	if not can_aim(i): return false
+	if not can_aim(i) or dying: return false
 	var reason := aim_error(i,point,id)
 	if not reason.is_empty(): return _reject(reason)
-	if hero.cast != "" or hero.cd[i] > 0 or _shot_committed():
-		queued_cast = {"slot":i, "point":point, "id":id, "until":clock+SKILL_BUFFER+2*DT}
+	if hero.cast!="" or hero.cd[i]>EPS:
+		queued_cast = {"slot":i,"point":point,"id":id,"until":clock+SKILL_BUFFER+2*DT}
 		return true
 	var entry := _entry(i)
-	if entry.target == "enemy": point = enemy(id).pos
-	if entry.target == "self": point = hero.pos
 	var resume := chasing and not _mobility_spell(i)
 	stop()
+	halted = false
 	chasing = resume
-	if not hero.pos.is_equal_approx(point): hero.dir = hero.pos.direction_to(point)
-	hero.cast = SPELL_KEYS[i]
-	hero.cast_id = id if entry.target == "enemy" else -1
-	hero.aim = point
-	hero.cast_time = entry.windup
-	hero.cast_left = hero.cast_time
+	if entry.target == "enemy": point = enemy(id).pos
+	if entry.target in ["self","facing"]: point = hero.pos
+	approach = {"slot":i,"action":skill_id(i),"point":point,
+		"id":id if entry.target=="enemy" else -1}
+	# A no-target order commits the facing that was visible at key-down.
+	if entry.target in ["self","facing"]: _begin_cast()
+	else: _position_for_spell(0.0)
 	return true
 
 
+func _begin_cast() -> void:
+	var slot: int = approach.slot
+	Combat.begin(self,hero,slot,approach.action,approach.point,approach.id)
+	approach.clear()
+
+
+func _position_for_spell(dt: float) -> void:
+	var i: int = approach.slot
+	if approach.id>0:
+		var victim := enemy(approach.id)
+		if victim.is_empty() or not visible_at(victim.pos) or victim.get("item_invulnerable",false):
+			approach.clear()
+			return
+		approach.point = victim.pos
+	var p: Vector2 = approach.point
+	var row := _entry(i)
+	# A directional sweep aimed at distant ground still uses its specified range.
+	# Cones and arrows take just a direction. A leap must have a legal landing.
+	var walk_to_range: bool = row.target in ["ground","enemy"] or row.get("behavior","")=="line_sweep"
+	if walk_to_range and hero.pos.distance_to(p)>reach(i)+EPS:
+		if dt>0: _walk(hero,p,loadout.stats.speed*SCALE,dt)
+		return
+	if _mobility_spell(i) and not aim_error(i,p,-1).is_empty():
+		approach.clear()
+		return
+	if Combat.face(hero,hero.pos.direction_to(p),dt): _begin_cast()
+
+
 func _hero_step(dt: float) -> void:
-	if hero.stun > 0:
+	hero.moving = false
+	if hero.stun>0 or dying:
 		queued_cast.clear()
-		_moving_shot = -1
-		super(dt)
 		return
 	if not queued_cast.is_empty():
 		if clock > queued_cast.until: queued_cast.clear()
-		elif hero.cast == "" and hero.cd[queued_cast.slot] <= 0 and not _shot_committed():
-			var cmd := queued_cast
+		elif hero.cast=="" and hero.cd[queued_cast.slot]<=EPS:
+			var next := queued_cast
 			queued_cast = {}
-			cast_at(cmd.slot,cmd.point,cmd.id)
-	if _attack_move and moving and hero.cast == "" and _moving_shot < 0:
-		var nearest := _nearest(true)
-		if not nearest.is_empty() and not is_blocked(hero.pos,nearest.pos):
-			pursue(nearest.id)
-	if moving and (hero.cast != "" or _moving_shot >= 0):
-		var facing: Vector2 = hero.dir
-		_walk(hero,destination,loadout.stats.speed*Skills.SCALE,dt)
-		hero.dir = facing
-		moving = hero.moving and destination.distance_to(hero.pos)>0.01
-	if _moving_shot >= 0:
-		var prey := enemy(_moving_shot)
-		if hero.windup < 0 or prey.is_empty() or hero.get("item_disarm",false) or is_blocked(hero.pos,prey.pos):
-			hero.windup = -1.0
-			_moving_shot = -1
-			return
-		hero.dir = hero.pos.direction_to(prey.pos)
-		hero.windup += dt/loadout.stats.attack_point
-		if hero.windup >= 1.0-EPS:
-			hero.timer = loadout.stats.period-loadout.stats.attack_point
-			hero.windup = -1.0
-			_moving_shot = -1
-			if loadout.melee: _melee_strike(prey)
-			else: _shoot(hero,prey,loadout.stats.dmg,loadout.base.projectile_speed*Skills.SCALE)
-			_attack_released()
+			cast_at(next.slot,next.point,next.id)
+	if not approach.is_empty():
+		_position_for_spell(dt)
+		if hero.cast=="": return
+	if hero.cast!="":
+		Combat.cast_step(self,hero,dt)
 		return
-	# A lock follows the chosen target, regardless of whether R is occupied.
-	if hero.cast != "":
-		hero.moving = false
-		if hero.cast_id > 0:
-			var victim := enemy(hero.cast_id)
-			if victim.is_empty() or victim.get("item_invulnerable",false):
-				_cancel(hero)
-				return
-			hero.aim = victim.pos
-		hero.cast_left -= dt
-		if hero.cast_left <= EPS: _release(SPELL_KEYS.find(hero.cast))
+	if halted or supplies.channel>0: return
+	if _attack_move and moving:
+		var next := _nearest(true)
+		if not next.is_empty(): pursue(next.id)
+	if moving:
+		_walk(hero,destination,loadout.stats.speed*SCALE,dt)
+		if hero.pos.distance_to(destination)<0.05: moving = false
 		return
-	var winding: bool = hero.windup >= 0
-	super(dt)
-	if winding and hero.windup < 0 and hero.timer > 0: _attack_released()
-
-
-func _attack_released() -> void:
-	hero.released_at = clock
-	if not loadout.melee: cue.emit("arrow" if loadout.ranger else "bolt",hero.pos,hero.dir,0.0)
-
-
-func _melee_strike(target: Dictionary) -> void:
-	_hit(target,loadout.stats.dmg,false)
-	cue.emit("swing",hero.pos,target.pos,0.0)
+	var prey := enemy(target_id) if chasing else _nearest(true)
+	if prey.is_empty():
+		hero.windup = -1.0
+		chasing = false
+		return
+	if hero.pos.distance_to(prey.pos)>hero.range or is_blocked(hero.pos,prey.pos):
+		hero.windup = -1.0
+		if chasing: _walk(hero,prey.pos,loadout.stats.speed*SCALE,dt)
+		return
+	if hero.get("item_disarm",false) or (not chasing and hero.recovery>0): return
+	Combat.attack(self,hero,prey,dt)
 
 
 func use_potion(i: int) -> bool:
@@ -479,22 +502,27 @@ func use_item(slot: int, point := Vector2.INF, id := -1) -> bool:
 	return used
 
 
-func _release(i: int) -> void:
-	if hero.mp < cost(i) or (_mobility_spell(i) and hero.get("item_root",0.0) > 0):
-		_cancel(hero)
-		return
-	hero.mp -= cost(i)
-	hero.cd[i] = delay(i)
-	cue.emit("cast_"+SPELL_KEYS[i],hero.pos,hero.aim,0.0)
-	spells.release(self,i)
-	_cancel(hero)
-	hero.released_at = clock
-	hero.recovery = 0.08
-	item_effects.on_cast(self, i)
-
-
 func _advance_spells(dt: float) -> void:
-	spells.advance(self,dt)
+	magic.advance(self,dt)
+
+
+func sees(owner: Dictionary, target: Dictionary) -> bool:
+	if owner.id==0: return visible_at(target.pos)
+	return target.hp>0 and not target.get("item_hidden",false) and not supplies.smoked(self) \
+		and owner.pos.distance_to(target.pos)<=Exploration.SIGHT and not is_blocked(owner.pos,target.pos)
+
+
+func hostile_hit(h: Dictionary, amount: float, skill: String, pure: bool) -> void:
+	var prior := _attacker
+	_attacker = h
+	if pure: _take_wound(amount,skill,false,false)
+	else: _hurt(amount,skill,true)
+	_attacker = prior
+
+
+func death_hit(u: Dictionary, amount: float) -> void:
+	if u.has("hero_id"): amount *= 1.0-u.build.stats.resistance
+	_apply_damage(u,amount,"magic")
 
 
 func _outside(point: Vector2, previous: Vector2) -> Vector2:
@@ -535,7 +563,11 @@ func _walk(u: Dictionary, goal: Vector2, speed: float, dt: float) -> void:
 		blocked = true
 		break
 	if not blocked: u.bypass = Vector2.ZERO
-	var next := _outside(p.move_toward(waypoint,speed*dt*MAP_SPEED),p)
+	if not Combat.face(u,p.direction_to(waypoint),dt):
+		u.moving = false
+		return
+	if u.id!=0 and u.get("weak_until",0.0)>clock: speed *= Skills.NOVA_MOVE_FACTOR
+	var next := _outside(p.move_toward(waypoint,speed*dt),p)
 	u.moving = p.distance_squared_to(next)>0.000001
 	if u.moving:
 		u.dir = p.direction_to(next)
@@ -554,7 +586,7 @@ func _sense() -> void:
 	var hidden: bool = hero.get("item_hidden",false)
 	var smoked := supplies.smoked(self)
 	for group in squads:
-		if group.boss: continue
+		if group.get("separate_aggro",false) or (group.boss and not group.get("fixed_camp",false)): continue
 		var d: float = group.home.distance_to(hero.pos)
 		if group.active:
 			if d > LEASH or hidden:
@@ -615,6 +647,7 @@ func _shoot(u: Dictionary, target: Dictionary, amount: float, speed: float) -> v
 func _advance_bolts(dt: float) -> void:
 	for i in range(bolts.size()-1,-1,-1):
 		var bolt := bolts[i]
+		if bolt.get("launched",-1.0)==clock: continue
 		var victim := enemy(bolt.id) if bolt.friendly else hero
 		if not victim.is_empty():
 			bolt.dir = bolt.pos.direction_to(victim.pos)
@@ -648,17 +681,7 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 	if u.get("item_disarm",0.0)>0:
 		u.windup = -1.0
 		return
-	if u.timer>0: return
-	u.dir = u.pos.direction_to(hero.pos)
-	var point := minf(0.26,u.period*0.3)
-	u.windup = maxf(0,u.windup)+dt*u.get("item_attack_speed",1.0)/point
-	if u.windup<1.0-EPS: return
-	u.windup = -1.0
-	u.timer = u.period-point
-	if u.melee:
-		_hurt(u.dmg,u.name+"普攻",false)
-		u.recovery = 0.45
-	else: _shoot(u,hero,u.dmg,342.0)
+	Combat.attack(self,u,hero,dt)
 
 
 func _update_groups(dt: float) -> void:
@@ -723,7 +746,17 @@ func _resolve_hit(u: Dictionary, amount: float, spell: bool, shot: Dictionary) -
 ## Item and summon effects use this entry point; recursively triggering
 ## another attack (cleave, chain lightning, reflection) is never intended.
 func deal(u: Dictionary, amount: float, damage_type := "magic") -> float:
-	if u.is_empty() or u.hp<=0 or hero.hp<=0 or u.get("item_invulnerable",false): return 0.0
+	if hero.hp <= 0: return 0.0
+	if u.has("hero_id") and damage_type=="magic":
+		if u.get("immune",0.0)>0: return 0.0
+		amount *= 1.0-u.build.stats.resistance
+	var dealt := _apply_damage(u,amount,damage_type)
+	if dealt>0: hits += 1
+	return dealt
+
+
+func _apply_damage(u: Dictionary, amount: float, damage_type: String) -> float:
+	if u.is_empty() or u.hp<=0 or u.get("item_invulnerable",false): return 0.0
 	amount = item_effects.modify_hit(self,u,amount,damage_type)
 	if amount<=0: return 0.0
 	var group: Dictionary = _by_squad[u.squad_id]
@@ -741,7 +774,9 @@ func _defeated(u: Dictionary, group: Dictionary) -> void:
 	_by_id.erase(u.id)
 	# A dominated escort changes sides. Remove it from the enemy roster
 	# without crediting a kill, gold, experience or kill-triggered effects.
-	if u.get("dominated",false): return
+	if finishing or u.get("dominated",false): return
+	magic.collect(hero,u)
+	if u.has("hero_id"): magic.requiem(self,u,true)
 	kills += 1
 	if u.captain:
 		if u.boss: boss_kills += 1
@@ -756,6 +791,9 @@ func _defeated(u: Dictionary, group: Dictionary) -> void:
 	var paid_level := mini(10, u.level)
 	var gold := 32 + 2*paid_level if u.captain else 10 + paid_level
 	if u.kind=="boss": gold = 250 + 10*mini(25, u.level)
+	if u.has("camp_xp"):
+		xp = u.camp_xp
+		gold = u.camp_gold
 	if u.get("midas",false):
 		gold = 190
 		xp = floori(xp*2.5)
@@ -793,6 +831,10 @@ func _hurt(amount: float, source: String, spell: bool) -> void:
 		amount *= 1.0-loadout.stats.resistance
 	else:
 		amount *= item_effects.physical_multiplier(self)
+	_take_wound(amount,source,spell,normal)
+
+
+func _take_wound(amount: float, source: String, spell: bool, normal: bool) -> void:
 	amount = item_effects.on_hurt(self,_attacker,amount,spell,normal)
 	if amount<=0: return
 	amount = minf(hero.hp,supplies.incoming(self,amount,source,spell))
@@ -825,15 +867,39 @@ func _sweep() -> void:
 		if group.has("event"): exploration.cleared(self,group)
 		if group.boss:
 			boss_count -= 1
-		else:
-			_pending.append({"at":clock+_rng.randf_range(24,30), "from":group.home})
+		elif not group.get("fixed_camp",false):
+			_queue_respawn(group)
 		if cleared_squads % 3 == 0:
 			for j in 2: loadout.potions[j] += 1
 		hero.hp = minf(hero.max_hp,hero.hp+hero.max_hp*0.055)
 		hero.mp = minf(hero.max_mp,hero.mp+hero.max_mp*0.12)
 
 
+func _queue_respawn(group: Dictionary) -> void:
+	_pending.append({"at":clock+_rng.randf_range(24,30), "from":group.home})
+
+
+func _finish(win: bool) -> void:
+	if not win and not finishing:
+		finishing = true
+		stop()
+		magic.effects.clear()
+		magic.requiem(self,hero,true)
+		if not magic.effects.is_empty():
+			dying = true
+			return
+	super(win)
+
+
 func _tick(dt: float) -> void:
+	if dying:
+		clock += dt
+		magic.advance(self,dt)
+		if magic.effects.is_empty():
+			dying = false
+			_finish(false)
+		return
+	magic.statuses(self,dt)
 	clock += dt
 	if hero.hp <= 0:
 		_finish(false)
@@ -849,15 +915,10 @@ func _tick(dt: float) -> void:
 	item_effects.tick(self,dt)
 	sync_stats()
 	_tick_actor(hero,dt)
-	if hero.stacks>0:
-		hero.stack_left = maxf(0.0,hero.stack_left-dt)
-		if hero.stack_left == 0:
-			hero.stacks = 0
-			loadout.set_embers(0)
+	Combat.tick_skills(hero,dt)
 	var resting := clock >= _danger_until
 	hero.hp = minf(hero.max_hp,hero.hp+(loadout.stats.hp_regen+(hero.max_hp*0.006 if resting else 0.0))*dt)
 	hero.mp = minf(hero.max_mp,hero.mp+(loadout.stats.regen+(hero.max_mp*0.019 if resting else 0.0))*dt)
-	for i in 4: hero.cd[i] = maxf(0,hero.cd[i]-dt)
 	_update_groups(dt)
 	_advance_spells(dt)
 	_advance_bolts(dt)

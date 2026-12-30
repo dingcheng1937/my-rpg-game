@@ -181,13 +181,13 @@ func _chest_sale() -> bool:
 	_drag(ui._card(0).get_center(), _gear(0))
 	ui.open_inventory(run)
 	_click(_gear(0))
-	_check(ui._refund() == 16, "dropped circlet is worth 10 percent, rounded down")
+	_check(ui._refund() == 82, "dropped circlet is half of 165, rounded down")
 	_drag(_gear(0), _bag(0))
 	_click(_bag(0))
-	_check(ui._refund() == 16, "bag transfer preserves the quoted resale price")
+	_check(ui._refund() == 82, "bag transfer preserves the quoted resale price")
 	_click(GearPanel.SELL_BUTTON.get_center())
 	_click(GearPanel.YES.get_center())
-	_check(run.gold == gold + 16 and run.bag.is_empty(), "chest sale pays the displayed price")
+	_check(run.gold == gold + 82 and run.bag.is_empty(), "chest sale pays the displayed price")
 	_key(KEY_ESCAPE)
 	return true
 

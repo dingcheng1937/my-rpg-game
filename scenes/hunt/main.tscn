@@ -4,3 +4,4 @@
 
 [node name="EmberHunt" type="Node2D"]
 script = ExtResource("1_hunt")
+other_mode = "res://scenes/hunt/classic.tscn"

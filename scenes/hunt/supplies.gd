@@ -165,7 +165,7 @@ func tick(b,dt: float) -> void:
 			b.notice.emit("回城已中断")
 		elif b.clock>=channel:
 			b.stop()
-			h.pos = b.SPAWN
+			h.pos = b.spawn_point
 			channel = 0.0
 			b.cue.emit("buff",h.pos,h.pos,0)
 	for i in range(wards.size()-1,-1,-1):
@@ -176,7 +176,7 @@ func tick(b,dt: float) -> void:
 		_heal(b,t*effect[1],t*effect[2])
 		effect[0] -= t
 		if effect[0]<=0: recovery.erase(id)
-	if h.pos.distance_to(b.SPAWN)<78 and b.clock>=b._danger_until and 199 not in recovery:
+	if h.pos.distance_to(b.spawn_point)<78 and b.clock>=b._danger_until and 199 not in recovery:
 		for piece in b.loadout._worn:
 			if piece.get("item",-1)==199: piece.charges = 3
 

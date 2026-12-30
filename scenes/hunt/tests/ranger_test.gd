@@ -59,6 +59,7 @@ func _fight():
 		u.stun = 10.0
 		u.hp = 2000.0
 		u.max_hp = 2000.0
+	b.hero.dir = Vector2.RIGHT
 	b.start()
 	return b
 
@@ -93,6 +94,8 @@ func _vault() -> void:
 	_check(not b.cast_at(1,origin + Vector2(0,220)), "reject distant landing")
 	_check(b.cast_at(1,landing), "vault away from a target")
 	b.step(0.12)
+	_check(h.pos == origin and h.cd[1]==0 and not b.approach.is_empty(),"turn before a backwards vault")
+	b.step(0.15)
 	_check(h.pos == landing and not b.chasing and h.timer == 0, "vault and reset")
 	_check(u.hp < 2000 and u.stun > 0.5, "stun near departure")
 
@@ -167,8 +170,10 @@ func _scene() -> void:
 		await process_frame
 		game.cursor = point + game.field.position
 		game._click(MOUSE_BUTTON_LEFT)
-		b.step(0.27)
-		_check(b.hero.cd[i] > 0, "release through scene input")
+		for step in 26:
+			if b.hero.cd[i]>0: break
+			b.step(b.DT)
+		_check(b.hero.cd[i] > 0, "release through scene input within turn plus windup")
 		game.field.aim_slot = -1
 		game.field.advance(0.03)
 		await process_frame
