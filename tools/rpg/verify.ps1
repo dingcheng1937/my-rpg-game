@@ -1,0 +1,96 @@
+#requires -Version 7.0
+# Each run snapshots the current v4 dependency set and tests it independently.
+[CmdletBinding()]
+param(
+    [string] $Godot = 'D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe',
+    [switch] $ExportWindows,
+    [switch] $Tactics,
+    [switch] $Journey
+)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$project = & (Join-Path $PSScriptRoot 'stage.ps1') -Tactics:$Tactics -Journey:$Journey
+$folder = Split-Path -Parent $project
+$manifest = Get-Content -LiteralPath "$folder/manifest.json" -Raw | ConvertFrom-Json
+Write-Output "Snapshot: $folder ($($manifest.files.Count) files)"
+
+function Invoke-SquadCheck([string] $label, [string[]] $arguments) {
+    $log = Join-Path $folder "$label.log"
+    $output = & $Godot --headless --path $project --log-file $log @arguments 2>&1
+    $failed = $LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $log)
+    if (!$failed) {
+        $failed = Select-String -LiteralPath $log -Pattern '^(SCRIPT )?ERROR: (?!Failed to read the root certificate store\.)' -Quiet
+    }
+    if ($failed) {
+        $output | Select-Object -Last 18 | Write-Host
+        throw "Godot $label failed. Inspect $log"
+    }
+    if ($label.EndsWith('_test')) {
+        if (!($output -match '\b[1-9]\d* checks, 0 failures$')) {
+            throw "No passing test summary for $label. Inspect $log"
+        }
+        $output | Where-Object {$_ -match 'checks|failures|v4 | damage |camp won|^Journey '}
+    } else { Write-Output "$label OK" }
+}
+Invoke-SquadCheck 'import' @('--import')
+foreach ($entry in $manifest.entries) {
+    Invoke-SquadCheck ([IO.Path]::GetFileNameWithoutExtension($entry)) @('--quit-after','8',"res://$entry")
+}
+foreach ($test in $manifest.tests) {
+    Invoke-SquadCheck ([IO.Path]::GetFileNameWithoutExtension($test)) @('--script',"res://$test")
+}
+if (!$ExportWindows) { return }
+
+# Godot's selected-scene export can omit GDScript preloads on a cold import.
+# The stage has already followed the resource graph. Exclude the test harnesses.
+$preset = @'
+[preset.0]
+name="Windows Desktop"
+platform="Windows Desktop"
+runnable=true
+export_filter="all_resources"
+include_filter=""
+exclude_filter="scenes/rpg/tests/*,scenes/hunt/tests/*,scenes/hunt/main.tscn,scenes/hunt/main.gd,tools/*"
+[preset.0.options]
+binary_format/architecture="x86_64"
+binary_format/embed_pck=true
+debug/export_console_wrapper=0
+application/modify_resources=false
+'@
+[IO.File]::WriteAllText("$project/export_presets.cfg",$preset)
+$app = if ($Journey) { 'EmberJourney' } elseif ($Tactics) { 'EmberTactics' } else { 'EmberSquad' }
+$build = Join-Path $PSScriptRoot "../../build/$app"
+[void][IO.Directory]::CreateDirectory($build)
+$name = $app
+if (Test-Path -LiteralPath "$build/$name.exe") { $name += '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') }
+$binary = Join-Path $folder "$name.exe"
+Invoke-SquadCheck 'export' @('--export-release','Windows Desktop',$binary)
+if (!(Test-Path -LiteralPath $binary)) { throw 'Missing Windows executable' }
+$resources = @('rpg/party_battle.gdc','rpg/party_field.gdc','rpg/hunt_battle.gdc','hunt/combat.gdc','hunt/spellcraft.gdc')
+if ($Journey -or $Tactics) {
+    $resources += 'rpg/journey_battle.gdc','rpg/tactics/journey_art.gdc','rpg/tactics/journey_hud.gdc'
+}
+foreach ($resource in $resources) {
+    if (!(Select-String -LiteralPath "$folder/export.log" -SimpleMatch $resource -Quiet)) {
+        throw "Export is missing $resource"
+    }
+}
+$defaultScene = if ($Journey) { 'journey' } elseif ($Tactics) { 'hunt' } else { 'practice' }
+$startupName = if ($Tactics -or $Journey) { 'EmberTactics' } else { 'EmberSquad' }
+$modes = @('practice','hunt','pressure')
+if ($Tactics -or $Journey) { $modes += 'journey' }
+foreach ($scene in $modes) {
+    $log = "standalone-$scene.log"
+    $arguments = @('--headless','--verbose','--quit-after','12','--log-file',$log)
+    if ($scene -ne $defaultScene) { $arguments += @('--',"--$scene") }
+    $run = Start-Process -FilePath $binary -WorkingDirectory $folder -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+    if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath "$folder/$log") -or
+        !(Select-String -LiteralPath "$folder/$log" -SimpleMatch "$startupName ready $scene 3" -Quiet) -or
+        (Select-String -LiteralPath "$folder/$log" -Pattern '^(SCRIPT )?ERROR: (?!Failed to read the root certificate store\.)' -Quiet)) {
+        throw "Standalone $scene failed. Inspect $folder/$log"
+    }
+    Write-Output "standalone $scene OK"
+}
+$release = Join-Path (Resolve-Path -LiteralPath $build).Path "$name.exe"
+[IO.File]::Copy($binary,$release)
+Write-Output "Windows: $release"

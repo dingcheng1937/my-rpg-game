@@ -5,6 +5,7 @@
 # 构建包、验收截图、数值实验和导出文件。手册及其配图收录到 docs/。
 /build/
 /output/
+/tools/rpg/verified-v4.json
 
 # 本地地图原件，派生数据表继续纳入版本控制
 /data/dota/sources/
