@@ -3,6 +3,7 @@ extends RefCounted
 ## commands, visible targets and the same supply/forge actions as the HUD.
 const Formation = preload("res://scenes/rpg/tactics/formation.gd")
 var split: bool
+var early: bool
 var stage := ""
 var arrival := -1
 var defended_while_away := false
@@ -10,8 +11,9 @@ var used_heal := false
 var log_lines: Array[String] = []
 
 
-func _init(hold_line: bool) -> void:
+func _init(hold_line: bool, challenge_early := false) -> void:
 	split = hold_line
+	early = challenge_early
 
 
 func _record(b, label: String) -> void:
@@ -98,7 +100,7 @@ func decide(b) -> void:
 		_record(b,"near")
 		stage = "far"
 		b.economy.claim_mail(b,0)
-		b.economy.buy(b,2,107)
+		b.economy.buy(b,2,104 if early else 107)
 		_go(b,team,b.far_pos)
 	if not b.far_cleared:
 		_fight(b,team,b.far_camp.members)
@@ -106,10 +108,11 @@ func decide(b) -> void:
 		return
 	if stage=="far":
 		_record(b,"far")
-		b.economy.buy(b,1,169 if split else 98)
 	if b.economy.item_id(b.party[1],0)<0:
 		b.economy.buy(b,1,169 if split else 98)
-	# Finish the ninth attack, then leave for the flag during the lull.
+	# Wait for the all-clear before leaving, including on the optional
+	# seventh-wave challenge. The clock and enemies keep moving as usual.
+	if early and b.can_summon() and b._waves.is_empty(): b.summon_boss()
 	if b.boss.is_empty() or (stage!="flag" and not b._waves.is_empty()):
 		_cover(b,team)
 		return
@@ -125,4 +128,6 @@ func decide(b) -> void:
 		_record(b,"depart")
 		stage = "flag"
 		_go(b,team,b.boss_pos)
+	if early and b.boss.cast=="slam":
+		b.command_for(b.party[2],"item_0",b.boss.pos,b.boss.id)
 	_fight(b,team,[b.boss])
