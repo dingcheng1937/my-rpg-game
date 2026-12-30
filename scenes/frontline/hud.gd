@@ -2,6 +2,7 @@ extends Node2D
 ## HUD is a separate layer. Only real button rectangles intercept a battlefield click.
 const Data = preload("res://scenes/wave_trial/wave_data.gd")
 const Abilities = preload("res://scenes/frontline/abilities.gd")
+const Art = preload("res://scenes/frontline/opening_art.gd")
 const Lane = preload("res://scenes/frontline/lane_rules.gd")
 const Shop = preload("res://scenes/frontline/shop.gd")
 const ShopPanel = preload("res://scenes/frontline/shop_panel.gd")
@@ -79,7 +80,8 @@ func _draw() -> void:
 			shop_panel.paint(self)
 		else:
 			draw_rect(Rect2(0,0,1280,720),Color("020b15ae"))
-			_pause()
+			if game.overlay == "checks": _checks()
+			else: _pause()
 	if tip != "": _tooltip()
 	if game.toast_left > 0 and tip == "" and game.overlay == "" and b.phase in ["ready","fight"]:
 		_notice(game.toast,525 if b.phase == "fight" and _action_y() < 500 else 136)
@@ -149,7 +151,6 @@ func _watching_rival() -> bool:
 
 func _hero_plate(enemy: bool) -> void:
 	var h: Dictionary = b.rival if enemy else b.hero
-	var portrait: Dictionary = Data.HEROES[h.hero_id]
 	var plate := RIVAL_PLATE if enemy else Rect2(395,5,160,47)
 	var tint := RED if enemy else MINT
 	var frame_x := plate.end.x-46 if enemy else plate.position.x
@@ -179,13 +180,19 @@ func _hero_plate(enemy: bool) -> void:
 	elif enemy:
 		state = "对手  ·  " + state
 	_panel(Rect2(frame_x,6,46,46),INK,GOLD if enemy and _watching_rival() else tint,5)
-	_icon(portrait.tex.face,frame_x+4,10,38,Color("727784") if revive > 0 or not in_view else Color.WHITE)
-	_text(portrait.name,x,13,14,IVORY,false,true)
+	_icon(_face(h.hero_id),frame_x+4,10,38,Color("727784") if revive > 0 or not in_view else Color.WHITE)
+	_text(_name(h.hero_id),x,13,14,IVORY,false,true)
 	if in_view: _text("Lv.%d" % h.level,x+85,13,13,GOLD,true)
 	_bar(Rect2(x,23,103,5),h.hp/h.max_hp if in_view else 0.0,Color("df654e") if enemy else Color("20bb9b"))
 	_bar(Rect2(x,31,103,4),h.mp/h.max_mp if in_view else 0.0,Color("508edb"))
 	_text(state,x+51,45,13,GOLD if casting else (tint if in_view else DIM),true,true)
 	if casting and h.cast_left >= 0: _bar(Rect2(frame_x+4,45,38,3),h.cast_progress,GOLD)
+
+func _face(id: String) -> Texture2D:
+	return Art.sprite(id) if b.first_wave else Data.HEROES[id].tex.face
+
+func _name(id: String) -> String:
+	return Abilities.TITLES[id] if b.first_wave else Data.HEROES[id].name
 
 func _top() -> void:
 	draw_rect(Rect2(0,0,1280,61),INK)
@@ -198,7 +205,7 @@ func _top() -> void:
 	_diamond(p,14,MINT)
 	_diamond(p,10,Color("16696e"))
 	_diamond(p,5,IVORY)
-	_text("烬 林 前 线",64,29,21,GOLD,false,true)
+	_text("首 波 对 线" if b.first_wave else "烬 林 前 线",64,29,21,GOLD,false,true)
 	for t in 2:
 		var c := MINT if t == 0 else RED
 		var x := 207 if t == 0 else 900
@@ -212,11 +219,26 @@ func _top() -> void:
 		_hero_plate(t == 1)
 	_panel(Rect2(565,1,150,68),INK,BRASS,10)
 	_text(_clock(),640,21,22,IVORY,true,true)
-	_text("第 %d 波   ·   %ds" % [b.wave,ceili(b.next_wave)],640,48,14,DIM,true)
+	var wave_label := "第 %d 波   ·   %ds" % [b.wave,ceili(b.next_wave)]
+	if b.first_wave: wave_label = "单波   ·   日间" if b.is_day() else "单波   ·   夜间"
+	_text(wave_label,640,48,14,DIM,true)
 	_button(Rect2(1080,10,80,39),"静音 M" if not game.muted else "有声 M","mute",false,14)
 	_button(Rect2(1168,10,96,39),"帮助  F1","pause",false,15)
 
 func _camps() -> void:
+	if b.first_wave:
+		var visible: bool = b.visible_at(0,b.CAMP)
+		var remaining := 0
+		for u in b.units:
+			if u.team == 2 and u.seen and u.hp > 0: remaining += 1
+		var state := "暂未发现" if visible else "视野外"
+		if remaining > 0: state = "可见 %d" % remaining
+		if b.observed_camp_deaths == 2: state = "已清空"
+		_panel(Rect2(524,74,232,34),INK,BRASS,5)
+		_diamond(Vector2(545,91),5,GOLD)
+		_text("半人马营地",561,91,15,IVORY,false,true)
+		_text(state,701,91,14,GOLD if visible or remaining > 0 else DIM,true)
+		return
 	for i in 2:
 		var center: Vector2 = b.CAMP_POS[i]
 		var x := center.x
@@ -270,15 +292,16 @@ func _attributes(h: Dictionary, x: int, y: int) -> void:
 
 func _resource(h: Dictionary) -> String:
 	if h.hero_id == "wind_hunter":
-		var label: String = Abilities.PLUMES.name
+		var label: String = "魂" if b.first_wave else Abilities.PLUMES.name
 		return "%s %d/%d" % [label,h.souls,Abilities.CHARGE_LIMIT[h.ranks[1]-1]] if h.ranks[1] > 0 else label+" 0"
-	return "%s %d/%d" % [Abilities.MAGE[2].name,h.stacks,Abilities.BURN_MAX]
+	return "%s %d/%d" % [h.book[2].name,h.stacks,Abilities.BURN_MAX]
 
 func _resource_detail(h: Dictionary) -> String:
-	if h.hero_id == "wind_hunter": return "羽刃 %d 道" % Abilities.blade_count(h.souls)
+	if h.hero_id == "wind_hunter": return ("魂线 %d 道" if b.first_wave else "羽刃 %d 道") % b.blade_count(h.souls)
 	return "%.1f 秒" % h.stack_left if h.stacks > 0 else "施法叠层"
 
 func _death_burst(souls: int) -> String:
+	if b.first_wave: return "当前阵亡可发 %d 道" % b.blade_count(souls,true)
 	var loss: float = Abilities.CHARGE_DEATH_LOSS
 	if loss > 0:
 		var interval := Abilities.NOVA_PER_BLADE / loss
@@ -298,7 +321,6 @@ func _deny_limit() -> String:
 
 func _footer() -> void:
 	var h: Dictionary = b.hero
-	var data: Dictionary = Data.HEROES[b.hero_id]
 	draw_rect(Rect2(0,564,1280,156),INK)
 	draw_rect(Rect2(0,568,1280,149),BASE)
 	draw_rect(Rect2(0,566,1280,2),BRASS)
@@ -306,13 +328,17 @@ func _footer() -> void:
 		draw_rect(Rect2(x,585,1,115),EDGE)
 		for y in [584,701]: _diamond(Vector2(x,y),4,BRASS)
 	_panel(Rect2(18,587,100,104),INK,BRASS)
-	_icon(data.tex.face,24,593,88)
+	_icon(_face(b.hero_id),24,593,88)
 	_panel(Rect2(36,671,64,32),INK,BRASS,4)
 	_text("Lv. %d" % h.level,68,686,16,GOLD,true,true)
-	_text(data.name,134,585,18,IVORY,false,true)
+	_text(_name(b.hero_id),134,585,18,IVORY,false,true)
 	var armor: float = b.armor_of(h)
 	var attack: float = h.dmg * (Abilities.NOVA_DAMAGE_FACTOR if h.slow > 0 else 1.0)
-	_text("攻击 %d   护甲 %.1f" % [attack,armor],229,586,14,RED if armor < h.armor or h.slow > 0 else DIM)
+	if b.first_wave:
+		var factor := Abilities.NOVA_DAMAGE_FACTOR if h.slow>0 else 1.0
+		_text("攻击 %d–%d    护甲 %.1f" % [h.dmg_min*factor,h.dmg_max*factor,armor],196,586,14,RED if armor<h.armor or h.slow>0 else DIM)
+	else:
+		_text("攻击 %d   护甲 %.1f" % [attack,armor],229,586,14,RED if armor < h.armor or h.slow > 0 else DIM)
 	_attributes(h,134,606)
 	_bar(Rect2(135,620,238,18),h.hp/h.max_hp,Color("168c68"))
 	_bar(Rect2(135,644,238,17),h.mp/h.max_mp,Color("2f75b1"))
@@ -324,7 +350,7 @@ func _footer() -> void:
 	_text("正补 %d   反补 %d" % [h.last_hits,h.denies],311,693,14,DIM,true)
 	if Rect2(18,587,100,116).has_point(game.cursor):
 		tip_x = 134
-		tip_title = data.name + ("   ·   智力英雄" if Abilities.HEROES[b.hero_id].primary == "intel" else "   ·   敏捷英雄")
+		tip_title = _name(b.hero_id) + ("   ·   智力英雄" if Abilities.HEROES[b.hero_id].primary == "intel" else "   ·   敏捷英雄")
 		tip = "攻击前摇 %.2f 秒    攻击间隔 %.2f 秒    射程 %d" % [h.attack_point,h.period,roundi(h.range/Abilities.SCALE)]
 		tip += "\n移速 %d    回蓝 %.2f / 秒    法术增伤 %d%%" % [roundi(h.speed/Abilities.SCALE),h.regen,roundi((h.spell-1.0)*100)]
 		if h.slow > 0:
@@ -332,7 +358,8 @@ func _footer() -> void:
 			tip += "\n普攻%s，移速降低 %s    剩余 %.1f 秒" % [effect,_percent(1.0-Abilities.NOVA_MOVE_FACTOR),h.slow]
 	for i in 5: _skill_icon(i)
 	_talents()
-	_gear()
+	if b.first_wave: _opening_controls()
+	else: _gear()
 
 func _skill_icon(i: int) -> void:
 	var back := i == 4
@@ -342,6 +369,7 @@ func _skill_icon(i: int) -> void:
 	var label: String = "回城" if back else s.name
 	var key: String = "B" if back else cast_labels[i]
 	var icon: Texture2D = PORTAL if back else s.icon
+	if b.first_wave and not back: icon = Art.skill_icon(b.hero_id,i)
 	var cd: float = b.recall_left if back else b.cooldowns[i]
 	var hovered := _hot(r,"recall" if back else "skill",i)
 	var active: bool = (not back and (game.aiming == i or b.hero.cast_slot == i)) or (back and cd>0)
@@ -363,7 +391,7 @@ func _skill_icon(i: int) -> void:
 		_text(str(b.cost(i)),x+47,631,13,RED if b.hero.mp < b.cost(i) else BLUE,true,true)
 		if not locked and b.hero_id == "wind_hunter" and i == 3:
 			_cut(Rect2(x+24,573,40,22),INK,4)
-			_text("%d 道" % Abilities.blade_count(b.hero.souls),x+44,584,13,MINT,true,true)
+			_text("%d 道" % b.blade_count(b.hero.souls),x+44,584,13,MINT,true,true)
 	if locked and i == 3:
 		_cut(Rect2(x+8,597,48,24),INK,4)
 		_text("Lv.%d" % b.next_level(b.hero,i),x+32,609,13,GOLD,true,true)
@@ -385,7 +413,7 @@ func _skill_icon(i: int) -> void:
 			tip += "\n%s %d    法力 %d    冷却 %.1f 秒    前摇 %.2f 秒" % [damage,b.power(i),b.cost(i),b.delay(i),s.windup]
 			if s.target in ["ground","direction","enemy","facing"]: tip += "    距离 %d" % roundi(b.reach(i)/Abilities.SCALE)
 			if s.target == "enemy" and b.inventory.has(Shop.SCEPTER): tip += "\n神杖强化    纯粹伤害，施法距离 %d" % roundi(b.reach(i)/Abilities.SCALE)
-			if s.target == "self": tip += "\n"+_resource(b.hero)+"    "+_resource_detail(b.hero)+"    无羽时仍能减攻减速，"+_death_burst(b.hero.souls)
+			if s.target == "self": tip += "\n"+_resource(b.hero)+"    "+_resource_detail(b.hero)+("    空魂仍能减攻减速，" if b.first_wave else "    无羽时仍能减攻减速，")+_death_burst(b.hero.souls)
 			if b.hero.mp < b.cost(i): tip += "\n还缺 %d 点法力" % ceili(b.cost(i) - b.hero.mp)
 
 # Learning and casting are separate commands. The ranger learns all three
@@ -504,6 +532,10 @@ func _quick_button(r: Rect2) -> void:
 	_button(r,"F3   "+("快捷施法" if game.quick else "普通施法"),"quick",false,14)
 
 func _ready_bar() -> void:
+	if b.first_wave:
+		_opening_ready()
+		return
+	_button(Rect2(25,78,177,39),"首波对线    F4","mode",true,16)
 	_panel(Rect2(381,221,518,82),INK,BRASS)
 	_text("补刀发育，带兵拆塔，摧毁敌方核心",640,245,20,IVORY,true,true)
 	var hint := "补刀%s，朝正前方施放近、中、远三段打击" % Abilities.PLUMES.name
@@ -562,13 +594,15 @@ func _fight() -> void:
 		if not game.hover.is_empty():
 			var u: Dictionary = game.hover
 			var labels := {"melee":"近战兵","ranged":"远程兵","siege":"攻城车","core":"核心","tower":"防御塔",
-				"slime":"水滴史莱姆   ·   金币和经验","eye":"独眼卫兵   ·   最后一击赢得攻城车"}
+				"slime":"水滴史莱姆   ·   金币和经验","eye":"独眼卫兵   ·   最后一击赢得攻城车",
+				"outrunner":"半人马先行者   ·   41 经验","khan":"半人马可汗   ·   119 经验"}
 			var label: String = labels.get(u.kind,u.kind)
+			if u.kind == "khan": label += "   ·   法力 %d / %d" % [u.mp,u.max_mp]
 			if u.kind == "hero":
-				label = "%s   ·   %s  Lv.%d" % ["对手" if u.team == 1 else "我方", Data.HEROES[u.hero_id].name, u.level]
+				label = "%s   ·   %s  Lv.%d" % ["对手" if u.team == 1 else "我方", _name(u.hero_id), u.level]
 			_notice("%s     %d / %d" % [label,ceili(u.hp),u.max_hp],528)
 		elif _watching_rival():
-			_notice("右下角正在显示对手的装备和状态",526)
+			_notice("对手  ·  生命 %d / %d    法力 %d / %d" % [b.rival.hp,b.rival.max_hp,b.rival.mp,b.rival.max_mp] if b.first_wave else "右下角正在显示对手的装备和状态",526)
 		elif b.hero.points > 0 and b.hero.level == 1:
 			_notice("点击金色 ＋ 学习技能    ·    右键跟兵上线",526)
 		elif b.clock < 9 and b.hero.pos.y > 320:
@@ -576,7 +610,7 @@ func _fight() -> void:
 			if game.quick: advice = "技能对准指针施放   ·   F3 切换普通施法"
 			if b.hero_id == "wind_hunter": advice = "按住 Tab 预览三段距离   ·   %s / %s / %s 向前施放" % [cast_labels[0],cast_labels[1],cast_labels[2]]
 			_notice(advice,526)
-		elif b.next_wave < 4 and game.Battle.siege_wave(b.wave+1):
+		elif not b.first_wave and b.next_wave < 4 and game.Battle.siege_wave(b.wave+1):
 			var carts: int = Lane.wave_counts(b.wave+1).siege
 			_notice("下一波双方各有%s辆攻城车" % ("一" if carts==1 else str(carts)),526)
 		elif b.towers[1].hp <= 0:
@@ -616,6 +650,13 @@ func _pause() -> void:
 		["装备与补给","P 实时购物，远购入箱。B 回城取货或出售，1–6 用装备，V 买活。"],
 		["快捷键","F2 切换键位，F3 切换施法方式。M 静音，F11 全屏，空格暂停。"],
 	]
+	if b.first_wave:
+		rows[0] = ["首波对线","双方各 3 近战、1 远程。兵线和半人马清空后可继续交手。"]
+		rows[4][0] = "火女"
+		rows[5] = ["影魔","%s / %s / %s 沿面向打近、中、远三段影压。%s 释放魂之挽歌。" % [hunter[0],hunter[1],hunter[2],hunter[3]]]
+		rows[1] = ["攻击时机","右键移动或攻击。黄条蓄力时按 S 取消，弹道离手后可以走位。"]
+		rows[6] = ["争野","先行者 41 经验，可汗 119。按住 Tab 看范围，尾刀独得赏金。"]
+		rows[7] = ["重复验证","F9 重开，F10 换人重开，K 看实测。双方锁定裸装，B 回城。"]
 	for i in rows.size():
 		var y := 178+35*i
 		_text(rows[i][0],320,y,16,GOLD,false,true)
@@ -623,8 +664,9 @@ func _pause() -> void:
 	_layout_button(Rect2(318,490,154,42))
 	_quick_button(Rect2(481,490,154,42))
 	_button(Rect2(644,490,154,42),"切换全屏","screen")
-	_button(Rect2(807,490,154,42),"重新选人","new")
-	_button(Rect2(522,551,236,50),"返回    Esc","pause",true,17)
+	_button(Rect2(807,490,154,42),"重选英雄和等级" if b.first_wave else "重新选人","new")
+	_button(Rect2(363,551,229,50),"连续对局   F4" if b.first_wave else "首波对线   F4","mode",false,16)
+	_button(Rect2(617,551,276,50),"返回    Esc","pause",true,17)
 
 func _end() -> void:
 	buttons.clear()
@@ -637,3 +679,80 @@ func _end() -> void:
 	_text("%s     ·     第 %d 波" % [_clock(),b.wave],640,306,16,DIM,true)
 	_text("击败 %d     阵亡 %d     正补 %d     反补 %d" % [b.duel_kills,b.deaths,b.hero.last_hits,b.hero.denies],640,337,17,IVORY,true,true)
 	_button(Rect2(501,368,278,59),"重新选人    空格","new",true,19)
+
+
+func _opening_controls() -> void:
+	var logbook: Dictionary = b.records[0]
+	_icon(COIN,880,579,26)
+	_text(str(b.coins),916,592,19,GOLD,false,true)
+	_text("补刀 +%d    野怪 +%d    跳钱 +%d" % [logbook.lane,logbook.camp,b.passive_paid],1118,592,14,DIM,true)
+	_button(Rect2(881,619,115,41),"重开   F9","retry",false,15)
+	_button(Rect2(1002,619,122,41),"换人   F10","swap",false,15)
+	_button(Rect2(1130,619,132,41),"实测对照  K","checks",false,15)
+	var help := "右键 移动或攻击    A 反补    S 停止    Tab 范围"
+	if b.phase == "ready": help = "裸装对线    ·    点击金色 ＋ 或 Ctrl + Q W E R 加点"
+	elif _watching_rival(): help = "对手    正补 %d    反补 %d    %s" % [b.rival.last_hits,b.rival.denies,_resource(b.rival)]
+	_text(help,1070,689,14,DIM,true)
+
+
+func _opening_ready() -> void:
+	_button(Rect2(24,78,174,39),"连续对局   F4","mode",false,15)
+	_layout_button(Rect2(948,78,157,39))
+	_quick_button(Rect2(1111,78,146,39))
+	_panel(Rect2(368,257,544,293),Color("0b1c29"),BRASS,12)
+	_text("选择英雄",400,285,19,IVORY,false,true)
+	_text("←  →   换人",838,285,14,DIM,true)
+	for i in 2:
+		var id: String = game.HEROES[i]
+		var chosen: bool = b.hero_id == id
+		var x := 390 + (1-i)*254
+		var r := Rect2(x,308,246,73)
+		var over := _hot(r,"hero",i)
+		var tint := MINT if chosen else RED
+		_panel(r,Color("14353a") if chosen else (LIFT if over else BASE),GOLD if over else (MINT if chosen else EDGE))
+		_icon(_face(id),x+9,314,58)
+		_text(_name(id),x+79,330,19,IVORY,false,true)
+		_text("远程消耗  ·  先手眩晕" if i==0 else "补刀收魂  ·  三段影压",x+79,360,14,DIM)
+		_cut(Rect2(x+181,318,53,25),INK,4)
+		_text("我方" if chosen else "电脑",x+208,330,13,tint,true,true)
+	var presets := ["1 级  ·  抢二","6 级  ·  大招","16 级  ·  满技"]
+	for i in 3:
+		var level: int = game.Opening.PRESETS[i]
+		var r := Rect2(390+i*168,393,164,40)
+		var over := _hot(r,"preset",level)
+		var chosen: bool = b.preset == level
+		_panel(r,Color("493921") if chosen else (LIFT if over else BASE),GOLD if over or chosen else EDGE,6)
+		_text(presets[i],r.get_center().x,412,15,GOLD if chosen else TEXT,true,chosen)
+	var hint := "双方各 3 近战、1 远程，争夺同一队半人马"
+	if b.preset == 1 and b.hero.points > 0:
+		hint = "还可学 1 个技能    ·    " + ("Ctrl + W 学支配死灵" if b.hero_id == "wind_hunter" else "Ctrl + Q 学龙破斩")
+	elif b.preset > 1:
+		hint = "双方技能已分配    ·    " + ("击杀收魂，按住 Tab 查看影压范围" if b.hero_id == "wind_hunter" else "光击阵命中后接龙破斩与神灭斩")
+	_text(hint,640,454,15,DIM,true)
+	_button(Rect2(390,477,500,56),"开始对线      空格","start",true,21)
+
+
+func _checks() -> void:
+	_panel(Rect2(220,83,840,553),BASE,BRASS,12)
+	for i in 2:
+		_button(Rect2(246+i*154,102,146,42),["技能对照","抢二与争野"][i],"compare",game.panel_index==i,16,i)
+	_text("独立演算    ·    当前对局已暂停",898,124,15,DIM,true)
+	var skill_check: bool = game.panel_index == 0
+	var conditions := "目标魔抗 25%，初始生命 1,200。影压目标位于正前方 450，神灭斩目标开启魔免。"
+	if not skill_check: conditions = "一级影魔学支配死灵。第一行单独结算，第二行起反补一兵，双方都在野怪的经验范围内。"
+	_text(conditions,256,168,15,TEXT)
+	_text("操作",259,209,15,DIM,false,true)
+	_text("预期",490,209,15,DIM,false,true)
+	_text("实测",703,209,15,DIM,false,true)
+	for i in game.comparisons.size():
+		var row: Array = game.comparisons[i]
+		var y: int = 247+i*42
+		if i%2 == 0: draw_rect(Rect2(244,y-20,792,40),INK)
+		_text(row[0],259,y,15,IVORY)
+		_text(row[1],490,y,15,TEXT)
+		_text(row[2],703,y,15,TEXT)
+		_text("通过" if row[3] else "差异",991,y,15,MINT if row[3] else RED,true,true)
+	var tip_line := "前摇结束才扣蓝。按 S 可取消前摇，出手后的光击阵仍会落地。"
+	if not skill_check: tip_line = "升二需要 200 经验。最后一击拿赏金，野怪经验按范围内的存活英雄平分，向下取整。"
+	_text(tip_line,256,546,15,DIM)
+	_button(Rect2(510,572,260,45),"返回对局   K / Esc","checks",true,16)

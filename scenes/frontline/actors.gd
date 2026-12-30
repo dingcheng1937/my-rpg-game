@@ -2,6 +2,8 @@ extends Node2D
 ## World-space presentation. No combat decisions or animation timers live on the units.
 
 const Data = preload("res://scenes/wave_trial/wave_data.gd")
+const Art = preload("res://scenes/frontline/opening_art.gd")
+const Rules = preload("res://scenes/frontline/lane_rules.gd")
 const SQUADS := {
 	"melee": [
 		{"walk": preload("res://Sprites/Actor/Characters/GladiatorBlue/SeparateAnim/Walk.png"),
@@ -70,6 +72,7 @@ const RUIN := [
 	"xlmxsxbbxddmd", "xsddxxsdxmmss", " xdsdmdsdsddd", "  xxxxxxxxxxx",
 ]
 const BAR_SIZES := {
+	"khan":Vector3(54,5,68), "outrunner":Vector3(39,4,43),
 	"hero":Vector3(54,5,63), "tower":Vector3(66,5,106), "core":Vector3(84,6,125),
 	"siege":Vector3(38,4,45), "eye":Vector3(50,4,67), "slime":Vector3(28,3,37),
 }
@@ -97,6 +100,9 @@ func _ready() -> void:
 		}
 	for def in Data.HEROES.values():
 		for key in ["walk","idle","attack"]: _make_mask(def.tex[key])
+	for id in Art.CELLS:
+		_make_mask(Art.sprite(id))
+		for pose in Art.CELLS[id]: _make_mask(Art.sprite(id,pose))
 	for def in Data.ENEMIES.values():
 		if def.tex.has("grid"): _make_mask(def.tex.grid)
 	for pair in SQUADS.values():
@@ -133,6 +139,7 @@ func _make_mask(texture: Texture2D) -> void:
 
 
 func sync(units: Array, target_id: int, hover_id: int, delta: float) -> void:
+	if units.is_empty(): _time = 0.0
 	_time += delta
 	_target = target_id
 	_hover = hover_id
@@ -147,6 +154,8 @@ func sync(units: Array, target_id: int, hover_id: int, delta: float) -> void:
 		pose.hp = maxf(hp, move_toward(pose.hp, hp, delta*0.75))
 		pose.swing = maxf(0,pose.swing-delta)
 		if pose.get("fired",u.fired) != u.fired and u.stun <= 0: pose.swing = 0.19
+		if u.first_wave:
+			pose.swing = 0.19 * u.swing_left / maxf(0.001,u.swing_time) if not u.moving and u.windup < 0 and u.get("cast_slot",-1) < 0 else 0.0
 		pose.fired = u.fired
 		pose.ruin = pose.ruin + delta if hp <= 0 else 0.0
 		current[u.id] = pose
@@ -158,7 +167,7 @@ func _draw() -> void:
 	var heroes := []
 	# Only exposed after the opposing caster has turned and started winding up.
 	for u in _units:
-		if u.team != 1 or u.kind != "hero" or u.hp <= 0 or u.cast_left < 0: continue
+		if u.team != 1 or u.kind != "hero" or u.hp <= 0 or u.cast_left < 0 or u.first_wave: continue
 		if u.cast_slot == 1 and u.book[1].target == "ground":
 			var at: Vector2 = u.cast_pos
 			var radius: float = u.book[1].radius
@@ -175,14 +184,19 @@ func _draw() -> void:
 		if u.kind == "hero":
 			heroes.append(u)
 			continue
-		var radius := 21 if u.kind in ["eye","siege"] else 13
+		var radius := 21 if u.kind in ["eye","siege","khan"] else 13
 		_base(u,radius)
 		_actor(u, _poses[u.id].swing/0.19)
-	for u in _units:
-		if u.hp > 0 and u.kind != "hero": _bar(u)
+	var opening: bool = not _units.is_empty() and _units.front().first_wave
+	if not opening:
+		for u in _units:
+			if u.hp > 0 and u.kind != "hero": _bar(u)
 	# Both heroes stay in front of troops. Draw their bars last, even in a melee.
 	for hero in heroes: _base(hero,21)
 	for hero in heroes: _actor(hero,_poses[hero.id].swing/0.19)
+	if opening:
+		_opening_bars(heroes)
+		return
 	if heroes.size() == 2:
 		var gap: Vector2 = (heroes[0].pos - heroes[1].pos).abs()
 		if gap.x < 82 and gap.y < 65:
@@ -195,6 +209,43 @@ func _draw() -> void:
 				_bar(heroes[i],anchor - heroes[i].pos)
 			return
 	for hero in heroes: _bar(hero)
+
+
+func _opening_bars(heroes: Array) -> void:
+	# Reserve the hero plates, then lift a crowded creep's bar only as far as
+	# necessary. All bars render above sprites, including the selected creep.
+	var occupied: Array[Rect2] = []
+	var order := heroes.duplicate()
+	var shifts := {}
+	for u in _units:
+		if u.hp > 0 and u.kind != "hero": order.append(u)
+	for u in order:
+		var size: Vector3 = BAR_SIZES.get(u.kind,Vector3(26,3,37))
+		var shift := Vector2.ZERO
+		var rect := Rect2(u.pos.x-size.x/2-3,u.pos.y-size.z-2,size.x+6,size.y+5)
+		if u.kind == "hero":
+			rect = Rect2(u.pos.x-42,u.pos.y-69,84,21)
+		elif u.kind=="khan": rect.size.y += 4
+		for pass_id in range(occupied.size()+1):
+			var overlap := false
+			for reserved in occupied:
+				if not reserved.intersects(rect): continue
+				var offset := reserved.position.y - rect.end.y - 1
+				if rect.position.y + offset < 66:
+					shift.x += reserved.end.x - rect.position.x + 1
+					rect.position.x = reserved.end.x + 1
+				else:
+					shift.y += offset
+					rect.position.y += offset
+				overlap = true
+			if not overlap: break
+		occupied.append(rect)
+		shifts[u.id] = shift
+		if shift.length()>6:
+			var anchor: Vector2 = u.pos-Vector2(0,size.z-2)
+			draw_line(anchor,anchor+shift,INK,3)
+			draw_line(anchor,anchor+shift,TEAM[u.team],1)
+	for u in order: _bar(u,shifts[u.id])
 
 
 func _base(u: Dictionary, radius: float) -> void:
@@ -296,6 +347,9 @@ func _actor(u: Dictionary, swing: float) -> void:
 	if u.team == 2 and not u.moving and charge == 0 and swing == 0 and u.hp == u.max_hp:
 		facing = Vector2.DOWN
 	p += facing*(swing*5-charge*3)
+	if u.first_wave and (hero or u.team == 2):
+		Art.paint(self,u,p,phase,charge,swing,u.id==_target or u.id==_hover,_masks)
+		return
 	var texture: Texture2D
 	var region: Rect2
 	var pixels := 3 if hero else 2
@@ -368,13 +422,20 @@ func _bar(u: Dictionary, shift := Vector2.ZERO) -> void:
 	if hero:
 		var mana := clampf(u.mp / maxf(1.0,u.max_mp),0.0,1.0)
 		draw_rect(Rect2(p+Vector2(0,size.y+1),Vector2(ceilf(size.x*mana),3)),Color("#6397ff"))
+		if u.first_wave and u.windup > 0:
+			# Leave the bar empty on release. Its disappearance is the move cue.
+			draw_rect(Rect2(p+Vector2(0,10),Vector2(size.x,4)),INK)
+			draw_rect(Rect2(p+Vector2(1,11),Vector2(ceilf((size.x-2)*u.windup),2)),GOLD)
 		# Mirrored badges give each team a stable cue independent of bar colour.
 		var badge := p + Vector2(-20 if u.team==0 else size.x+2,-4)
 		draw_rect(Rect2(badge-Vector2.ONE,Vector2(20,19)),INK)
 		draw_rect(Rect2(badge,Vector2(18,17)),tint)
 		draw_rect(Rect2(badge+Vector2.ONE,Vector2(16,15)),FLAGS[u.team][0])
 		draw_string(_level_font,badge+Vector2(0,13),str(u.level),HORIZONTAL_ALIGNMENT_CENTER,18,12,PALE)
-	if u.kind in ["melee","ranged","siege"] and u.team == 0 and ratio <= 0.5:
+	if u.kind=="khan":
+		draw_rect(Rect2(p+Vector2(0,size.y+1),Vector2(size.x,3)),INK)
+		draw_rect(Rect2(p+Vector2(0,size.y+1),Vector2(size.x*u.mp/u.max_mp,3)),Color("#6397ff"))
+	if u.kind in ["melee","ranged","siege"] and u.team == 0 and Rules.can_deny(u.hp,u.max_hp):
 		draw_rect(Rect2(p+Vector2(-6,0),Vector2(4,4)),INK)
 		draw_rect(Rect2(p+Vector2(-5,1),Vector2(2,2)),GOLD)
 	if u.kind=="core" and _guarded[u.team]:

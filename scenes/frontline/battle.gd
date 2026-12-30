@@ -24,12 +24,13 @@ const SPELL_TRAVEL := Skills.WAVE_TRAVEL
 const SEAL_DELAY := Skills.SEAL_DELAY
 const MAX_LEVEL := Rules.MAX_LEVEL
 const LANE_UNITS := ["melee", "ranged", "siege"]
-const OFFSETS := {"hero":21, "melee":14, "ranged":14, "slime":14, "eye":23, "siege":23, "tower":38, "core":42}
-const PICK_RADII := {"hero":26, "melee":19, "ranged":19, "slime":19, "eye":28, "siege":25, "tower":34, "core":48}
+const OFFSETS := {"hero":21, "melee":14, "ranged":14, "slime":14, "eye":23, "siege":23, "tower":38, "core":42, "outrunner":18, "khan":24}
+const PICK_RADII := {"hero":26, "melee":19, "ranged":19, "slime":19, "eye":28, "siege":25, "tower":34, "core":48, "outrunner":22, "khan":28}
 # Both champions go through the same cast, sight and economy rules.
 
 
 var phase := "ready"
+var first_wave := false
 var hero_id: String
 var hero: Dictionary
 var units: Array = []
@@ -39,6 +40,7 @@ var bolts: Array = []
 var cooldowns := [0.0, 0.0, 0.0, 0.0]
 var inventory: Array = []
 var coins := Rules.START_GOLD
+var passive_paid := 0
 var xp := 0
 var xp_needed := Rules.xp_needed(1)
 var kills := 0
@@ -78,7 +80,8 @@ var _roll := RandomNumberGenerator.new()
 var _hurt_left := 0.0
 
 
-func _init(id := "ninja_mage") -> void:
+func _init(id := "ninja_mage", opening := false) -> void:
+	first_wave = opening
 	hero_id = id
 	_roll.seed = 683
 	_mage = hero_id == "ninja_mage"
@@ -91,14 +94,14 @@ func _init(id := "ninja_mage") -> void:
 				TOWER.hp, TOWER.damage, 0, TOWER.reach * Skills.SCALE, TOWER.period))
 		towers.back().armor = TOWER.armor
 	_spawn_camp(0)
-	_spawn_camp(1)
+	if not first_wave: _spawn_camp(1)
 	_spawn_wave(true)
 
 
 func _champion(team: int, id: String, pos: Vector2) -> Dictionary:
 	var u := _unit("hero", team, pos, 1.0, 0.0, 0.0, 0.0, 1.0)
 	u.hero_id = id
-	u.book = Skills.make_book(id)
+	u.book = Skills.opening_book(id) if first_wave else Skills.make_book(id)
 	u.ranks = [0,0,0,0]
 	u.points = 1
 	u.souls = 0
@@ -140,6 +143,7 @@ func _unit(kind: String, team: int, pos: Vector2, hp: float, dmg: float, speed: 
 		"drum_buff":0.0, "wave":wave, "id":_seq, "kind":kind, "team":team, "pos":pos, "home":pos, "dir":Vector2.RIGHT if team == 0 else Vector2.LEFT,
 		"hp":hp, "max_hp":hp, "dmg":dmg, "speed":speed, "range":radius, "period":period, "level":1,
 		"moving":false, "windup":-1.0, "flash":0.0, "stun":0.0, "armor":0.0, "timer":0.0,
+		"swing_left":0.0, "swing_time":0.19, "first_wave":first_wave,
 		"seen":true, "fired":0, "aggro":0.0, "building":kind == "tower" or kind == "core", "camp":-1, "target":-1, "scan":0.0, "slow":0.0,
 	}
 	_ids[_seq] = u
@@ -233,7 +237,7 @@ func _power_for(u: Dictionary, i: int) -> int:
 
 
 func talent(u: Dictionary, group: int) -> Dictionary:
-	return Skills.talent(u,group)
+	return Skills.opening_talent(u,group) if first_wave else Skills.talent(u,group)
 
 
 func rank(u: Dictionary, slot: int) -> int:
@@ -559,7 +563,7 @@ func pick(pos: Vector2, include_allies := false) -> Dictionary:
 		if u.building: d = minf(d, u.pos.distance_to(pos))
 		if d > PICK_RADII[u.kind]: continue
 		# A hero remains clickable in a crowded wave.
-		if u.kind == "hero": d -= 16
+		if u.kind == "hero": d -= 3 if first_wave else 16
 		if d < distance:
 			nearest = u
 			distance = d
@@ -589,6 +593,7 @@ func stop() -> void:
 	recall_left = 0.0
 	hero.moving = false
 	hero.windup = -1.0
+	if first_wave: hero.swing_left = 0.0
 
 
 func recall() -> void:
@@ -614,12 +619,17 @@ func issue(pos: Vector2, attack_move := false) -> void:
 		if attack_target != victim.id or hero.cast_slot >= 0: stop()
 		_order = "chase"
 		attack_target = victim.id
+		if first_wave and victim.kind == "hero": _draw_aggro(hero)
 		cue.emit("attack",victim.pos,Vector2.ZERO,0.0)
 	else:
 		stop()
 		_order = "advance" if attack_move else "move"
-		_destination = pos.clamp(BOUNDS.position, BOUNDS.end)
+		_destination = _move_goal(pos)
 		cue.emit("move",_destination,Vector2.ZERO,0.0)
+
+
+func _move_goal(pos: Vector2) -> Vector2:
+	return pos.clamp(BOUNDS.position, BOUNDS.end)
 
 
 func cast(slot: int, pos: Vector2) -> bool:
@@ -719,6 +729,8 @@ func _release(u: Dictionary, slot: int, pos: Vector2, target: Dictionary) -> voi
 	cd[slot] = Skills.value(u,slot,"cd")
 	u.fired += 1
 	u.recovery = Skills.HEROES[u.hero_id].backswing
+	u.swing_time = u.recovery
+	u.swing_left = u.swing_time
 	if u.hero_id == "ninja_mage" and u.ranks[2] > 0:
 		u.stacks = mini(Skills.BURN_MAX,u.stacks+1)
 		u.stack_left = Skills.BURN_TIME
@@ -741,7 +753,11 @@ func _release(u: Dictionary, slot: int, pos: Vector2, target: Dictionary) -> voi
 			if target.get("spell_shield",false) and target.shield_left <= 0.0:
 				target.shield_left = 17.0
 				cue.emit("buff",center(target),Vector2.ZERO,0.0)
-				message.emit("织梦宝珠抵挡了霆火")
+				message.emit("法术抵挡 · " + s.name)
+				return
+			if first_wave and u.scepter:
+				if visible_to(0,target): cue.emit("strike",center(target),Vector2.ZERO,0.0)
+				_damage(u,target,strength,true,true)
 				return
 			_effects.append({"source":u,"slot":3,"id":target.id,"left":Skills.STRIKE_DELAY,"power":strength,"pure":u.scepter})
 		"gale":
@@ -755,22 +771,41 @@ func _release(u: Dictionary, slot: int, pos: Vector2, target: Dictionary) -> voi
 
 func _nova(u: Dictionary, strength: int, souls: int, on_death := false) -> void:
 	var origin := center(u)
-	var count := Skills.blade_count(souls, on_death)
+	var count := blade_count(souls, on_death)
 	var tier := maxi(0,rank(u,3)-1)
 	# The shock debuff is independent of feather count and doesn't hit buildings.
 	if visible_to(0,u): cue.emit("nova",origin,Vector2.ZERO,Skills.NOVA_DEBUFF)
 	for v in units:
+		if first_wave and (on_death or not visible_to(u.team,v)): continue
 		if not _spell_target(v,u) or origin.distance_to(center(v)) > Skills.NOVA_DEBUFF: continue
 		v.slow = Skills.NOVA_SLOW_TIME
 		if v.kind == "hero": _refresh_stats(v)
 	# Each blade has its own swept collision and can strike a target only once.
 	for i in count:
-		var dir := Vector2.from_angle(TAU * i / count)
+		var dir := Vector2.from_angle(blade_angle(i,count))
 		var dest: Vector2 = origin + dir * Skills.NOVA_REACH
 		_effects.append({"source":u,"slot":4,"from":origin,"dest":dest,"pos":origin,
 				"left":Skills.NOVA_DURATION,"hit":[],"power":strength,
 				"radius":Skills.NOVA_INNER[tier] * Skills.SCALE,"end_radius":Skills.NOVA_OUTER[tier] * Skills.SCALE})
 		if visible_to(0,u): cue.emit("blade",origin,dest,Skills.NOVA_DURATION)
+
+func blade_count(souls: int, on_death := false) -> int:
+	return Skills.opening_blades(souls,on_death) if first_wave else Skills.blade_count(souls,on_death)
+
+
+func blade_angle(i: int, count: int) -> float:
+	return deg_to_rad(floorf(360.0 / count) * (i+1)) if first_wave else TAU * i / count
+
+
+func _stun(u: Dictionary, duration: float) -> void:
+	u.stun = maxf(u.stun,duration)
+	u.windup = -1.0
+	u.swing_left = 0.0
+	if u.kind == "hero":
+		_cancel_cast(u)
+		if u.team == 0: recall_left = 0.0
+	if u.kind == "khan": u.stomp_left = -1.0
+
 
 func _spell_step(dt: float) -> void:
 	for j in range(_effects.size() - 1, -1, -1):
@@ -783,11 +818,7 @@ func _spell_step(dt: float) -> void:
 				cue.emit("burst" if caster.team == 0 else "enemy_burst",e.pos,Vector2.ZERO,e.radius)
 			for u in units:
 				if not _spell_target(u,caster) or center(u).distance_to(e.pos) > e.radius: continue
-				u.stun = maxf(u.stun,e.stun)
-				u.windup = -1.0
-				if u.kind == "hero":
-					_cancel_cast(u)
-					if u.team == 0: recall_left = 0.0
+				_stun(u,e.stun)
 				_damage(caster,u,e.power,true)
 		elif e.slot == 3:
 			if e.left > 0.00001: continue
@@ -888,7 +919,7 @@ func _select(u: Dictionary) -> Dictionary:
 	var score := INF
 	for v in units:
 		if v.hp <= 0 or u.team == v.team or _shielded(v): continue
-		if v.team == 2 and (u.kind != "hero" or not _in_camp(v,u.team)): continue
+		if v.team == 2 and not _can_acquire_neutral(u,v): continue
 		if v.kind == "hero" and not u.building and u.kind != "hero" and absf(v.pos.y - LANE) > 94: continue
 		var d: float = u.pos.distance_to(v.pos)
 		if d > limit: continue
@@ -898,6 +929,10 @@ func _select(u: Dictionary) -> Dictionary:
 			score = d
 			best = v
 	return best
+
+
+func _can_acquire_neutral(u: Dictionary, v: Dictionary) -> bool:
+	return u.kind == "hero" and _in_camp(v,u.team)
 
 
 func _unit_step(u: Dictionary, dt: float) -> void:
@@ -936,11 +971,18 @@ func _unit_step(u: Dictionary, dt: float) -> void:
 	if v.is_empty():
 		if not u.building:
 			_walk(u,Vector2(1180 if u.team == 0 else 100, u.home.y),dt)
-	elif u.pos.distance_to(v.pos) > u.range + (5.0 if u.windup >= 0 and not u.building else 0.0):
+	elif u.pos.distance_to(v.pos) > u.range + _range_margin(u,v):
 		u.windup = -1.0
 		if not u.building: _walk(u,v.pos,dt)
 	else:
 		_attack(u,v,dt)
+
+
+func _range_margin(u: Dictionary, v: Dictionary) -> float:
+	var allowed := 5.0 if u.windup >= 0 and not u.building else 0.0
+	if first_wave and v.building and u.kind == "melee":
+		allowed += 28.0 if v.kind == "tower" else 36.0
+	return allowed
 
 
 func _separate(dt: float) -> void:
@@ -978,22 +1020,37 @@ func _attack(u: Dictionary, v: Dictionary, dt: float) -> void:
 	if not _turn(u,u.pos.direction_to(v.pos),dt): return
 	if u.timer > 0: return
 	if u.kind == "hero" and v.kind == "hero" and u.windup < 0: _draw_aggro(u)
-	var windup: float = u.attack_point if u.kind == "hero" else minf(u.period * 0.3,0.26)
+	var windup: float = u.get("attack_point",minf(u.period * 0.3,0.26))
 	u.windup = maxf(0, u.windup) + dt / windup
-	if u.windup < 1: return
+	if u.windup < (0.999999 if first_wave else 1.0): return
 	u.windup = -1.0
-	u.timer = u.period / (1.1 if u.kind != "hero" and u.drum_buff > 0 else 1.0) - windup
-	var amount: float = u.dmg * (Skills.NOVA_DAMAGE_FACTOR if u.slow > 0 else 1.0)
+	var period: float = u.period / (1.1 if u.kind != "hero" and u.drum_buff > 0 else 1.0)
+	u.timer = period - windup
+	if first_wave:
+		# The tick on which the lockout ends is also the first wind-up tick.
+		# Quantize the whole period once, so repeated 25-tick attacks stay 85
+		# ticks apart at 120 IAS rather than gaining a tick on every shot.
+		var release_ticks := ceili(windup/dt - 0.000001)
+		u.timer = (ceili(period/dt - 0.000001) - release_ticks + 1) * dt
+	u.swing_left = u.swing_time
+	var amount: float = _attack_damage(u,v) * (Skills.NOVA_DAMAGE_FACTOR if u.slow > 0 else 1.0)
+	if first_wave and u.kind == "hero":
+		u.swing_time = Rules.Data.OPENING[u.hero_id].attack_back * 100.0/u.ias
+		u.swing_left = u.swing_time
 	u.fired += 1
 	if u.kind == "hero" and visible_to(0,u): audio.emit("bow")
-	amount *= Rules.attack_multiplier(u.kind,v.kind)
 	if u.kind == "hero" and not v.building and v.team != u.team and u.crit_chance > 0 and _roll.randf() < u.crit_chance:
 		amount *= u.crit
-	if u.kind in ["melee","eye"]:
+	if u.kind in ["melee","eye","outrunner","khan"]:
 		_damage(u,v,amount)
 	else:
 		bolts.append({"pos":center(u),"dir":u.dir,"id":v.id,"source":u.id,"friendly":u.team == 0,
-				"speed":Skills.HEROES[u.hero_id].projectile_speed * Skills.SCALE if u.kind == "hero" else 342.0,"dmg":amount})
+				"style":u.get("hero_id","") if first_wave else "",
+				"speed":Skills.HEROES[u.hero_id].projectile_speed * Skills.SCALE if u.kind == "hero" else u.get("missile",342.0),"dmg":amount})
+
+
+func _attack_damage(u: Dictionary, v: Dictionary) -> float:
+	return u.dmg * Rules.attack_multiplier(u.kind,v.kind)
 
 
 func _projectiles(dt: float) -> void:
@@ -1023,7 +1080,7 @@ func _damage(source: Dictionary, v: Dictionary, amount: float, spell := false, p
 	if phase != "fight" or v.hp <= 0 or _shielded(v): return
 	var deny: bool = v.team == source.team
 	if deny and (spell or not can_deny(source,v)): return
-	if v.team == 2 and (source.kind != "hero" or not _in_camp(v,source.team)): return
+	if v.team == 2 and not first_wave and (source.kind != "hero" or not _in_camp(v,source.team)): return
 	if spell:
 		if v.building or v.kind == "siege": return
 		if v.kind == "hero" and not pure:
@@ -1116,16 +1173,19 @@ func _lane_reward(u: Dictionary, source: Dictionary) -> void:
 	_grant(winner,center(u),_roll.randi_range(row.gold_min,row.gold_max) if last else 0,Rules.creep_xp(u.kind,denied) if nearby else 0)
 
 
+func _collect(u: Dictionary, source: Dictionary) -> void:
+	var previous: int = source.souls
+	_gain_plumes(source,Skills.CHARGE_ON_KILL if u.kind == "hero" else Skills.CHARGE_ON_CREEP)
+	if source.souls > previous and visible_to(0,u) and visible_to(0,source):
+		cue.emit("plume",center(u),center(source),0.38)
+
+
 func _death(u: Dictionary, source: Dictionary) -> void:
 	u.moving = false
 	u.windup = -1.0
 	var last_hit: bool = source.kind == "hero"
 	if visible_to(0,u): cue.emit("kill",center(u),Vector2.ZERO,0.0)
-	if source.kind == "hero":
-		var previous: int = source.souls
-		_gain_plumes(source,Skills.CHARGE_ON_KILL if u.kind == "hero" else Skills.CHARGE_ON_CREEP)
-		if source.souls > previous and visible_to(0,u) and visible_to(0,source):
-			cue.emit("plume",center(u),center(source),0.38)
+	if last_hit: _collect(u,source)
 	match u.kind:
 		"core":
 			phase = "victory" if u.team == 1 else "defeat"
@@ -1188,24 +1248,28 @@ func _death(u: Dictionary, source: Dictionary) -> void:
 					message.emit(("首杀" if first else "击败敌方英雄") + " · +%d 金币" % prize)
 				else:
 					message.emit("敌方英雄阵亡 · 趁机推进！")
-		"eye","slime":
-			var elite: bool = u.kind == "eye"
-			var camp: Dictionary = CAMPS[u.kind]
-			if source.team == 0:
-				kills += 1
-				_reward(center(u),camp.gold,camp.xp)
-				if elite:
-					siege_pending = true
-					message.emit("击败独眼卫兵 · 下一波增援攻城车")
-			else:
-				_rival_reward(camp.gold,camp.xp)
-				if elite:
-					rival_siege_pending = true
-					message.emit("敌方夺下独眼哨所 · 获得攻城车")
-			if not units.any(func(v): return v.camp == u.camp and v.hp > 0):
-				camp_timers[u.camp] = camp.respawn_seconds
+		"outrunner","khan","eye","slime":
+			_camp_reward(u,source)
 		_:
 			_lane_reward(u,source)
+
+
+func _camp_reward(u: Dictionary, source: Dictionary) -> void:
+	var elite: bool = u.kind == "eye"
+	var camp: Dictionary = CAMPS[u.kind]
+	if source.team == 0:
+		kills += 1
+		_reward(center(u),camp.gold,camp.xp)
+		if elite:
+			siege_pending = true
+			message.emit("击败独眼卫兵 · 下一波增援攻城车")
+	else:
+		_rival_reward(camp.gold,camp.xp)
+		if elite:
+			rival_siege_pending = true
+			message.emit("敌方夺下独眼哨所 · 获得攻城车")
+	if not units.any(func(v): return v.camp == u.camp and v.hp > 0):
+		camp_timers[u.camp] = camp.respawn_seconds
 
 
 func _rival_step(dt: float) -> void:
@@ -1247,13 +1311,7 @@ func _buffs(u: Dictionary, dt: float) -> void:
 		if u.slow == 0: _refresh_stats(u)
 
 
-func step(dt: float) -> void:
-	if phase != "fight": return
-	var income := Rules.passive_gold(clock+dt) - Rules.passive_gold(clock)
-	clock += dt
-	buyback_left = maxf(0.0,buyback_left-dt)
-	if hero.buyback_penalty <= 0: coins += income
-	if rival.buyback_penalty <= 0: rival_coins += income
+func _world_step(dt: float) -> void:
 	next_wave -= dt
 	while next_wave <= 0.000001:
 		wave += 1
@@ -1263,6 +1321,18 @@ func step(dt: float) -> void:
 		if camp_timers[i] > 0:
 			camp_timers[i] = maxf(0,camp_timers[i] - dt)
 			if camp_timers[i] == 0: _spawn_camp(i)
+
+
+func step(dt: float) -> void:
+	if phase != "fight": return
+	var income := Rules.passive_gold(clock+dt) - Rules.passive_gold(clock)
+	clock += dt
+	buyback_left = maxf(0.0,buyback_left-dt)
+	if hero.buyback_penalty <= 0:
+		coins += income
+		passive_paid += income
+	if rival.buyback_penalty <= 0: rival_coins += income
+	_world_step(dt)
 	for i in 4:
 		cooldowns[i] = maxf(0, cooldowns[i] - dt)
 		rival_cooldowns[i] = maxf(0, rival_cooldowns[i] - dt)
@@ -1274,14 +1344,20 @@ func step(dt: float) -> void:
 			u.drum_buff = maxf(0,u.drum_buff-dt)
 			if u.kind == "hero" and u.drum_buff == 0: _refresh_stats(u)
 		u.timer = maxf(0, u.timer - dt)
+		u.swing_left = maxf(0.0,u.swing_left - dt)
 		u.aggro = maxf(0, u.aggro - dt)
 		u.flash = maxf(0, u.flash - 6 * dt)
 		u.stun = maxf(0, u.stun - dt)
 		if u.kind != "hero": u.slow = maxf(0,u.slow-dt)
+	# In the opening, a newly released projectile begins travelling on the next tick.
+	if first_wave:
+		_spell_step(dt)
+		_projectiles(dt)
 	_hero_step(dt)
 	_rival_step(dt)
-	_spell_step(dt)
-	_projectiles(dt)
+	if not first_wave:
+		_spell_step(dt)
+		_projectiles(dt)
 	for u in units:
 		if phase != "fight": return
 		if u.kind != "hero" and u.hp > 0 and u.stun <= 0:

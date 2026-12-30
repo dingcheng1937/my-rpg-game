@@ -52,13 +52,15 @@ func _stats() -> bool:
 
 func _skills() -> bool:
 	var hunter := Skills.make_book("wind_hunter")
+	_check(db.gale.spell_ids == ["A0EY","A0FH","A0F0"] and db.abilities.A0FH.base == "ANht","Shadowraze trigger bindings")
 	for i in 3:
+		_check(hunter[i].spell_id == db.gale.spell_ids[i],"Actual ability at each distance")
 		_check(is_equal_approx(hunter[i].reach,db.gale.distance[i]*Skills.SCALE),"Facing range")
 		_check(is_equal_approx(hunter[i].radius,db.gale.radius*Skills.SCALE),"Burst radius")
 		for level in 4:
 			_check(hunter[i].power[level]==db.gale.base+(level+1)*db.gale.per_rank,"Burst damage")
 	for row in [["A01F",Skills.MAGE[0]],["A027",Skills.MAGE[1]],["A01P",Skills.MAGE[3]],
-			["A0EY",hunter[0]],["A0EZ",hunter[1]],["A0F0",hunter[2]],["A29J",hunter[3]]]:
+			["A0EY",hunter[0]],["A0FH",hunter[1]],["A0F0",hunter[2]],["A29J",hunter[3]]]:
 		var fields: Dictionary = db.abilities[row[0]]
 		var skill: Dictionary = row[1]
 		for i in skill.cd.size():
