@@ -128,7 +128,12 @@ func _prepare(b: Battle) -> void:
 		bought = b.clock
 
 
+func _seek_camps(b: Battle) -> bool:
+	return b.clock<=164
+
+
 func _orders(b: Battle) -> void:
+	var roaming := _seek_camps(b)
 	var origin: Vector2 = b.hero.pos
 	var foe := {}
 	var best := INF
@@ -144,7 +149,7 @@ func _orders(b: Battle) -> void:
 			if not b.visible_at(u.pos) or u.get("item_invulnerable",false): continue
 			if u.boss and u.kind=="healer": healer = u
 			var score: float = u.pos.distance_to(origin)
-			if not group.active and (score>345 or b.clock>164): continue
+			if not group.active and (score>345 or not roaming): continue
 			if group.active: score -= 600
 			if group.boss: score -= 1000
 			if u.kind=="healer" and u.boss and not countered: score += 400
@@ -162,7 +167,7 @@ func _orders(b: Battle) -> void:
 			if h.hp<h.max_hp*0.58: b.command_for(h,"potion")
 			elif h.mp<h.max_mp*0.42: b.command_for(h,"mana")
 		if foe.is_empty():
-			if b.clock>164: continue
+			if not roaming: continue
 			if goal.is_finite() and (not a.moving or goal.distance_to(a.destination)>20):
 				b.command_for(h,"move",goal)
 		else: _attack(b,a,foe,healer)
@@ -199,6 +204,6 @@ func _attack(b: Battle, a, foe: Dictionary, healer: Dictionary) -> void:
 				var before: float = other.hp
 				activated = b.command_for(h,"item_0",h.pos) and other.hp>before
 				if activated: return
-	if foe.hp>70 and dist<=a.reach(0) and a.can_aim(0) and b.clock<166:
+	if foe.hp>70 and dist<=a.reach(0) and a.can_aim(0) and (b.clock<166 or b.hunts>1):
 		if b.command_for(h,"skill_0",foe.pos,foe.id): return
 	if not a.chasing or a.target_id!=foe.id: b.command_for(h,"attack",foe.pos,foe.id)
