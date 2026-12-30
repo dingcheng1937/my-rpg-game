@@ -20,10 +20,13 @@ var _shift := false
 var _ctrl := false
 var _queue := CommandQueue.new()
 
-func _ready() -> void:
+func _configure_views() -> void:
 	modes = Hud.MODES + ["journey","defense"]
 	field = TacticsField.new()
 	hud = TacticsHud.new()
+
+func _ready() -> void:
+	_configure_views()
 	super()
 	get_window().title = "烬林小队 · 战术指挥"
 	print_verbose("EmberTactics ready ",battle.mode," ",battle.party.size())

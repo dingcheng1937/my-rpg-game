@@ -16,6 +16,13 @@ var loot_roll := RandomNumberGenerator.new()
 var _opening_seal := false
 
 
+class TeamBuild extends Build:
+	func item_description(id: int) -> String:
+		var text := super(id)
+		if id in [78,83,107,158,171,179]: return "主动惠及 260 范围内的队友。"+text
+		return text
+
+
 func _init(seed_value := -1, opening_seal := false) -> void:
 	seed_used = randi() if seed_value < 0 else seed_value
 	_opening_seal = opening_seal
@@ -31,7 +38,7 @@ func _init(seed_value := -1, opening_seal := false) -> void:
 
 
 func _build(index: int, seed_value: int):
-	var run := Build.new()
+	var run := TeamBuild.new()
 	run.start_build(ROLES[index],seed_value)
 	if index > 0: run.stash = party[0].build.stash
 	if index == 2 and _opening_seal:

@@ -1,0 +1,281 @@
+extends "res://scenes/rpg/party_hud.gd"
+const Items = preload("res://scenes/hunt/items.gd")
+const Book = preload("res://scenes/hunt/skill_book.gd")
+const GearArt = preload("res://scenes/hunt/gear_panel.gd")
+const MAGIC := Color("93cfff")
+const AMBER := Color("ffae65")
+const PLUM := Color("cea3ff")
+const CAST_NAMES := ["Q","W","E","R","被","被"]
+const GEAR_KEYS := ["Z","X","C","V","N","M"]
+const NAMES_BY_TYPE := {"self":"自身","enemy":"点选敌人","direction":"指定方向","ground":"指定地点",
+	"passive":"被动","facing":"当前朝向","point":"指定地点"}
+const PAUSE_RECT := Rect2(1028,12,112,38)
+const GUIDE := Rect2(1150,12,112,38)
+const NEXT := Rect2(15,75,230,36)
+const HOME := Rect2(250,75,114,36)
+const ALLY := Rect2(370,75,110,36)
+const COMMANDS := ["bag","forge","library","chest","potion","mana"]
+const TITLES := ["背包  B","合成  G","技能  K","开箱  F","D","T"]
+
+
+func _member(i: int, _count: int) -> Rect2:
+	return Rect2(12+i*160,615,154,94)
+
+
+func _socket(i: int, item := false) -> Rect2:
+	return Rect2(504+i*52,612+(52 if item else 0),47,47)
+
+
+func _quick(i: int) -> Rect2:
+	return Rect2(826+92*(i%3),615+50*floori(i/3.0),85,44)
+
+
+func action_at(p: Vector2) -> Array:
+	if PAUSE_RECT.has_point(p): return ["tactical_pause"]
+	if GUIDE.has_point(p): return ["help"]
+	if HOME.has_point(p): return ["focus"]
+	if ALLY.has_point(p): return ["team"]
+	if NEXT.has_point(p): return ["camp"]
+	for i in 3:
+		if _member(i,3).has_point(p): return ["select",i]
+	for i in 6:
+		if _socket(i).has_point(p): return ["prime",i] if i<4 else ["library"]
+		if _socket(i,true).has_point(p): return ["prime",i+4]
+		if _quick(i).has_point(p): return [COMMANDS[i]]
+	return []
+
+
+func _duration(seconds: int) -> String:
+	return "%02d:%02d" % [floori(seconds/60.0),seconds%60]
+
+
+func _trim(p: Vector2, width: float, tint := BRASS) -> void:
+	draw_rect(Rect2(p.x-width/2,p.y,width,1),tint)
+	for i in [-1,0,1]: _gem(p+Vector2(width*i/2,0),4 if i==0 else 2,tint)
+
+
+func _wrap(value: String, x: float, y: float, width: int, px: int, tint: Color, lines := 3) -> void:
+	var s := ""
+	var height := 0
+	for c in value:
+		if _plain.get_string_size(s+c,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x > width or c == "\n":
+			height += 1
+			if height == lines:
+				_label(s.left(-1)+"…",x,y,px,tint)
+				return
+			_label(s,x,y,px,tint)
+			y += px+7
+			s = ""
+		if c != "\n": s += c
+	if not s.is_empty(): _label(s,x,y,px,tint)
+
+
+func _face(h: Dictionary, box: Rect2) -> void:
+	var image: Texture2D = h.build.portrait_override()
+	draw_texture_rect(image,box,false,Color.WHITE if h.hp>0 else Color("83838d"))
+
+
+func _top(b) -> void:
+	draw_rect(Rect2(0,0,1280,64),SLATE)
+	draw_rect(Rect2(0,59,1280,3),INK)
+	draw_rect(Rect2(0,62,1280,2),BRASS)
+	_gem(Vector2(36,31),23,BRASS)
+	_gem(Vector2(36,31),21,INK)
+	draw_texture_rect(ATTACK,Rect2(21,16,30,30),false)
+	_label("烬林小队",116,30,21,IVORY,true)
+	for x in [183,332,523,686,804,911,1013]:
+		draw_rect(Rect2(x,13,1,34),RIM)
+	_label("生存",218,30,15,MIST)
+	_label(_time(b),280,30,22,MINT,true)
+	var remaining := maxi(0,ceili(b.next_boss_at-b.clock))
+	var danger := remaining<=20
+	_label("第 %d 队追兵" % (b.hunts+1),390,25,15,RED if danger else IVORY,true)
+	_label(_duration(remaining),477,25,20,RED if danger else AMBER,true)
+	_bar(Rect2(350,44,154,5),b.BOSS_INTERVAL-remaining,b.BOSS_INTERVAL,RED if danger else BRASS,false)
+	var l = b.loadout
+	var xp: Array = l.Lane.EXPERIENCE.total_xp
+	var next: int = xp[mini(l.level,xp.size()-1)]
+	_label("Lv.%d" % l.level,562,25,18,GOLD,true)
+	_label("%d / %d" % [l.xp,next] if l.level < xp.size() else "已满级",633,25,13,MIST)
+	_bar(Rect2(540,43,128,7),l.xp-xp[l.level-1],next-xp[l.level-1],MINT.darkened(0.25),false)
+	draw_texture_rect(GearArt.COIN,Rect2(696,16,30,30),false)
+	_label(str(l.gold),760,30,19,GOLD,true)
+	_label("击杀",836,30,15,MIST)
+	_label(str(b.kills),883,30,18,IVORY,true)
+	_label("首领",942,30,15,MIST)
+	_label(str(b.boss_kills),987,30,18,RED,true)
+	_button(PAUSE_RECT,"继续  P" if game.tactical_pause else "暂停  P",true,game.tactical_pause)
+	_button(GUIDE,"帮助  Esc")
+
+
+func _portrait_role(h: Dictionary, active: bool) -> String:
+	if active: return "主控"
+	return "已选" if h.party_index in game.selected else "单独"
+
+
+func _portrait(h: Dictionary, r: Rect2, active: bool, compact: bool) -> void:
+	super(h,r,active,compact)
+	if h.hp <= 0: return
+	var p := r.position
+	draw_rect(Rect2(p+Vector2(3,3),Vector2(27,20)),GOLD if active else INK)
+	_label("F%d" % (1+h.party_index),p.x+16,p.y+13,13,INK if active else IVORY,true)
+	if h.party_index in game.selected and not active:
+		draw_rect(r.grow(-1),MINT,false,1)
+	var count: int = game.plans_for(h.party_index).size()
+	if count:
+		draw_rect(Rect2(p+Vector2(126,5),Vector2(23,21)),INK)
+		_label("+%d" % count,p.x+137,p.y+15,12,GOLD,true)
+
+
+func _socket_art(r: Rect2, icon: Texture2D, key: String, tint: Color, cd: float, active: bool, num := "") -> void:
+	var p := r.get_center()
+	_plate(r,INK,GOLD if active or _hover(r) else (tint if icon else RIM))
+	if icon:
+		draw_texture_rect(icon,r.grow(-4),false)
+		var tag := Rect2(r.position+Vector2(1,1),Vector2(17,17))
+		draw_rect(tag,Color(INK,0.91))
+		_label(key,tag.get_center().x,tag.get_center().y,12,tint,true)
+		if cd>0:
+			draw_rect(r.grow(-2),Color(INK,0.78))
+			_label("%.1f" % cd if cd<10 else str(ceili(cd)),p.x,p.y,17,IVORY,true)
+		if not num.is_empty():
+			draw_rect(Rect2(r.end-Vector2(19,18),Vector2(18,17)),INK)
+			_label(num,r.end.x-10,r.end.y-10,12,GOLD,true)
+	else:
+		_label(key,p.x,p.y,16,tint if _hover(r) else RIM,true)
+
+
+func _actions(b) -> void:
+	var l = b.loadout
+	for i in 6:
+		var id: int = l.slots[i]
+		var icon: Texture2D = Book.ALL[id].icon if id >= 0 else null
+		_socket_art(_socket(i),icon,CAST_NAMES[i],MAGIC if i<4 else PLUM,b.hero.cd[i] if i<4 else 0.0,
+			i<4 and game.aim_slot==i,str(l.learned_rank(id)) if id>=0 else "")
+		var item: int = l.gear[i]
+		var amount: int = l._worn[i].get("charges",0)
+		_socket_art(_socket(i,true),Items.icon(item) if item>=0 else null,GEAR_KEYS[i],BRASS,
+			l.item_cd(i) if item>=0 else 0.0,game.aim_slot==i+4,str(amount) if amount>0 else "")
+		var r := _quick(i)
+		var p := r.get_center()
+		var highlight: bool = i==3 and not b.nearest_chest().is_empty()
+		_button(r,TITLES[i] if i<4 else "",true,highlight)
+		if i>=4:
+			var count: int = l.potions[i-4]
+			draw_texture_rect(GearArt.POTIONS[i-4],Rect2(p-Vector2(16,15),Vector2(24,30)),false)
+			_label(TITLES[i],p.x-29,p.y,14,GOLD,true)
+			_label(str(count),p.x+23,p.y,16,IVORY if count else RED,true)
+			if b.current().potion_cd>0:
+				draw_rect(r.grow(-2),Color(INK,0.78))
+				_label("%.1f" % b.current().potion_cd,p.x,p.y,16,IVORY,true)
+
+
+func _map(b) -> void:
+	super(b)
+	var area := map_region(b)
+	for g in b.squads:
+		if g.members.is_empty(): continue
+		var at := _map_pos(area,g.members[0].pos if g.boss else g.home)
+		if g.boss:
+			_gem(at,5,INK)
+			_gem(at,4,RED)
+		elif not b.visible_at(g.home):
+			draw_rect(Rect2(at-Vector2(1,1),Vector2(3,3)),BRASS)
+	for c in b.chests: _gem(_map_pos(area,c.pos),3,GOLD)
+
+
+func destination(b) -> Dictionary:
+	var best := {}
+	var min_dist := INF
+	for g in b.squads:
+		if g.members.is_empty(): continue
+		if g.boss: return g.members.front()
+		var distance: float = g.home.distance_to(b.hero.pos)+maxi(0,g.level-b.loadout.level)*95
+		if distance >= min_dist: continue
+		min_dist = distance
+		best = g
+	return best
+
+
+func _guide_strip(b) -> void:
+	var target := destination(b)
+	var title := "搜寻营地"
+	if not target.is_empty():
+		var angle: float = b.hero.pos.angle_to_point(target.pos)
+		var dir: String = ["东","东南","南","西南","西","西北","北","东北"][posmod(roundi(angle*4/PI),8)]
+		title = "%s  Lv.%d   ·   %s  %d" % ["追兵" if target.boss else "营地",target.level,dir,roundi(b.hero.pos.distance_to(target.pos))]
+	for key in [NEXT,HOME,ALLY]:
+		_plate(key,Color(INK,0.90),GOLD if _hover(key) else RIM)
+	_label(title,130,93,15,RED if target.get("boss",false) else GOLD,true)
+	_label("回中  空格",307,93,14,MIST,true)
+	_label("全选  Ctrl A",425,93,14,MINT,true)
+	if game.tactical_pause:
+		_plate(Rect2(509,74,262,40),INK,GOLD)
+		_label("战术暂停    ·    Shift 追加指令",640,94,16,GOLD,true)
+
+
+func _tip(title: String, body: String, notes: String, tint: Color) -> void:
+	var x := clampf(game.cursor.x,212,1068)
+	_plate(Rect2(x-202,432,404,156),Color(INK,0.97),tint)
+	_label(title,x,457,19,tint,true)
+	_wrap(body,x,489,368,15,IVORY,3)
+	_label(notes,x,566,14,MIST)
+
+
+func _prompt(b) -> void:
+	_guide_strip(b)
+	var hint: String = game.toast
+	var l = b.loadout
+	if game.aim_slot>=0:
+		var i: int = game.aim_slot
+		var title: String = Book.ALL[l.slots[i]].name if i<4 else Items.title(l.gear[i-4])
+		var target: String = Book.ALL[l.slots[i]].target if i<4 else Items.target(l.gear[i-4])
+		hint = "%s  ·  %s    左键%s    右键取消" % [b.hero.name,title,NAMES_BY_TYPE.get(target,"确认")]
+		if i<4 and VIEW.has_point(game.cursor):
+			var reason: String = b.aim_error(i,game.cursor-game.field.position,game.field.hover_id)
+			if not reason.is_empty(): hint = title+"  ·  "+reason+"    右键取消"
+	elif not b.nearest_chest().is_empty() and hint.is_empty(): hint = "F  开启附近宝箱    ·    任选一件战利品"
+	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    按 P 同时执行"
+	elif hint.is_empty() and b.kills == 0: hint = "右键移动或集火    ·    Tab 切换主控    ·    Q 施法"
+	if _hover(MAP): hint = "左键查看  ·  右键前往       营地为铜点，宝箱为金色，追兵为红色"
+	if _hover(NEXT): hint = "点击查看目标    ·    空格回到主控"
+	for i in 6:
+		if _hover(_socket(i)):
+			var id: int = l.slots[i]
+			if id < 0:
+				hint = "空槽  ·  每人四个主动位、两个被动位，按 K 查看已学技能"
+				break
+			var s: Dictionary = Book.ALL[id]
+			var info := "被动  ·  装配后生效"
+			if i < 4:
+				info = "%s    ·    %d 法力    ·    %s 秒冷却" % [NAMES_BY_TYPE.get(s.target,"主动"),b.cost(i),s.cd[l.ranks[i]-1]]
+			_tip("%s   Lv.%d" % [s.name,l.learned_rank(id)],s.desc,info,PLUM if i>=4 else MAGIC)
+			return
+		if _hover(_socket(i,true)):
+			var id: int = l.gear[i]
+			if id < 0:
+				hint = "装备位  ·  按 B 打开共用背包，按 G 查看完整配方"
+				break
+			var info := "被动  ·  穿戴生效"
+			if Items.active(id):
+				info = "%s 施放  ·  %s  ·  %d 法力  ·  %s 秒冷却" % [GEAR_KEYS[i],NAMES_BY_TYPE.get(Items.target(id),"主动"),Items.cost(id),Items.cooldown(id)]
+			_tip(Items.title(id),l.item_description(id),info,GOLD)
+			return
+		if _hover(_quick(i)):
+			hint = ["共享背包  ·  穿戴给当前主控","完整配方  ·  金币补齐缺件","查看已学技能  ·  脱战后可换槽","任意队员靠近宝箱即可开启","为主控恢复生命","为主控恢复法力"][i]
+	if hint.is_empty(): return
+	var w := minf(1180,_plain.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+55)
+	_plate(Rect2(640-w/2,550,w,39),Color(INK,0.93),BRASS)
+	_label(hint,640,569,16,IVORY)
+
+
+func _draw() -> void:
+	if game == null or game.battle == null: return
+	var b = game.battle
+	_top(b)
+	draw_rect(Rect2(0,604,1280,116),SLATE)
+	draw_rect(Rect2(0,604,1280,2),BRASS)
+	for i in 3: _portrait(b.party[i],_member(i,3),i==b.hero.party_index,false)
+	_actions(b)
+	_map(b)
+	if game.panel.is_empty() and not game.gear.visible: _prompt(b)

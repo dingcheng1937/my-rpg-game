@@ -219,8 +219,8 @@ func _orders() -> void:
 					dest = target.pos
 					tint = HOSTILE
 				"attack_move": tint = HOSTILE
-				"cast","ability": tint = SELECTED
-				"item_0","item_1":
+				"cast","ability","skill_0","skill_1","skill_2","skill_3": tint = SELECTED
+				"item_0","item_1","item_2","item_3","item_4","item_5":
 					if order.target > 0:
 						var enemy: Dictionary = b.enemy(order.target)
 						if enemy.is_empty() or not b.visible_at(enemy.pos): continue

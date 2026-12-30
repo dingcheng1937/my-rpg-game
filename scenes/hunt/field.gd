@@ -308,6 +308,10 @@ func _landing_radius() -> float:
 
 
 func _draw_aim() -> void:
+	_draw_hunt_aim()
+
+
+func _draw_hunt_aim() -> void:
 	var id: int = b.skill_id(aim_slot)
 	if id < 0: return
 	var skill: Dictionary = b.loadout.skill_rows[id]

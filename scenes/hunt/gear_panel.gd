@@ -56,6 +56,8 @@ var _selected := EMPTY
 var _confirm := NONE
 var _notice := ""
 var forge := Forge.new()
+var gear_keys := Items.KEYS
+var recipient := ""
 
 
 func _ready() -> void:
@@ -368,7 +370,7 @@ func _wallet() -> void:
 func _pause(x: int) -> void:
 	for dx in [0, 8]:
 		draw_rect(Rect2(x + dx, 77, 4, 14), GOLD)
-	_label("战斗已暂停", x + 24, 84, 16, GOLD)
+	_label("战斗已暂停" if recipient.is_empty() else recipient+" · 暂停", x + 24, 84, 16, GOLD)
 
 
 func _rewards(hot: Vector2i) -> void:
@@ -432,7 +434,7 @@ func _replacement(id: int, slot: int) -> String:
 
 func _inventory(hot: Vector2i) -> void:
 	_label("已装备", 118, 161, 21, PAPER, false, 120, true)
-	_label("主动装备快捷键     1   2   Z   X   V   N", 414, 163, 15, GOLD)
+	_label("主动装备快捷键     "+"   ".join(gear_keys), 414, 163, 15, GOLD)
 	for i in 6: _slot(Vector2i(GEAR, i), _gear_rect(i), hot)
 	_label("背包", 118, 309, 20, PAPER, false, 70, true)
 	_label("共 %d 件" % _data.bag.size(), 182, 311, 15, MUTED)
@@ -577,7 +579,7 @@ func _slot(ref: Vector2i, r: Rect2, hot: Vector2i) -> void:
 			_label(badge, r.end.x - 24, r.end.y - 12, 14, RED if cd > 0 else JADE, true)
 	if gear:
 		draw_rect(Rect2(r.position + Vector2(3, 3), Vector2(18, 18)), INK)
-		var key: String = Items.KEYS[ref.y] if _offers.is_empty() else str(ref.y + 1)
+		var key: String = gear_keys[ref.y] if _offers.is_empty() else str(ref.y + 1)
 		_label(key, r.position.x + 12, r.position.y + 12, 14, GOLD if id >= 0 and Items.active(id) else MUTED, true)
 	if _drag == ref: draw_rect(r.grow(-2), Color("06141ac0"))
 
