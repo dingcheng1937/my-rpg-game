@@ -4,7 +4,8 @@ extends SceneTree
 const Main = preload("res://scenes/hunt/main.tscn")
 const Forge = preload("res://scenes/hunt/forge_panel.gd")
 const Loot = preload("res://scenes/hunt/items.gd")
-const OUT := "res://build/EmberHunt-v3-wilds-QA"
+const Book = preload("res://scenes/hunt/skill_book.gd")
+const OUT := "res://build/EmberHunt-v4-QA"
 var game
 var failures := 0
 var checks := 0
@@ -131,8 +132,8 @@ func _test() -> void:
 	_key(KEY_A)
 	_check(game.battle.chasing and game.battle.target_id==arrow_target.id,"A near target")
 	_key(KEY_Q)
-	_check(game.aim_slot==-1 and game.battle.hero.cast=="q","quick cast uses cursor without click")
-	for i in 3: game._process(0.08)
+	_check(game.aim_slot==-1 and game.battle.approach.get("slot",-1)==0,"quick cast turns toward cursor without click")
+	for i in 5: game._process(0.08)
 	_check(game.battle.hero.cd[0]>0.0,"ranger arrow launched")
 	await _snap("pierce")
 	game.new_run(18)
@@ -185,7 +186,11 @@ func _test() -> void:
 	game._process(0.01)
 	await _snap("aim")
 	_click(captain.pos+game.field.position)
-	_check(b.hero.cast=="q", "cast in world coordinates")
+	_check(b.hero.cast=="q" or b.approach.get("slot",-1)==0, "world-space Q accepted")
+	for tick in 18:
+		if b.hero.cast=="q": break
+		game._process(b.DT)
+	_check(b.hero.cast=="q" and b.hero.aim.is_equal_approx(captain.pos), "cast in world coordinates")
 	for i in 9: game._process(0.1)
 	await _snap("combat")
 	for i in 100:
@@ -307,6 +312,7 @@ func _test() -> void:
 	await _snap("dagon")
 	await _telegraphs()
 	await _wilds()
+	await _build_previews()
 	game.queue_free()
 	await process_frame
 	print("Hunt scene: %d checks, %d failures" % [checks,failures])
@@ -326,20 +332,96 @@ func _wilds() -> void:
 	game.selected_skill = l.known.keys().back()
 	await _snap("library-full")
 	_key(KEY_K)
-	b.hero.pos = b.exploration.shop+Vector2(-76,20)
-	b.exploration.update(b)
-	game._process(0)
-	await _snap("shop")
 	_key(KEY_F)
-	_check(game.gear.visible and game.gear.forge.active,"open secret shop on site")
+	_check(not game.gear.visible,"F without a chest does not open a shop")
+	_key(KEY_C)
+	_check(game.gear.visible and game.gear.forge.active and game.gear.forge.listing == Loot.IDS,"C opens the complete catalogue on the field")
 	await _snap("shop-list")
 	_key(KEY_ESCAPE)
 	if game.gear.visible: _key(KEY_B)
+	game.new_run(61)
+	_key(KEY_SPACE)
+	b = game.battle
+	l = game.loadout
+	l.gain_xp(l.Lane.EXPERIENCE.total_xp[7])
+	game._process(0)
+	_settle_levels()
 	var ev: Dictionary = b.exploration.events[1]
-	b.hero.pos = ev.pos+Vector2.LEFT*150
+	b.clock = 165.0
+	b.hero.pos = ev.pos+Vector2.RIGHT*280
+	b.exploration.update(b)
+	game._process(0)
+	await _snap("challenge-found",game.hud._map_pos(ev.pos))
+	b.hero.pos = ev.pos+Vector2.RIGHT*150
 	b.exploration.update(b)
 	game._process(0)
 	await _snap("challenge")
+	b.clock = 180.0
+	b._schedule()
+	b.exploration.update(b)
+	game._process(0)
+	await _snap("challenge-hunt",game.field.map_rect.position+Vector2(10,10))
+	# Bring the second scheduled formation into sight, leaving the first in fog.
+	b.clock = 360.0
+	b.exploration.update(b)
+	b._schedule()
+	var squad: Dictionary = b.squads.back()
+	var offset: Vector2 = b.hero.pos+Vector2(206,35)-squad.pos
+	for unit in squad.members: unit.pos += offset
+	squad.pos = squad.members[0].pos
+	game._process(0)
+	await _snap("hunt-full")
+	b.deal(squad.members[0],99999,"pure")
+	b._sweep()
+	game._process(0)
+	_settle_levels()
+	await _snap("hunt-escort")
+	for unit in squad.members: unit.pos += Vector2.LEFT*900
+	squad.pos = squad.members[0].pos
+	game._process(0)
+	await _snap("hunt-fog")
+
+
+func _build_previews() -> void:
+	# Pin the offers to show two reproducible, legal equipment combinations.
+	# Choose, equip, cancel and store through the same UI used in real play.
+	game.new_run(53)
+	game._act("hero",2)
+	_key(KEY_SPACE)
+	var l = game.loadout
+	l.claim(55,0)
+	l.claim(142,1)
+	game.battle.sync_stats()
+	l.gain_xp(l.Lane.EXPERIENCE.total_xp[4])
+	l.choices.assign([Book.VOLLEY,Book.SIPHON,Book.BREACH])
+	game._process(0)
+	_key(KEY_1)
+	_key(KEY_1)
+	l.choices.assign([Book.SIPHON,Book.ARROW,Book.BREACH])
+	_key(KEY_1)
+	_key(KEY_2)
+	l.choices.assign([Book.BREACH,Book.ARROW,Book.SPLASH])
+	_key(KEY_1)
+	_key(KEY_W)
+	l.choices.assign([Book.SPLASH,Book.SIPHON,Book.HUSH])
+	_check(game.screen=="draft" and l.slots[1]==Book.BREACH and l.slots[5]==Book.SIPHON,
+		"two synergies equipped for comparison")
+	await _snap("draft-links",Vector2(312,600))
+	_click(Vector2(312,600))
+	_check(game.reroll_pending==0,"selected card opens redraw confirmation")
+	await _snap("reroll-confirm",Vector2(501,410))
+	_key(KEY_ESCAPE)
+	_key(KEY_1)
+	_check(game.screen=="equip_pick" and l.fresh_skill==Book.SPLASH,"show passive replacement before committing")
+	await _snap("equip-compare",Vector2(721,382))
+	_key(KEY_ESCAPE)
+	_key(KEY_K)
+	game._skill_action("select_skill",Book.SPLASH)
+	var socket := Vector2(1066,598)
+	await _snap("library-compare",socket)
+	_check(game.hud.action_at(socket)==["put_skill",5] and game.hud._swap_hint(Book.SPLASH,5).contains("20% → 15%"),
+		"library preview compares the equipped mask and the passive being replaced")
+	_key(KEY_K)
 
 
 func _telegraphs() -> void:

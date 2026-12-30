@@ -37,6 +37,7 @@ var _row_page := 0
 var _order := {}
 var _pending := {}
 var _notice := ""
+var _search_rect := SEARCH
 
 
 func setup(panel) -> void:
@@ -51,7 +52,6 @@ func setup(panel) -> void:
 	search.add_theme_color_override("font_placeholder_color", panel.MUTED)
 	for key in ["normal", "focus"]:
 		search.add_theme_stylebox_override(key, StyleBoxEmpty.new())
-	search.size = SEARCH.size - Vector2(20, 2)
 	search.hide()
 	panel.add_child(search)
 	search.text_changed.connect(_filter)
@@ -65,10 +65,12 @@ func setup(panel) -> void:
 
 func open(id := -1, reset_filters := false) -> void:
 	active = true
+	_search_rect = SEARCH if _ui._data.uses_secret_shop else Rect2(SEARCH.position, SECRET.end - SEARCH.position)
+	search.size = _search_rect.size - Vector2(20, 2)
 	search.show()
 	search.text = ""
 	_only_products = false
-	_only_secret = _ui._data.near_shop and id < 0 and not reset_filters
+	_only_secret = _ui._data.at_secret_shop() and id < 0 and not reset_filters
 	_include_worn = false
 	_group = -1
 	_filter("")
@@ -92,7 +94,7 @@ func _filter(query: String) -> void:
 	var word := _normalize(query)
 	listing.clear()
 	for id in Items.IDS:
-		if _only_secret and not Items.secret(id): continue
+		if _only_secret and not _ui._data.secret_stock(id): continue
 		if _only_products and Items.parts(id).is_empty(): continue
 		if _group == 10 and not Items.active(id): continue
 		if _group >= 0 and _group < 10 and Items.category(id) != _group: continue
@@ -177,7 +179,7 @@ func _hit() -> Vector2i:
 	if _ui.SWITCH.has_point(p): return Vector2i(INVENTORY, 0)
 	if _ui.EXIT.has_point(p): return Vector2i(CLOSE, 0)
 	if FILTER.has_point(p): return Vector2i(PRODUCTS, 0)
-	if SECRET.has_point(p): return Vector2i(SECRET_FILTER, 0)
+	if _ui._data.uses_secret_shop and SECRET.has_point(p): return Vector2i(SECRET_FILTER, 0)
 	for i in 12:
 		if _group_rect(i).has_point(p): return Vector2i(GROUP, i - 1)
 	if selected < 0:
@@ -220,7 +222,7 @@ func handle_input(event: InputEvent) -> void:
 	_ui._cursor = _ui.get_global_transform_with_canvas().affine_inverse() * event.position
 	if not event is InputEventMouseButton: return
 	if event.pressed and search.visible:
-		if SEARCH.has_point(_ui._cursor):
+		if _search_rect.has_point(_ui._cursor):
 			_pressed = EMPTY
 			return
 		search.release_focus()
@@ -279,7 +281,7 @@ func _act(hit: Vector2i) -> void:
 			search.show()
 		ACCEPT:
 			if _pending != _ui._data.offer(selected, _include_worn):
-				_notice = "材料或购买地点已变化，请重新核对。"
+				_notice = "报价已变化，请重新核对。"
 			else:
 				_ui._data.forge(selected, _include_worn, true)
 				_notice = _ui._data.message
@@ -291,9 +293,14 @@ func _act(hit: Vector2i) -> void:
 func draw() -> void:
 	var hit := _hit()
 	_ui.draw_texture_rect(ANVIL, Rect2(116, 58, 52, 52), false)
-	var nearby: bool = _ui._data.near_shop
-	_ui._label("神秘商店" if nearby else "基础商店", 186, 84, 28, _ui.GOLD if nearby else _ui.PAPER, false, 155, true)
-	_ui._label("所有商品均可购买" if nearby else "材料齐全可随处合成", 337, 85, 16, _ui.JADE if nearby else _ui.MUTED)
+	var nearby: bool = _ui._data.at_secret_shop()
+	var title := "购买与合成"
+	var subtitle := "已有材料按全价抵扣"
+	if _ui._data.uses_secret_shop:
+		title = "神秘商店" if nearby else "基础商店"
+		subtitle = "所有商品均可购买" if nearby else "材料齐全可随处合成"
+	_ui._label(title, 186, 84, 28, _ui.GOLD if nearby else _ui.PAPER, false, 155, true)
+	_ui._label(subtitle, 337, 85, 16, _ui.JADE if nearby else _ui.MUTED)
 	_ui._wallet()
 	_ui._button(_ui.SWITCH, "返回背包   C", hit.x == INVENTORY)
 	_ui._button(_ui.EXIT, "返回   B", hit.x == CLOSE)
@@ -305,12 +312,12 @@ func draw() -> void:
 		_ui._label("可按名称、简称或属性搜索", 910, 369, 18, _ui.MUTED, true)
 	else:
 		_recipe(hit)
-	var tip := "神秘商店位于东境遗迹    ·    点击材料查看配方，右键返回上一级    ·    滚轮翻页"
+	var tip: String = _ui._data.shop_hint + "    ·    点击材料查看配方，右键返回上一级    ·    滚轮翻页"
 	if nearby: tip = "取消勾选「神秘」可查看全部商品    ·    点击材料查看配方，右键返回上一级    ·    滚轮翻页"
 	if hit.x == SECRET_FILTER:
 		tip = "只显示神秘商店专售的物品，以及需要这些材料的装备。已有神秘材料时，可随处补购普通缺件。"
 	if hit.x in [PART, UP, ROW, ITEM]:
-		tip = "%s   ·   %s    %s" % [Items.title(hit.y), _price(hit.y), Items.desc(hit.y)]
+		tip = "%s   ·   %s    %s" % [Items.title(hit.y), _price(hit.y), _ui._data.item_description(hit.y)]
 	if search.has_focus(): tip = "输入中文或别名搜索    ·    回车结束输入    ·    清空搜索框可查看所有匹配分类"
 	_ui._label(_notice if _notice != "" else tip, 640, 646, 16, _ui.JADE if _notice != "" else _ui.MUTED, true, 1040)
 	if not _pending.is_empty(): _confirmation(hit)
@@ -319,12 +326,12 @@ func draw() -> void:
 func _price(id: int) -> String:
 	if id in Items.REFERENCE: return "仅供查阅"
 	if Items.price(id) <= 0: return "首领限定"
-	return ("神秘  " if Items.secret(id) else "") + "%d 金" % Items.price(id)
+	return ("神秘  " if _ui._data.secret_stock(id) else "") + "%d 金" % Items.price(id)
 
 
 func _catalogue(hit: Vector2i) -> void:
-	_ui._frame(SEARCH, _ui.WELL, _ui.JADE if search.has_focus() else _ui.LINE)
-	_toggle(SECRET, "神秘", _only_secret, hit.x == SECRET_FILTER)
+	_ui._frame(_search_rect, _ui.WELL, _ui.JADE if search.has_focus() else _ui.LINE)
+	if _ui._data.uses_secret_shop: _toggle(SECRET, "神秘", _only_secret, hit.x == SECRET_FILTER)
 	_toggle(FILTER, "只看合成装备", _only_products, hit.x == PRODUCTS)
 	for i in 12:
 		var label: String = "全部" if i == 0 else ("主动" if i == 11 else Items.CATEGORIES[i - 1])
@@ -340,12 +347,13 @@ func _catalogue(hit: Vector2i) -> void:
 		_ui._icon(id, Vector2(x + 26, y), 40)
 		var label := Items.title(id)
 		var price := _price(id)
+		var secret: bool = _ui._data.secret_stock(id)
 		if Items.scroll(id) and label.ends_with("卷轴"):
 			label = label.trim_suffix("卷轴")
-			price = ("秘卷  %d 金" % Items.price(id)) if Items.secret(id) else "卷轴  " + price
+			price = ("秘卷  %d 金" % Items.price(id)) if secret else "卷轴  " + price
 		var inset := 48 if _ui._font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 106 else 53
 		_ui._label(label, x + inset, y - 10, 15, _ui.PAPER, false, 162 - inset)
-		_ui._label(price, x + 53, y + 10, 14, Color("d6b6fa") if Items.secret(id) else _ui.GOLD, false, 107)
+		_ui._label(price, x + 53, y + 10, 14, Color("d6b6fa") if secret else _ui.GOLD, false, 107)
 	_ui._label("共 %d 件" % listing.size(), 116, 577, 16, _ui.MUTED)
 	_ui._label("%d / %d" % [page + 1, _pages(listing.size(), PAGE_SIZE)], 491, 576, 16, _ui.PAPER, true)
 	for d in [-1, 1]:
@@ -376,7 +384,7 @@ func _recipe(hit: Vector2i) -> void:
 		if Items.cost(selected) > 0: detail += "   %d 蓝" % Items.cost(selected)
 		if Items.cooldown(selected) > 0: detail += "   冷却 %d 秒" % Items.cooldown(selected)
 	_ui._label(detail, 761, 207, 16, _ui.GOLD, false, 370)
-	_ui._lines(Items.desc(selected), 909, 249, 15, _ui.PAPER, 465, 2)
+	_ui._lines(_ui._data.item_description(selected), 909, 249, 15, _ui.PAPER, 465, 2)
 	_ui._rule(678, 275, 464)
 	_links(Items.parts(selected), false, hit)
 	_links(_upgrades(), true, hit)

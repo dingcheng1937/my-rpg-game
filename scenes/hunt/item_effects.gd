@@ -476,7 +476,7 @@ func _cast_enemy(b,u: Dictionary,piece: Dictionary) -> void:
 			_tag(b,u,"urn",8)
 		178:
 			_tag(b,u,"ethereal",3)
-			b.deal(u,75+2*(l.stats.agility if l.ranger else (l.stats.strength if l.melee else l.stats.intelligence)))
+			b.deal(u,75+2*(l.stats.agility if l.base.primary=="agi" else (l.stats.strength if l.melee else l.stats.intelligence)))
 		183: _tag(b,u,"atos",4)
 		184: _tag(b,u,"halberd",3.0 if u.melee else 4.5)
 		185: b.stun_enemy(u,2.0)
@@ -640,10 +640,13 @@ func on_attack(b,u: Dictionary,actual: float) -> void:
 		b.stun_enemy(u,0.01)
 		b.deal(u,100.0)
 	if u.hp > 0 and (98 in gear or 99 in gear):
-		# Hunters cast on timers and have no mana pool. Feedback drains
-		# the next cast's progress and deals the corresponding bonus damage.
+		# Ordinary patrols use timers, heroes and neutral casters have actual mana.
 		var burn := 25.0
-		u.next_cast = maxf(b.clock,u.next_cast)+burn*0.025
+		if u.has("mp"):
+			burn = minf(burn,u.mp)
+			u.mp -= burn
+		else:
+			u.next_cast = maxf(b.clock,u.next_cast)+burn*0.025
 		b.deal(u,burn,"physical")
 
 
@@ -674,13 +677,13 @@ func modify_hit(b,u: Dictionary,amount: float,damage_type: String) -> float:
 		if "veil" in effects: amount *= 1.25
 	elif damage_type == "physical":
 		if "ethereal" in effects: return 0.0
-		var armor: float = u.armor
+		var armor: float = u.armor - u.get("aura_loss",0)
 		if "desolator" in effects: armor -= 7
 		if "medallion" in effects: armor -= 7
 		if 154 in b.loadout.gear and b.hero.pos.distance_to(u.pos)<=900*SCALE: armor -= 5
 		# Battle resolves base armor immediately after this hook. Compensate
 		# once, without mutating shared monster stats or allowing negative HP.
-		if armor != u.armor:
+		if armor != u.armor or armor < 0.0:
 			amount *= 1.0+0.06*u.armor
 			amount *= 1.0/(1.0+0.06*armor) if armor>=0 else 2.0-pow(0.94,-armor)
 	if "orchid" in effects:

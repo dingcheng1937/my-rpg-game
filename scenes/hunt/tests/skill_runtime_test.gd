@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_all_casts()
 	_socket_changes()
 	_passives()
+	_gear_combinations()
 	_stacks_and_centers()
 	_aim_and_scepter()
 	print("Hunt skill runtime: %d checks, %d failures" % [checks,failures])
@@ -49,6 +50,7 @@ func _fight(role: int):
 	var b := Battle.new(l,88)
 	b.obstacles.clear()
 	b.hero.timer = 60.0
+	b.hero.dir = Vector2.RIGHT
 	for u in b.enemies:
 		u.stun = 30.0
 		u.max_hp = 10000.0
@@ -72,7 +74,10 @@ func _all_casts() -> void:
 		var h: Dictionary = b.hero
 		var u: Dictionary = b.enemies[0]
 		for id in Book.ALL.size():
-			var skill: Dictionary = Book.ALL[id]
+			var skill: Dictionary = b.loadout.skill_rows[id]
+			var reference: Dictionary = Book.ALL[id].duplicate()
+			reference.windup = b.loadout.profile.get("casts",{}).get(id,reference.windup)
+			_check(skill==reference,"hero overrides only the configured windup")
 			if skill.target == "passive": continue
 			for slot in 4:
 				h.pos = b.SPAWN
@@ -93,6 +98,7 @@ func _all_casts() -> void:
 				_check(h.cast.is_empty() and h.mp < 1000 and h.cd[slot] > 0,label+" release")
 				for tick in 155:
 					if b.effects.is_empty(): break
+					b.clock += b.DT # do not freeze delayed spells on the release tick
 					b._advance_spells(b.DT)
 				_check(b.effects.is_empty(),label+" expiration")
 				match id:
@@ -121,6 +127,7 @@ func _socket_changes() -> void:
 	_equip(b,[Book.SEAL,Book.LEAP,Book.BLOOM,Book.THUNDER,Book.SIPHON,Book.VOLLEY])
 	_check(absf(h.cd[0] - cd + 0.5) < 0.03 and not b.can_aim(0),"cooldown kept while stowed")
 	h.mp = h.max_mp
+	h.dir = Vector2.UP
 	_check(b.cast_at(1,h.pos + Vector2.UP*100) and b.leaping(),"ranger leaps on W")
 	b.step(0.3)
 	_check(b.cast_at(2,h.pos) and not b.queued_cast.is_empty(),"queue a new cast")
@@ -170,6 +177,35 @@ func _passives() -> void:
 	_equip(ranged,[-1,-1,-1,-1,-1,-1])
 	ranged._advance_bolts(0.2)
 	_check(absf(ranged.hero.hp-106.2)<0.01,"projectile keeps passives from launch")
+
+
+func _gear_combinations() -> void:
+	for role in 3:
+		var b = _fight(role)
+		var enemy: Dictionary = b.enemies[0]
+		var nearby: Dictionary = b.enemies[1]
+		b.loadout.claim(55,0)
+		_equip(b,[Book.BREACH,-1,-1,-1,Book.VOLLEY,Book.SIPHON])
+		b.hero.hp = 100.0
+		for i in 3: b._hit(enemy,100,false)
+		_check(is_equal_approx(b.hero.hp,167.0),"mask and siphon both leech from all 335 damage")
+		_equip(b,[Book.BREACH,-1,-1,-1,Book.VOLLEY,Book.SPLASH])
+		b.hero.hp = 100.0
+		var before: float = nearby.hp
+		for i in 3: b._hit(enemy,100,false)
+		_check(is_equal_approx(b.hero.hp,150.25) and absf(before-nearby.hp-60.3)<0.01,
+			"switching to splash keeps mask and does not leech twice")
+		b.loadout.claim(142,1)
+		b.sync_stats()
+		var armor: float = b.loadout.stats.armor
+		enemy.armor = 7.0
+		_check(b.use_item(1,enemy.pos,enemy.id) and is_equal_approx(b.loadout.stats.armor,armor-7),
+			"medallion also costs the wearer seven armor")
+		_check(b.cast_at(0,enemy.pos,enemy.id),"can cast breach on a marked target")
+		before = enemy.hp
+		b._hero_step(0.2)
+		_check(is_equal_approx(before-enemy.hp,85.0) and enemy.afflictions.medallion==7.0,
+			"breach and medallion share one armor penalty and keep longer duration")
 
 
 func _stacks_and_centers() -> void:

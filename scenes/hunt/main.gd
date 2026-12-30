@@ -39,16 +39,19 @@ const SOUNDS := {
 	"interrupt": preload("res://Audio/Sounds/Menu/Accept3.wav"),
 	"buff": preload("res://Audio/Sounds/Magic & Skill/Spirit.wav")
 }
+@export_file("*.tscn") var other_mode := ""
+var record_path := RECORD
 var battle
 var loadout
-var field := Field.new()
-var hud := Hud.new()
-var gear := Gear.new()
+var field: Field
+var hud: Hud
+var gear: Gear
 var cursor := Vector2.ZERO
 var aim_slot := -1
 var item_slot := -1
 var screen := ""
 var selected_skill := -1
+var reroll_pending := -1
 var toast := ""
 var toast_left := 0.0
 var muted := false
@@ -66,22 +69,30 @@ var _last_sound := {}
 var _draft := RandomNumberGenerator.new()
 
 
+func _build_views() -> void:
+	field = Field.new()
+	field.hunt_art = true
+	hud = Hud.new()
+
+
 func _ready() -> void:
-	get_window().title = "烬林 · 荒野追猎 v3"
+	get_window().title = "烬林 · 荒野追猎 v4"
 	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	var music := get_node_or_null("/root/SoundManager/Music") as AudioStreamPlayer
 	if music: music.stop()
 	var config := ConfigFile.new()
-	if persist and config.load(RECORD) == OK:
+	if persist and config.load(record_path) == OK:
 		best = maxi(0, int(config.get_value("hunt","best",0)))
 		muted = config.get_value("hunt","muted",false) == true
 		quick_cast = config.get_value("hunt","quick_cast",false) == true
 	if DisplayServer.get_name() == "headless": muted = true
 	_draft.randomize()
+	_build_views()
 	field.screen_rect = VIEW
 	add_child(field)
 	hud.game = self
 	add_child(hud)
+	gear = Gear.new()
 	add_child(gear)
 	gear.closed.connect(_return_from_gear)
 	for i in 8:
@@ -97,18 +108,26 @@ func _save_profile() -> void:
 	config.set_value("hunt", "best", best)
 	config.set_value("hunt", "muted", muted)
 	config.set_value("hunt", "quick_cast", quick_cast)
-	if config.save(RECORD) != OK: notify("记录未能写入磁盘")
+	if config.save(record_path) != OK: notify("记录未能写入磁盘")
+
+
+func _new_loadout():
+	return Loadout.new()
+
+
+func _new_battle(seed_value: int):
+	return Battle.new(loadout,seed_value)
 
 
 func new_run(seed_value := -1) -> void:
-	loadout = Loadout.new()
+	loadout = _new_loadout()
 	loadout.start_build(hero_index,seed_value)
 	selected_skill = -1
 	_last_sound.clear()
 	loadout.claim(36, 2)
 	loadout.claim(18, 3)
 	loadout.claim(48)
-	battle = Battle.new(loadout, seed_value)
+	battle = _new_battle(seed_value)
 	battle.notice.connect(notify)
 	battle.cue.connect(_cue)
 	_accumulator = 0
@@ -129,6 +148,7 @@ func _clear_aim() -> void:
 
 func _show(value: String) -> void:
 	_clear_aim()
+	reroll_pending = -1
 	screen = value
 	toast_left = 0
 	_pressed_slot = -1
@@ -148,7 +168,7 @@ func _cue(kind: String, _p: Vector2, _to: Vector2, _value: float) -> void:
 	if kind.begins_with("cast_"):
 		var id: int = battle.skill_id(battle.SPELL_KEYS.find(kind.right(1)))
 		if id < 0 or id in [Book.SLASH,Book.LEAP,Book.HAMMER,Book.ARROW,Book.VAULT,Book.STAR]: return
-		var row: Dictionary = Book.ALL[id]
+		var row: Dictionary = loadout.skill_rows[id]
 		play("cast_r" if row.get("ultimate",false) else ("cast_q" if row.target == "direction" else "cast_w"))
 		return
 	if kind in ["hit","magic","hurt","critical","warn"]:
@@ -235,7 +255,27 @@ func _put_skill(slot: int, remove := false) -> void:
 
 
 func _skill_action(action: String, index: int) -> void:
+	if reroll_pending >= 0:
+		if action not in ["reroll_confirm","reroll_cancel"]: return
+		var pending := reroll_pending
+		reroll_pending = -1
+		hud.buttons.clear()
+		if action == "reroll_confirm" and screen == "draft":
+			if loadout.reroll_skill(pending):
+				notify("换入「%s」  ·  从三张卡中选择一张" % loadout.skill_rows[loadout.choices[pending]].name)
+				play("pickup")
+			else: notify(loadout.reroll_blocker(pending))
+		return
 	match action:
+		"reroll":
+			if screen != "draft" or not loadout.reroll_enabled: return
+			var reason: String = loadout.reroll_blocker(index)
+			if not reason.is_empty():
+				notify(reason)
+				return
+			reroll_pending = index
+			toast_left = 0
+			hud.buttons.clear()
 		"choose":
 			if screen != "draft" or not loadout.choose_skill(index): return
 			battle.sync_stats()
@@ -246,7 +286,7 @@ func _skill_action(action: String, index: int) -> void:
 			loadout.fresh_skill = -1
 			_next_choice()
 		"select_skill":
-			if loadout.known.has(index): selected_skill = index
+			if loadout.learned_rank(index) > 0: selected_skill = index
 		"put_skill": _put_skill(index)
 		"remove_skill": _put_skill(loadout.slots.find(selected_skill),true)
 		"close_book":
@@ -257,7 +297,11 @@ func _skill_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.keycode
 		if screen == "draft":
-			if key in [KEY_1, KEY_2, KEY_3]: _skill_action("choose",key-KEY_1)
+			if reroll_pending >= 0:
+				if key in [KEY_ENTER,KEY_KP_ENTER]: _skill_action("reroll_confirm",-1)
+				elif key == KEY_ESCAPE: _skill_action("reroll_cancel",-1)
+			elif key in [KEY_1, KEY_2, KEY_3]:
+				_skill_action("reroll" if event.shift_pressed and loadout.reroll_enabled else "choose",key-KEY_1)
 		elif key in SLOT_KEYS:
 			_put_skill(SLOT_KEYS.find(key))
 		elif key == KEY_ESCAPE or (key == KEY_K and screen == "library"):
@@ -267,6 +311,10 @@ func _skill_input(event: InputEvent) -> void:
 	elif event is InputEventMouse:
 		cursor = event.position
 		if event is InputEventMouseButton and event.pressed:
+			if reroll_pending >= 0 and event.button_index == MOUSE_BUTTON_RIGHT:
+				_skill_action("reroll_cancel",-1)
+				hud.queue_redraw()
+				return
 			var hit: Array = hud.action_at(cursor)
 			if hit.is_empty(): return
 			if event.button_index == MOUSE_BUTTON_LEFT: _skill_action(hit[0],hit[1])
@@ -287,8 +335,12 @@ func _process(delta: float) -> void:
 			while screen == "" and _accumulator >= STEP:
 				_accumulator -= STEP
 				battle.step(STEP)
+				if battle.phase == "won":
+					_show("won")
+					play("win")
+					break
 				if battle.phase == "lost":
-					best = maxi(best, int(battle.clock))
+					_record_result()
 					_show("lost")
 					play("loss")
 					_save_profile()
@@ -310,6 +362,10 @@ func _process(delta: float) -> void:
 	hud.queue_redraw()
 
 
+func _record_result() -> void:
+	best = maxi(best, int(battle.clock))
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and battle != null:
 		if battle.phase == "fight" and screen == "" and not gear.visible: _show("pause")
@@ -317,6 +373,10 @@ func _notification(what: int) -> void:
 
 func _act(action: String, index := -1) -> void:
 	match action:
+		"mode":
+			if other_mode.is_empty() or screen != "" or battle.phase != "ready": return
+			if get_tree().change_scene_to_file(other_mode) != OK:
+				notify("无法打开另一种追猎模式")
 		"sound":
 			muted = not muted
 			if muted:
@@ -332,10 +392,10 @@ func _act(action: String, index := -1) -> void:
 			elif screen == "pause": _show("")
 			elif screen == "": _show("pause")
 		"restart":
-			if screen in ["lost","confirm"]: new_run()
+			if screen in ["lost","won","confirm"]: new_run()
 			elif screen == "pause": _show("confirm")
 		"go":
-			if screen == "lost": new_run()
+			if screen in ["lost","won"]: new_run()
 			elif screen == "pause": _show("")
 			elif screen == "" and battle.phase == "ready":
 				_show("")
@@ -343,7 +403,8 @@ func _act(action: String, index := -1) -> void:
 				play("start")
 		"hero":
 			if battle.phase == "ready" and screen == "":
-				hero_index = index if index in [0,1,2] else (hero_index+1)%3
+				var size: int = loadout.roster().size()
+				hero_index = index if index>=0 and index<size else (hero_index+1)%size
 				loadout.set_hero(hero_index)
 				battle.skill_changed()
 				field.advance(0)
@@ -370,7 +431,7 @@ func _act(action: String, index := -1) -> void:
 			elif battle.phase == "fight":
 				aim_slot = index if battle.can_aim(index) else -1
 				if aim_slot >= 0: toast_left = 0
-				if aim_slot >= 0 and battle.abilities()[index].target == "self":
+				if aim_slot >= 0 and battle.abilities()[index].target in ["self","facing"]:
 					_cast(battle.hero.pos,-1)
 					_clear_aim()
 		"item":
@@ -388,7 +449,7 @@ func _act(action: String, index := -1) -> void:
 		"open":
 			if screen != "" or battle.phase != "fight": return
 			var near: Dictionary = battle.nearest_chest()
-			if near.is_empty() and loadout.near_shop: _act("forge")
+			if near.is_empty() and loadout.at_secret_shop(): _act("forge")
 			elif near.is_empty(): notify("靠近宝箱后按 F，或左键点击宝箱")
 			else: _open_chest(near.id)
 
@@ -423,6 +484,7 @@ func _input(event: InputEvent) -> void:
 			return
 		match event.keycode:
 			KEY_ESCAPE, KEY_F1: _act("back")
+			KEY_F4: _act("mode")
 			KEY_F11: _act("screen")
 			KEY_M: _act("sound")
 			KEY_SPACE, KEY_ENTER: _act("go")

@@ -7,6 +7,29 @@ var checks := 0
 var failures := 0
 
 
+# Capture the actual HUD labels, including the fog branch, without OCR.
+class HudProbe extends "res://scenes/hunt/hud.gd":
+	var captions := {}
+	var tracking := {}
+	var tracking_id := -1
+
+	func _tracker(squad: Dictionary, origin: Vector2) -> void:
+		tracking_id = squad.id
+		super(squad,origin)
+		tracking_id = -1
+
+	func _label(s: String, _x: float, _y: float, _size := 16, color := TEXT,
+			_center := false, _heavy := false, _limit := 0.0) -> void:
+		captions[s] = color
+		if tracking_id >= 0: tracking[tracking_id] = s
+
+	func read_frame() -> void:
+		captions.clear()
+		tracking.clear()
+		queue_redraw()
+		await get_tree().process_frame
+
+
 func _check(ok: bool, label: String) -> void:
 	checks += 1
 	if not ok:
@@ -27,7 +50,6 @@ func _initialize() -> void:
 
 
 func _layouts() -> void:
-	var sites := {}
 	var encounters := {}
 	var openings := [{},{},{}]
 	for seed_value in 18:
@@ -35,9 +57,8 @@ func _layouts() -> void:
 		run.set_hero(seed_value%3)
 		var b := Battle.new(run,seed_value)
 		var chart := b.exploration
-		sites[chart.shop] = true
 		encounters[chart.events[0].pos] = true
-		_check(chart.region_at(chart.shop) == "东境遗迹" and not chart.shop_found,"hidden eastern shop")
+		_check(chart.shop == Vector2.INF and not chart.shop_found and not run.uses_secret_shop,"no merchant placement")
 		_check(b.squads.size() == b.Groups.CAMPS and b.squads[0].level == 1,"opening camp")
 		for i in openings.size():
 			var squad := b.squads[i]
@@ -53,9 +74,8 @@ func _layouts() -> void:
 		_check(b.squads.filter(func(s): return s.get("elite",false)).size() >= 6,"elite patrols")
 		_check(chart.events.size() == 4 and chart.events.filter(func(e): return e.timed).size() == 2,
 			"one event per selected camp")
-		var targets := [chart.shop]
-		for ev in chart.events: targets.append(ev.pos)
-		for pos: Vector2 in targets:
+		for ev in chart.events:
+			var pos: Vector2 = ev.pos
 			# Run the actual detour algorithm without combat or invulnerability cheats.
 			b.hero.pos = b.SPAWN
 			var speed: float = run.stats.speed*b.Skills.SCALE
@@ -63,7 +83,7 @@ func _layouts() -> void:
 				b._walk(b.hero,pos,speed,b.DT)
 				if b.hero.pos.distance_to(pos) < 1: break
 			_check(b.hero.pos.distance_to(pos)<1,"route seed %d to %s" % [seed_value,pos])
-	_check(sites.size()>8 and encounters.size()>8,"locations vary across runs")
+	_check(encounters.size()>8,"event locations vary across runs")
 	for homes in openings: _check(homes.size()==18,"each opening formation moves between seeds")
 
 
@@ -93,16 +113,13 @@ func _visibility() -> void:
 	var cell := Vector2i(Vector2(u.pos)/chart.CELL)
 	var alpha := chart._mask.get_pixelv(cell).a
 	_check(alpha>0.0 and alpha<1.0,"explored ground dims without becoming unknown")
-	b.hero.pos = chart.shop
-	b.step(b.DT)
-	_check(chart.shop_found and chart.near_shop and b.loadout.near_shop,"shop discovered and range synced")
+	b.hero.pos = Vector2(4000,1600)
+	chart.update(b)
+	_check(chart.region_at(b.hero.pos) == "东境遗迹" and not chart.shop_found and not chart.near_shop,"no eastern shop")
 	b.loadout.claim(192,0)
-	_check(b.use_item(0,chart.shop+Vector2.RIGHT*150) and not b.loadout.near_shop,"blink revokes access immediately")
-	b.hero.pos = b.SPAWN
-	b.step(b.DT)
-	_check(chart.shop_found and not chart.near_shop and not b.loadout.near_shop,"store remembered without remote access")
+	_check(b.use_item(0,b.hero.pos+Vector2.RIGHT*150) and b.loadout.offer(130).restricted.is_empty(),"blink keeps the catalogue available")
 	var next := Battle.new(Run.new(),24)
-	_check(next.exploration.shop==chart.shop and not next.exploration.shop_found,"same seed, fresh chart")
+	_check(next.exploration.events[0].pos==chart.events[0].pos and not next.exploration.events[0].found,"same seed, fresh chart")
 	for i in b.Groups.OPENING.size():
 		_check(next.squads[i].home == b.squads[i].home,"same seed reproduces opening camps")
 
@@ -133,11 +150,17 @@ func _encounters() -> void:
 		if index==3:
 			b.clock = ev.until + 0.01
 			b.step(b.DT)
+		var old_chests := b.chests.size()
+		var old_gold: int = b.loadout.gold
 		for u in squad.members: b.deal(u,99999,"pure")
 		var before: int = b.loadout.gold
 		b._sweep()
+		_check(before>old_gold and b.chests.size()==old_chests+1 and b.chests.back().squad_id==squad.id,
+			"both success and timeout retain normal bounties and the captain chest")
 		if index==1:
 			_check(ev.state=="done" and b.loadout.gold==before+chart.CHALLENGE_GOLD,"timely clear pays bonus")
+			chart.cleared(b,squad)
+			_check(b.loadout.gold==before+320,"no repeated challenge payout")
 		else:
 			_check(ev.state=="failed" and b.loadout.gold==before,"late clear does not pay bonus")
 
@@ -163,17 +186,77 @@ func _scene() -> void:
 	game._process(0.04)
 	await process_frame
 	_check(not game.hud._seen_members(guard).is_empty() and leader in game.field._units,"field and minimap reveal camp")
-	b.hero.pos = chart.shop+Vector2(60,0)
+	b.hero.pos = b.SPAWN
 	game._process(0.04)
 	await process_frame
 	_check(game.hud._seen_members(guard).is_empty() and leader not in game.field._units,"both views lose sight")
-	game._act("open")
-	_check(game.gear.visible and game.gear.forge.active and game.loadout.near_shop,"F opens secret shop")
-	game.gear.hide()
-	b.hero.pos = b.SPAWN
-	game._process(0.04)
-	game.cursor = game.hud._map_pos(chart.shop)
+	game.cursor = game.hud._map_pos(chart.events[0].pos)
 	game._click(MOUSE_BUTTON_LEFT)
-	_check(b.moving and b.destination.distance_to(chart.shop)<chart.SHOP_RANGE,"remembered map marker routes to shop")
+	_check(b.moving and b.destination.distance_to(chart.events[0].pos)<20,"remembered map marker routes to event")
+	await _clocks_and_trackers(game)
 	game.queue_free()
 	await process_frame
+
+
+func _clocks_and_trackers(game) -> void:
+	game.new_run(818)
+	game._act("go")
+	var b = game.battle
+	var chart = b.exploration
+	var probe := HudProbe.new()
+	probe.game = game
+	game.add_child(probe)
+	var event: Dictionary = chart.events[1]
+	var camp: Dictionary = b._by_squad[event.squad_id]
+	b.hero.pos = event.pos + Vector2.LEFT*280
+	b.clock = 165.0
+	chart.update(b)
+	game._process(0)
+	game.cursor = game.hud._map_pos(event.pos)
+	var baseline: float = game.field.map_overlay().size.y
+	await probe.read_frame()
+	_check(event.found and event.state=="waiting" and "限时 32 秒清队  ·  +320 金" in probe.captions,
+		"spotting the challenge reveals the reward and duration before committing")
+	_check(probe.captions.get("00:15")==probe.RED and "02:45" in probe.captions,"last fifteen seconds highlighted")
+	b.deal(camp.members[0],1,"pure")
+	_check(camp.active and event.state=="active" and event.until==197.0,"ranged damage at 2:45 starts the challenge beyond 200")
+	game._act("back")
+	for i in 30: game._process(0.1)
+	_check(game.screen=="pause" and b.clock==165.0 and event.until-b.clock==32 and b.next_boss_at-b.clock==15,
+		"pause freezes the hunt and challenge together")
+	game._act("back")
+	b.hero.pos = event.pos
+	b.clock = 180.0
+	chart.update(b)
+	b._schedule()
+	var first: Dictionary = b.squads.back()
+	game._process(0)
+	game.cursor = game.field.map_rect.position + Vector2(2,2)
+	await probe.read_frame()
+	_check("剩余 17 秒清队  ·  +320 金" in probe.captions and "03:00" in probe.captions,
+		"neither moving into camp nor the hunt nor hovering the map replaces the countdown")
+	_check(probe.tracking.get(first.id)=="追兵来袭  ·  迷雾中","unseen trackers show no numbers")
+	_check(game.field.map_overlay().size.y==baseline+32+43,"challenge and pursuit reserve separate HUD rows")
+	var second: Dictionary = b._create_squad(b.hero.pos+Vector2.RIGHT*140,8,true)
+	chart.begin(b,chart.events[3])
+	await probe.read_frame()
+	_check("满队则跳过" in probe.captions and "下次追猎" not in probe.captions and "2 / 2" in probe.captions,
+		"the next scheduled hunt is labelled as conditional when both slots are full")
+	_check(probe.tracking.get(second.id,"").contains("可见 4 人") and game.field.map_overlay().size.y==baseline+64+86,
+		"two clocks and both squads fit in the map's input exclusion zone")
+	b.deal(second.members[0],99999,"pure")
+	b._sweep()
+	await probe.read_frame()
+	_check(probe.tracking.get(second.id)=="残部追击  ·  可见 3 人" and "满队则跳过" in probe.captions,
+		"a visible escort keeps its hunt slot without pretending the captain survived")
+	second.members[0].pos = b.hero.pos + Vector2.RIGHT*700
+	await probe.read_frame()
+	_check(probe.tracking.get(second.id)=="残部追击  ·  可见 2 人","only escorts in sight are counted")
+	for u in second.members: u.pos = b.hero.pos + Vector2.RIGHT*700
+	await probe.read_frame()
+	_check(probe.tracking.get(second.id)=="追兵来袭  ·  迷雾中","fog hides escort size, rank and captain status")
+	for u in second.members: b.deal(u,99999,"pure")
+	b._sweep()
+	await probe.read_frame()
+	_check(not probe.tracking.has(second.id) and "下次追猎" in probe.captions and "1 / 2" in probe.captions,
+		"clear the escort to release the tracker and remove the full warning")

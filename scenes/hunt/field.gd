@@ -3,7 +3,14 @@ extends "res://scenes/arena_trial/field.gd"
 ## Only the camera owner knows which part of the screen is available under its HUD.
 const Goods = preload("res://scenes/hunt/items.gd")
 const Book = preload("res://scenes/hunt/skill_book.gd")
+const RangerPose = preload("res://scenes/hunt/ranger_pose.gd")
 const Terrain = preload("res://scenes/hunt/terrain.gd")
+const HuntBattle = preload("res://scenes/hunt/battle.gd")
+const GUARD_SKIN := {
+	"idle": preload("res://Sprites/Hunt/Guard/Idle.png"),
+	"walk": preload("res://Sprites/Hunt/Guard/Walk.png"),
+	"attack": preload("res://Sprites/Hunt/Guard/Attack.png"),
+}
 const BAZAAR := preload("res://Sprites/Backgrounds/Tilesets/TilesetHouse.png")
 const MERCHANT := preload("res://Sprites/Actor/Characters/Sultan/SeparateAnim/Idle.png")
 const PENNANT := preload("res://Sprites/Backgrounds/Animated/Flag/FlagYellow16x16.png")
@@ -13,6 +20,9 @@ const LOOT_COLORS := preload("res://scenes/hunt/gear_panel.gd").TINT
 const Threat = preload("res://scenes/hunt/enemy_ai.gd")
 const THREATS := {"rush":"冲锋 · 侧移", "snipe":"狙击 · 预瞄", "heal":"治疗 · 打断", "curse":"魔爆 · 离圈", "slam":"重击 · 离圈"}
 
+var hunt_art := false
+var _main_hunt := false
+var _archer: RangerPose
 var screen_rect := Rect2()
 var item_slot := -1
 var map_rect := Rect2()
@@ -20,16 +30,27 @@ var _view := Rect2()
 var _map := Rect2()
 
 
+func _make_terrain() -> Terrain:
+	return Terrain.new()
+
+
 func _ready() -> void:
 	# Install the wilderness instead of building the arena backdrop. Keep the
 	# shared actor sheets, silhouettes, font and effect atlas.
 	_grove.free()
-	_grove = Terrain.new()
+	_grove = _make_terrain()
 	super._ready()
 	_grove.position = Vector2.ZERO
 
 
 func bind(battle) -> void:
+	# Classic also enables hunt_art but binds a different battle subclass.
+	_main_hunt = hunt_art and battle.get_script() == HuntBattle
+	if _main_hunt and not _masks.has(GUARD_SKIN.idle):
+		_cache_skin_masks([GUARD_SKIN])
+	if hunt_art:
+		if not _archer: _archer = RangerPose.new()
+		_archer.reset()
 	(_grove as Terrain).generate(battle.WORLD_SIZE, battle.obstacles)
 	_traces.clear()
 	_poses.clear()
@@ -44,7 +65,7 @@ func _camera() -> Rect2:
 
 func map_overlay() -> Rect2:
 	if not map_rect.has_area(): return Rect2()
-	return map_rect.grow(7).grow_side(SIDE_BOTTOM, b.boss_count*43.0 + 35.0)
+	return map_rect.grow(7).grow_side(SIDE_BOTTOM, b.boss_count*43.0 + 35.0 + b.exploration.active_challenges()*32.0)
 
 
 func advance(dt: float) -> void:
@@ -82,9 +103,20 @@ func advance(dt: float) -> void:
 
 
 func _on_cue(kind: String, pos: Vector2, to: Vector2, value: float) -> void:
+	# Capture the skill while it is still casting. Once the cue returns the
+	# slot can be emptied or rebound, even with the effect still on screen.
+	if hunt_art and kind == "starshot":
+		match b.skill_id(b.SPELL_KEYS.find(b.hero.cast)):
+			Book.FROST: kind = "frost"
+			Book.VORTEX: kind = "vortex"
+	if hunt_art and b.loadout.ranger:
+		if kind == "arrow": _archer.release(b.clock,to)
+		elif kind in ["pierce","starshot"]: _archer.release(b.clock,pos.direction_to(to))
 	match kind:
+		"seal_hit": super._on_cue("w",pos,pos,value)
+		"lightning": super._on_cue("r",to,pos,value)
 		"cast_e": burst("wave",pos+Vector2.UP*28)
-		"pierce","vault","starshot":
+		"pierce","vault","starshot","frost","vortex":
 			_traces.append({"kind":kind, "pos":pos, "end":to, "radius":value,
 				"t":0.0, "duration":0.23 if kind=="pierce" else 0.40})
 		"slam":
@@ -129,8 +161,14 @@ func _draw() -> void:
 	_fireflies()
 	_landmarks()
 	draw_texture_rect(b.exploration.fog(),Rect2(Vector2.ZERO,b.WORLD_SIZE),false)
+	_event_labels()
 	_ground_markers()
 	_draw_supplies()
+	# Player area effects stay underneath incoming warnings, actors and HP.
+	if hunt_art:
+		for trace in _traces:
+			if trace.kind in ["frost","vortex"]: _spell_trace(trace)
+			elif trace.kind == "starshot": _ranger_trace(trace)
 	for unit in b.item_effects.summons:
 		if visible_world.has_point(unit.pos): _ally(unit)
 	var nearest: Dictionary = b.nearest_chest()
@@ -149,10 +187,7 @@ func _draw() -> void:
 	if _airborne(b.hero): _character(b.hero)
 	for bolt: Dictionary in b.bolts:
 		if not visible_world.has_point(bolt.pos) or not b.visible_at(bolt.pos): continue
-		if bolt.friendly and b.loadout.ranger:
-			_arrow(bolt.pos+Vector2.UP*28,bolt.dir,bolt.get("charged",false))
-		else:
-			_bolt(bolt.pos+Vector2.UP*28,bolt.dir,bolt.friendly)
+		_hunt_bolt(bolt)
 	for spell: Dictionary in b.effects: _skill(spell)
 	# Give threats, the player and captains the first choice of label positions.
 	for pass_no in 3:
@@ -166,6 +201,7 @@ func _draw() -> void:
 			var priority := 0 if u.id == 0 or u.cast in THREATS else (1 if u.captain or u.id == b.target_id else 2)
 			if priority == pass_no: _bar(u)
 	for trace in _traces:
+		if hunt_art and trace.kind in ["frost","vortex","starshot"]: continue
 		if trace.kind in ["gold","shock_ring"] and not b.visible_at(trace.pos): continue
 		if trace.kind == "shock_ring":
 			var radius := lerpf(Threat.RING_SAFE,Threat.RING_RADIUS,trace.t)
@@ -180,19 +216,38 @@ func _draw() -> void:
 	_draw_impacts()
 
 
+func _hunt_bolt(bolt: Dictionary) -> void:
+	if bolt.friendly and b.loadout.ranger:
+		_arrow(bolt.pos+Vector2.UP*28,bolt.dir,bolt.get("charged",false))
+	else:
+		_bolt(bolt.pos+Vector2.UP*28,bolt.dir,bolt.friendly)
+
+
+func _skin_for(u: Dictionary) -> Dictionary:
+	if _main_hunt and u.id > 0 and u.kind == "guard" and not u.get("captain",true):
+		return GUARD_SKIN
+	return super(u)
+
+
 func _character(u: Dictionary) -> void:
-	if u.id != 0 and u.flash > 0.0:
-		# Render-only recoil. Collision, aiming and combat never move.
-		var struck := u.duplicate()
-		var kick: float = sin(PI*u.flash/0.16)*u.flash/0.16
-		struck.pos += b.hero.pos.direction_to(u.pos)*kick*(5 if u.kind == "boss" else 10)
-		super(struck)
-		return
 	if u.id != 0:
+		if u.flash > 0.0:
+			# Render-only recoil. Collision, aiming and combat never move.
+			u = u.duplicate()
+			var kick: float = sin(PI*u.flash/0.16)*u.flash/0.16
+			u.pos += b.hero.pos.direction_to(u.pos)*kick*(5 if u.kind == "boss" else 10)
 		super(u)
+		if hunt_art and u.cast in ["rush","snipe","curse"]: _windup_pose(u)
 		return
 	var p: Vector2 = _ground_pos(u)
-	if b.loadout.ranger:
+	if b.loadout.ranger and hunt_art:
+		var jump := 0.0
+		if _airborne(u):
+			_ring(u.aim,_landing_radius(),GOLD,1.0)
+			jump = 48.0*sin(PI*u.cast_left/u.cast_time)
+		_archer.paint(self,p,jump)
+		if u.immune > 0: draw_circle(p+Vector2.UP*28,38,GOLD,false,2)
+	elif b.loadout.ranger:
 		# Only the render pose borrows the sniper's bow and hunter sheets.
 		var pose := u.duplicate()
 		pose.kind = "sniper"
@@ -211,6 +266,39 @@ func _character(u: Dictionary) -> void:
 			_gem(pip,4,GOLD if u.plumes > i else Color("547375"))
 
 
+func _windup_pose(u: Dictionary) -> void:
+	var progress: float = 1.0-u.cast_left/u.cast_time
+	var hand: Vector2 = (u.pos-u.dir*3*progress+Vector2(-19 if u.dir.x<0 else 19,-19)).round()
+	match u.cast:
+		"rush":
+			# Shield catches the light on the side that will move forward.
+			var angle: float = u.dir.angle()
+			var center: Vector2 = u.pos+Vector2.UP*22
+			draw_arc(center,31,angle-0.8,angle+0.8,14,DARK,7)
+			draw_arc(center,31,angle-0.8,angle+0.8,14,EMBER,4)
+			draw_arc(center,31,angle-0.8*progress,angle+0.8*progress,14,GOLD,3)
+			if u.rushing:
+				for side in [-1,1]:
+					var edge: Vector2 = center+u.dir.orthogonal()*side*17
+					draw_line(edge,edge-u.dir*36,GOLD,3)
+		"snipe":
+			var locked: bool = u.cast_left <= Threat.SHOT_LOCK
+			var nock: Vector2 = hand-u.dir*progress*19
+			var tip: Vector2 = hand+u.dir*(35-progress*15)
+			for side in [-1,1]:
+				draw_line(hand+u.dir.orthogonal()*side*16,nock,Color("fff0c7"),1)
+			draw_line(nock,tip,DARK,5)
+			draw_line(nock,tip,ROSE if locked else GOLD,2)
+			_gem(tip,5 if locked else 3,Color.WHITE)
+		"curse":
+			var orb := hand+Vector2.UP*27
+			for i in 3:
+				var crystal := orb+Vector2.from_angle(i*TAU/3+progress*TAU)*(18-9*progress)
+				_gem(crystal,5,DARK)
+				_gem(crystal,3,LILAC)
+			_gem(orb,4+4*progress,Color.WHITE)
+
+
 func _airborne(u: Dictionary) -> bool:
 	return u.id == 0 and b.leaping()
 
@@ -222,7 +310,7 @@ func _landing_radius() -> float:
 func _draw_aim() -> void:
 	var id: int = b.skill_id(aim_slot)
 	if id < 0: return
-	var skill: Dictionary = Book.ALL[id]
+	var skill: Dictionary = b.loadout.skill_rows[id]
 	var p: Vector2 = b.hero.pos
 	var aim := aim_point
 	var valid: bool = b.aim_error(aim_slot,aim,hover_id).is_empty()
@@ -295,6 +383,39 @@ func _ranger_trace(e: Dictionary) -> void:
 			_sparks(z,e.t,e.radius,ROSE,20)
 
 
+func _spell_trace(e: Dictionary) -> void:
+	var center: Vector2 = e.end
+	var fade: float = 1.0-e.t
+	var radius: float = e.radius
+	if e.kind == "frost":
+		# Branching ice crystals grow out from the point of impact.
+		var ice := Color(FROST,fade)
+		var length := radius*(1.0-0.66*fade*fade)
+		draw_circle(center,radius,Color(FROST,0.14*fade))
+		draw_circle(center,radius,ice,false,2)
+		for i in 6:
+			var dir := Vector2.from_angle(i*TAU/6-PI/6)
+			draw_line(center,center+dir*length,ice,4)
+			for side in [-1,1]:
+				var branch := center+dir*(length*0.55)
+				draw_line(branch,branch+dir.rotated(side*0.8)*length*0.35,ice,3)
+			_gem(center+dir*length,5,Color(Color.WHITE,fade))
+	else:
+		# The shrinking arms show the inward displacement of a vortex.
+		draw_circle(center,radius,Color("56479f",0.22*fade))
+		for i in 4:
+			var points := PackedVector2Array()
+			for j in 17:
+				var ratio := j/16.0
+				var angle: float = i*TAU/4+e.t*3.3+ratio*2.0
+				points.append(center+Vector2.from_angle(angle)*radius*(1-ratio)*(1.0-0.65*e.t))
+			draw_polyline(points,Color("463278",fade),8)
+			draw_polyline(points,Color("c8a1ff",fade),4)
+			_gem(points[3],4,Color(Color.WHITE,fade))
+		draw_circle(center,15*fade,DARK)
+		draw_circle(center,15*fade,Color(LILAC,fade),false,3)
+
+
 func _landmarks() -> void:
 	var chart = b.exploration
 	if chart.shop_found and _view.grow(150).has_point(chart.shop):
@@ -311,11 +432,24 @@ func _landmarks() -> void:
 			_gem(q,4,tint)
 		var flag := Rect2(p+Vector2(-25,-122),Vector2(48,48))
 		draw_texture_rect_region(PENNANT,flag,Rect2(int(_time*6)%4*16,0,16,16),tint)
+
+
+func _event_labels() -> void:
+	# A discovered event is public map information. The leading characters
+	# of its trigger condition can extend beyond the current sight radius.
+	var chart = b.exploration
+	for event in chart.events:
+		if not event.found or event.state in ["done","failed"]: continue
+		var p: Vector2 = event.pos
+		if not _view.grow(135).has_point(p): continue
+		var tint := LILAC if event.timed else GOLD
 		var title := "守卫宝藏  ·  清剿整队"
 		if event.timed:
-			title = "限时挑战  ·  接近或攻击开启"
-			if event.state == "active": title = "限时挑战  ·  剩余 %d 秒" % ceili(event.until-b.clock)
-		_landmark_label(p+Vector2(0,-137),title,tint)
+			title = chart.challenge_text(event,b.clock)
+			if event.state == "waiting": title = "靠近或惊动守卫即开始  ·  " + title
+		var y := p.y-137 if p.y-151 >= _view.position.y else p.y+88
+		var margin := _font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x*0.5 + 22
+		_landmark_label(Vector2(clampf(p.x,_view.position.x+margin,_view.end.x-margin),y),title,tint)
 
 
 func _bazaar(p: Vector2, near: bool) -> void:
@@ -419,6 +553,10 @@ func _fireflies() -> void:
 
 func _ground_markers() -> void:
 	if b.phase != "fight": return
+	if not b.approach.is_empty():
+		var point: Vector2 = b.approach.point
+		draw_dashed_line(b.hero.pos,point,Color(AQUA,0.76),2,7)
+		_ring(point,22,AQUA)
 	if b.moving and _view.has_point(b.destination):
 		var r := 13.0 + sin(_time*5.0)*2
 		_ring(b.destination,r,AQUA,0.65)
@@ -508,7 +646,7 @@ func _place_label(home: Rect2) -> Rect2:
 	var score := INF
 	for dy in [0,-21,21,-42,42,-63,63,-84,84,110,140]:
 		if dy*dy*2 >= score: continue
-		for dx in [0,20,-20,44,-44,64,-64,88,-88,109,-109]:
+		for dx in [0,20,-20,44,-44,64,-64,88,-88,109,-109,136,-136,164,-164,198,-198]:
 			var test := Rect2(home.position + Vector2(dx,dy),home.size)
 			test.position = test.position.clamp(safe.position,safe.end-test.size).round()
 			# Prefer a label beside its owner over one above another actor.
@@ -541,9 +679,10 @@ func _bar(u: Dictionary) -> void:
 	elif u.get("champion",false): label = "Lv.%d %s · 英雄" % [u.level,u.name]
 	elif captain or marked: label = "Lv.%d %s" % [u.level,u.name]
 	elif u.kind=="sniper" and b.supplies.camouflaged(b,u): label = "伪装"
-	var warning: bool = u.cast in THREATS
+	var warning: bool = u.cast in THREATS or (not hero and u.has("hero_id") and u.cast!="") or u.get("stomp_left",-1.0)>=0
 	var width := 106 if boss else (74 if hero or captain else 46)
-	var size := Vector2(width+6,16 if hero else 11)
+	var show_mp: bool = hero or u.has("hero_id") or u.kind=="khan"
+	var size := Vector2(width+6,16 if show_mp else 11)
 	if label != "":
 		size.x = maxf(size.x,_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+(30 if captain else 12))
 		size.y += 21
@@ -567,7 +706,7 @@ func _bar(u: Dictionary) -> void:
 		var tail := anchor.clamp(rect.position,rect.end)
 		draw_line(tail,anchor.move_toward(tail,33),Color(DARK,0.72),3)
 		draw_line(tail,anchor.move_toward(tail,33),Color(color,0.75),1)
-	var p := Vector2(center,rect.end.y-(13 if hero else 8)).round()
+	var p := Vector2(center,rect.end.y-(13 if show_mp else 8)).round()
 	var bar := Rect2(p-Vector2(width*0.5,0),Vector2(width,5))
 	var ratio := clampf(u.hp / float(u.max_hp),0,1)
 	draw_rect(bar.grow(2),DARK)
@@ -575,16 +714,16 @@ func _bar(u: Dictionary) -> void:
 	draw_rect(Rect2(bar.position,Vector2(ceilf(width*_poses[u.id].hp),5)),Color("ffe09e"))
 	draw_rect(Rect2(bar.position,Vector2(ceilf(width*ratio),5)),AQUA if hero else ROSE)
 	draw_rect(Rect2(bar.position,Vector2(ceilf(width*ratio),1)),Color("ffffff77"))
-	if hero:
+	if show_mp:
 		draw_rect(Rect2(bar.position+Vector2(-2,6),Vector2(width+4,5)),DARK)
 		draw_rect(Rect2(bar.position+Vector2(0,6),Vector2(ceilf(width*u.mp/u.max_mp),3)),Color("68affc"))
-		if u.windup >= 0 or u.cast != "":
+		if hero and (u.windup >= 0 or u.cast != ""):
 			var progress: float = u.windup if u.cast == "" else 1.0-u.cast_left/u.cast_time
-			var go: bool = b._shot_committed() if u.cast == "" else (u.cast_left <= b.MOVE_GRACE and not b._mobility_spell(b.SPELL_KEYS.find(u.cast)))
 			draw_rect(Rect2(bar.position+Vector2(-2,11),Vector2(width+4,6)),DARK)
-			draw_rect(Rect2(bar.position+Vector2(0,12),Vector2(width*progress,4)),AQUA if go else GOLD)
+			draw_rect(Rect2(bar.position+Vector2(0,12),Vector2(width*progress,4)),GOLD)
 		elif b.clock-u.get("released_at",-1.0) < 0.10:
 			draw_rect(Rect2(bar.position+Vector2(0,12),Vector2(width,3)),AQUA)
+	if hero:
 		var tip := Vector2(center,rect.position.y-3)
 		for i in 4:
 			draw_rect(Rect2(tip.x-i*2-1,tip.y-i*2,2+i*4,2),AQUA)

@@ -14,7 +14,13 @@ enum {
 	DRAIN, HAIL, GALE, HUSH,
 	BREACH, BLINK, VORTEX, METEOR,
 	AMBUSH, SPLASH, FOCUS, GRIT, REAP, ECHO,
+	RAZE, SOUL, AURA, NOVA, MIDDLE, FAR,
 }
+
+const RAZES := [RAZE,MIDDLE,FAR]
+const MAGE_GROUPS := [WAVE,SEAL,EMBERS,THUNDER]
+const SHADOW_GROUPS := [RAZE,SOUL,AURA,NOVA]
+const ACTION_GROUPS := {RAZE:RAZES}
 
 static var ALL: Array = _registry()
 
@@ -26,9 +32,6 @@ static func _registry() -> Array:
 		for entry: Dictionary in source:
 			result.append(entry.duplicate())
 	for i in [THUNDER, HAMMER, STAR]: result[i].ultimate = true
-	result[WAVE].windup = 0.28
-	result[SEAL].windup = 0.30
-	result[THUNDER].windup = 0.32
 	result[SLASH].windup = 0.18
 	result[HAMMER].windup = 0.25
 	result[WAVE].desc = "沿指定方向释放收窄的火浪，沿途每个敌人只受一次魔法伤害。"
@@ -78,7 +81,7 @@ static func _registry() -> Array:
 		_passive("伏击", preload("res://Sprites/Ui/Skill Icon/Spell/Vision.png"),
 			[24,36,48,60], "普攻命中生命值高于 75% 的敌人时，提高普攻基础伤害。"),
 		_passive("飞溅", preload("res://Sprites/Ui/Skill Icon/Spell/OrbWater.png"),
-			[18,26,34,42], "普攻实际伤害的一部分溅射到目标周围 110 范围，造成物理伤害。"),
+			[18,26,34,42], "目标周围 110 范围内的其他敌人受到物理溅射伤害，按普攻实际伤害计算。"),
 		_passive("凝神", preload("res://Sprites/Ui/Skill Icon/Spell/BookLight.png"),
 			[4,7,10,13], "每次普攻造成伤害时回复法力。"),
 		_passive("坚守", preload("res://Sprites/Ui/Skill Icon/Spell/DefenseUpgrade.png"),

@@ -52,21 +52,23 @@ func _run() -> void:
 func _vendors() -> void:
 	var run := Loadout.new()
 	run.gold = 100000
-	_check(not run.near_shop, "fresh hero starts with only the field shop")
+	_check(not run.uses_secret_shop and not run.at_secret_shop(), "hunt has no location gate")
 	_check(run.buy(47) and run.forge(197), "basic gear and consumables are always available")
 	for id in [31,51,52,54,56,57,60,61,71,76,145,192,194]:
 		var gold := run.gold
-		_check(run.offer(id).restricted == [id] and not run.forge(id) and not run.buy(id), "restricted item %d" % id)
-		_check(run.gold == gold, "declined order costs nothing")
-	_check(run.quote(140).restricted == [61,61,31], "both copies and every restricted missing part are checked")
-	_check(run.offer(156).restricted == [31] and not run.forge(156), "nested recipe may not bypass a merchant")
+		_check(run.offer(id).restricted.is_empty() and run.buy(id), "formerly exclusive item %d" % id)
+		_check(run.gold == gold - Items.price(id), "same list price anywhere")
+	run = Loadout.new()
+	run.gold = 3799
+	_check(run.quote(140).restricted.is_empty() and run.quote(140).missing.count(61)==2, "duplicate components available")
+	_check(run.offer(156).restricted.is_empty() and 31 in run.offer(156).missing, "nested recipe available")
 	run.claim(51, 1, true)
 	var before := [run.bag.duplicate(true), run.gear.duplicate(), run.gold]
-	_check(not run.buy(130, true, true) and before == [run.bag, run.gear, run.gold], "confirmation cannot bypass missing sacred relic")
-	run.near_shop = true
-	_check(run.offer(130,true).restricted.is_empty() and run.buy(60), "can buy the missing relic at the merchant")
-	run.near_shop = false
-	_check(run.forge(130,true,true) and run.gear[1]==130, "craft in the field with all ingredients")
+	_check(not run.buy(130, true, true) and before == [run.bag, run.gear, run.gold], "one gold short preserves worn loot")
+	run.gold += 1
+	_check(run.offer(130,true).price == 3800 and run.buy(130,true,true) and run.gear[1]==130 and run.gold==0,
+		"buy just the missing relic and equip the sword in the field")
+	run.gold = 5000
 	_check(run.claim(60) and run.forge(134), "only a normal scroll is missing")
 	_check(run.claim(179,0) and run.activate(0), "use drum charge")
 	var balance := run.gold
@@ -76,25 +78,31 @@ func _vendors() -> void:
 func _resale() -> bool:
 	var run := Loadout.new()
 	run.gold = 10000
-	# A dropped Blades of Attack and a dropped Broadsword count in full toward
-	# Crystalys. Buying the scroll must not turn the whole sword into cash.
+	# Discounts and resale use different bases. Even a mixed recipe sells
+	# for half the finished price, while the pilot can still recognize loot.
 	run.claim(40, 1, true)
 	run.claim(49, -1, true)
 	_check(run.offer(113, true).price == 500, "full chest credit on a recipe")
 	_check(run.forge(113, true, true) and run.gold == 9500, "craft from bag and worn loot")
-	_check(run.resale(1, true) == 415, "10 percent on 1650 loot plus half of 500 gold paid")
-	_check(run.unequip(1) and run.resale(0) == 415, "moving a mixed item keeps its value")
+	_check(run.resale(1, true) == 1075, "half of 2150 for an equipped mixed recipe")
+	_check(run.unequip(1) and run.resale(0) == 1075, "moving a mixed item keeps its value")
 	run.claim(51, -1, true)
 	_check(run.forge(131) and run.gold == 8300, "upgrade using another dropped part")
-	_check(run.resale(0) == 1255, "nested recipe preserves both sources")
-	_check(run.sell(0) and run.gold == 9555, "no upgrade and sell arbitrage")
-	run.near_shop = true
+	_check(run.resale(0) == 2875 and run.bag[0].loot_value == 4050, "nested recipe keeps loot metadata and pays half of 5750")
+	_check(run.sell(0) and run.gold == 11175, "gold increases by the exact quoted amount")
 	_check(run.forge(130) and run.resale(0) == 3100, "gold-only purchase stays at half price")
 	run = Loadout.new()
 	run.gold = 0
 	run.claim(51, -1, true)
 	run.claim(60, -1, true)
-	_check(run.forge(130) and run.resale(0) == 620, "all-loot recipe retains chest pricing")
+	_check(run.forge(130) and run.resale(0) == 3100, "all-loot recipe pays half too")
+	for id in Items.IDS:
+		if Items.price(id) <= 0: continue
+		var sample := Loadout.new()
+		sample.gold = Items.price(id)
+		_check(sample.forge(id) and sample.claim(id,-1,true), "obtain both item sources %d" % id)
+		var half := floori(Items.price(id) * 0.5)
+		_check(sample.resale(0) == half and sample.resale(1) == half, "same rounded resale %d" % id)
 	return true
 
 
@@ -121,7 +129,6 @@ func _images() -> bool:
 
 func _single(id: int) -> bool:
 	var run := Loadout.new()
-	run.near_shop = true
 	run.gold = Items.price(id)
 	if id in [204,205]:
 		_check(not run.forge(id) and run.bag.is_empty(), "boss prizes not for sale")
@@ -142,7 +149,6 @@ func _leaves(id: int) -> Array:
 
 func _recipe(id: int) -> bool:
 	var run := Loadout.new()
-	run.near_shop = true
 	var parts := Items.parts(id)
 	var leaves := _leaves(id)
 	var total := Items.price(id)

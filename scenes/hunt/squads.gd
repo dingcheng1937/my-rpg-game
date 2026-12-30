@@ -76,7 +76,6 @@ static func location(b, rng: RandomNumberGenerator, boss: bool, old: Vector2) ->
 	for i in 400:
 		# Leave room for an 88 px escort ring and the actor / HUD margin.
 		var p := Vector2(rng.randf_range(145,WORLD_SIZE.x-145),rng.randf_range(180,WORLD_SIZE.y-180))
-		if p.distance_to(b.exploration.shop) < 310.0: continue
 		var dist := p.distance_to(b.hero.pos)
 		if boss:
 			if dist < 620 or (i < 240 and dist > 1020): continue
@@ -109,7 +108,9 @@ static func tier_for(level: int, boss: bool) -> int:
 
 
 static func formation(squad: Dictionary, rng: RandomNumberGenerator) -> String:
-	if squad.boss: return "BGHS" if squad.level < 10 else "BGGCHS"
+	if squad.boss:
+		if squad.level == 8 and not squad.fixed_camp: return "BGHC"
+		return "BGHS" if squad.level < 10 else "BGGCHS"
 	if squad.level == 1: return "GGG"
 	var variants: Array = LAYOUTS[squad.tier]
 	return variants[rng.randi_range(0,variants.size()-1)]
@@ -136,7 +137,7 @@ static func stats(kind: String, level: int, captain: bool) -> Dictionary:
 		damage *= 1.32
 		power *= 1.2
 	if boss:
-		hp = 780.0 + extra * 170.0
+		hp = 1200.0 + extra * 170.0
 		damage = guard_damage(level) * 1.18
 		power = 105.0 + extra * 15.0
 	return {

@@ -81,8 +81,9 @@ func _catalogue() -> bool:
 		_check(right, "group %d" % i)
 	_click(shop._group_rect(0).get_center())
 	_click(Forge.SECRET.get_center())
-	_check(60 in shop.listing and 134 in shop.listing and 47 not in shop.listing, "secret stock includes dependent recipes")
-	_click(Forge.SECRET.get_center())
+	_check(shop.listing == Items.IDS and shop._search_rect.has_point(Forge.SECRET.get_center()),
+		"search expands over the retired merchant filter")
+	_check(shop._price(60) == "3800 金" and shop._price(134) == "5150 金", "plain item and recipe prices")
 	_click(Forge.FILTER.get_center())
 	_check(not shop.listing.is_empty() and shop.listing.all(func(id): return not Items.parts(id).is_empty()), "recipes only")
 	_click(Forge.FILTER.get_center())
@@ -116,26 +117,16 @@ func _purchase() -> bool:
 	_click(Forge.BUY.get_center())
 	_check(shop._pending.is_empty(), "no purchase for boss loot")
 	_search("圣剑")
-	run.gold = 7000
+	run.gold = 6199
 	_click(Forge.BUY.get_center())
-	_check(shop._pending.is_empty() and shop._order.restricted == [51,60], "remote purchase blocked with enough gold")
-	run.near_shop = true
-	ui.open_forge(run)
-	_check(60 in shop.listing and 47 not in shop.listing, "walking up to the merchant highlights exclusive goods")
-	_click(Forge.SECRET.get_center())
-	_check(shop.listing == Items.IDS, "merchant still sells basics")
-	_search("圣剑")
+	_check(shop._pending.is_empty() and run.gold == 6199, "unaffordable orders are blocked")
+	run.gold = 6200
 	_click(Forge.BUY.get_center())
-	_check(not shop._pending.is_empty(), "vendor permits purchase")
-	run.near_shop = false
+	_check(not shop._pending.is_empty() and shop._order.restricted.is_empty(), "confirm a full recipe anywhere")
 	_click(Forge.YES.get_center())
-	_check(run.gold == 7000 and run.bag.is_empty(), "leaving the vendor invalidates the quote")
-	run.near_shop = true
-	shop._quote()
-	run.gold = 0
-	_click(Forge.BUY.get_center())
-	_check(shop._pending.is_empty(), "unaffordable orders are blocked")
-	run.near_shop = false
+	_check(run.gold == 0 and run.bag.size() == 1 and run.bag[0].item == 130, "purchase includes both missing components")
+	run = Loadout.new()
+	ui.open_forge(run)
 	_search("速度之靴")
 	run.gold = 600
 	_click(Forge.BUY.get_center())

@@ -79,7 +79,11 @@ func _ready() -> void:
 	_grove.position.y = 19 # Centre the stone compass on the altar's simulation point.
 	add_child(_grove)
 	_grove.set_process(false)
-	for skin: Dictionary in SKINS.values():
+	_cache_skin_masks(SKINS.values())
+
+
+func _cache_skin_masks(skins: Array) -> void:
+	for skin: Dictionary in skins:
 		for texture: Texture2D in skin.values():
 			var alpha := texture.get_image()
 			if alpha == null or alpha.is_empty(): continue
@@ -399,13 +403,17 @@ func _base(u: Dictionary) -> void:
 	elif u.get("captor",false): _ring(p,radius+4,ROSE)
 
 
+func _skin_for(u: Dictionary) -> Dictionary:
+	return SKINS[u.kind]
+
+
 func _character(u: Dictionary) -> void:
 	var p: Vector2 = u.pos
 	var face: Vector2 = Vector2.DOWN if b.phase=="ready" and u.id==0 else u.dir
 	var boss: bool = u.kind == "boss"
 	var pose: Dictionary = _poses[u.id]
 	var fighter: bool = u.id == 0 and b.loadout.melee
-	var skin: Dictionary = SKINS["vanguard" if fighter else u.kind]
+	var skin: Dictionary = SKINS["vanguard"] if fighter else _skin_for(u)
 	var phase: float = _time + float(u.id)*0.637
 	var swing: float = pose.swing / 0.23
 	var charge: float = u.windup if u.cast == "" else 1.0-u.cast_left / u.cast_time

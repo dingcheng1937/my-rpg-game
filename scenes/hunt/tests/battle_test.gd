@@ -145,9 +145,16 @@ func _hunters() -> bool:
 	var boss := b.enemy(hunters.captain_id)
 	var old_hp: float = boss.max_hp
 	_check(hunters.boss and b.boss_count==1,"first pursuit")
+	_check(hunters.level == 5 and hunters.members.map(func(u): return u.kind) ==
+		["boss","guard","healer","sniper"],"first hunt brings a sniper")
 	b.clock = 359.99
 	b.step(0.1)
 	_check(b.boss_count==2 and boss.max_hp==old_hp and b.squads.back().level>boss.level,"frozen hunter strength")
+	var second: Dictionary = b.squads.back()
+	_check(second.level == 8 and second.members.map(func(u): return u.kind) ==
+		["boss","guard","healer","caster"],"second hunt replaces only the sniper")
+	_check(second.members.back().pos.distance_to(b.hero.pos)<second.home.distance_to(b.hero.pos),
+		"caster approaches on a forward flank")
 	b._hit(boss,99999,false)
 	b.step(0.1)
 	_check(b.boss_kills==1 and b.boss_count==2 and b.chests[0].tier==3,"surviving escort holds slot")
@@ -164,6 +171,8 @@ func _hunters() -> bool:
 	b.clock = 719.99
 	b.step(0.1)
 	_check(b.boss_count==2 and b.next_boss_at==900,"next timed departure")
+	_check(b.squads.back().members.map(func(u): return u.kind) ==
+		["boss","guard","guard","caster","healer","sniper"],"late hunts keep six enemies after a skipped wave")
 	return true
 
 

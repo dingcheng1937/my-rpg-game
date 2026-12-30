@@ -9,6 +9,13 @@ const RUNE_RADIUS := 78.0
 const RING_SAFE := 86.0
 const RING_RADIUS := 184.0
 const HEAL_RANGE := 260.0
+# Only telegraphed hits. Rush shares damage with basic attacks, and
+# healing shares spell_power with offensive spells.
+const ELITE_THREAT_SCALE := 1.5
+const VETERAN_LEVEL := 8
+const VETERAN_THREAT_SCALE := 3.0
+const VETERAN_RUNE_BONUS := 100.0
+const VETERAN_CAST_GAP := 2.6
 const REACH := {"rush":192.0, "snipe":SHOT_RANGE, "heal":HEAL_RANGE, "curse":245.0, "slam":165.0}
 const WINDUP := {"rush":0.95, "snipe":1.85, "heal":1.85, "curse":1.55, "slam":1.9}
 const Items = preload("res://scenes/hunt/items.gd")
@@ -187,7 +194,7 @@ static func begin(b, u: Dictionary, group: Dictionary, victim: Dictionary, skill
 	u.aim = target
 	u.dir = dir
 	u.next_cast = b.clock + (8.5 if u.boss else 11.0)
-	group.spell_at = b.clock + b.Encounters.CAST_GAP
+	group.spell_at = b.clock + (VETERAN_CAST_GAP if u.get("veteran",false) else b.Encounters.CAST_GAP)
 	if group.elite and skill == "rush":
 		group.charge_dir = dir
 		group.flank_until = group.spell_at
@@ -219,7 +226,7 @@ static func _rush(b, u: Dictionary, dt: float) -> void:
 	var hero := feet(b)
 	if not u.rush_hit and Geometry2D.get_closest_point_to_segment(hero,from,u.pos).distance_to(hero) <= RUSH_WIDTH:
 		u.rush_hit = true
-		b._hurt(u.dmg, u.name+"冲锋" if u.get("champion",false) else "盾卫冲锋", false)
+		b._hurt(u.dmg * u.get("threat_scale",1.0), u.name+"冲锋" if u.get("champion",false) else "盾卫冲锋", false)
 	if u.cast_left <= b.EPS:
 		u.rushing = false
 		_finish(b,u,1.05,true)
@@ -242,6 +249,9 @@ static func advance(b, u: Dictionary, dt: float) -> void:
 		u.aim = lane_end(b,u.pos,u.dir,SHOT_RANGE,0.0)
 	u.cast_left -= dt
 	if u.cast_left > b.EPS: return
+	var power: float = u.spell_power
+	if u.cast == "curse" and u.get("veteran",false): power += VETERAN_RUNE_BONUS
+	var damage: float = power * u.get("threat_scale",1.0)
 	match u.cast:
 		"heal":
 			var ally: Dictionary = b.enemy(u.cast_id)
@@ -254,19 +264,19 @@ static func advance(b, u: Dictionary, dt: float) -> void:
 				b.blocked_shots += 1
 				b.cue.emit("block",hero,hero,0.0)
 				hit = false
-			b.cue.emit("snipe",u.pos,hero if hit else u.aim,u.spell_power)
-			if hit: b._hurt(u.spell_power,"物理狙击",false)
+			b.cue.emit("snipe",u.pos,hero if hit else u.aim,damage)
+			if hit: b._hurt(damage,"物理狙击",false)
 		"curse":
-			b.cue.emit("curse",u.pos,u.aim,u.spell_power)
+			b.cue.emit("curse",u.pos,u.aim,damage)
 			if hero.distance_to(u.aim) <= RUNE_RADIUS:
-				b._hurt(u.spell_power,"魔法爆发",true)
+				b._hurt(damage,"魔法爆发",true)
 		"slam":
 			var radius: float = RING_RADIUS if u.ring else b.SLAM_RADIUS
 			var distance := hero.distance_to(u.aim)
 			b.cue.emit("slam",u.pos,u.aim,radius)
 			if not b.hero.get("item_cyclone",false) and distance <= radius and (not u.ring or distance >= RING_SAFE):
 				var source := "首领震环" if u.ring else ("首领重击" if u.kind=="boss" else "骑士重击")
-				b._hurt(u.spell_power,source,false)
+				b._hurt(damage,source,false)
 				if b.hero.hp > 0:
 					if hero != b.hero.pos: b.hero.pos = b._outside(hero,b.hero.pos)
 					b.hero.stun = 0.7

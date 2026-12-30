@@ -11,7 +11,7 @@ const REGION_NAMES := ["暮杉林", "烬林腹地", "东境遗迹"]
 const CELL := 15.0
 const UNSEEN := Color("0c2029")
 const EXPLORED := Color("0b1e3299")
-var shop := Vector2.ZERO
+var shop := Vector2.INF
 var shop_found := false
 var near_shop := false
 var events: Array[Dictionary] = []
@@ -23,16 +23,16 @@ var _observers: Array[Vector2] = []
 var _dirty := true
 
 
-func place_shop(obstacles: Array, rng: RandomNumberGenerator) -> void:
-	# Choose a clear site in the eastern ruins before placing the camps.
-	var sites: Array[Vector2] = []
-	for x in range(3460,4550,125):
-		for y in range(480,2880,140):
-			if Groups.spaced(Vector2(x,y),obstacles,180.0): sites.append(Vector2(x,y))
-	shop = sites[rng.randi_range(0,sites.size()-1)]
+# Only authored Adventure maps place a merchant.
+func place_at(location: Vector2, unseen := UNSEEN) -> void:
+	shop = location
+	init_fog(unseen)
+
+
+func init_fog(unseen := UNSEEN) -> void:
 	var size := Vector2i(Groups.WORLD_SIZE/CELL)
 	_memory = Image.create_empty(size.x,size.y,false,Image.FORMAT_RGBA8)
-	_memory.fill(UNSEEN)
+	_memory.fill(unseen)
 
 
 func populate(b) -> void:
@@ -73,11 +73,12 @@ func visible_at(b, p: Vector2) -> bool:
 
 func update(b) -> void:
 	var p: Vector2 = b.hero.pos
-	near_shop = p.distance_squared_to(shop) <= SHOP_RANGE*SHOP_RANGE
-	b.loadout.near_shop = near_shop
-	if not shop_found and visible_at(b,shop):
-		shop_found = true
-		b.notice.emit("发现神秘商店  ·  已标在地图上")
+	if b.loadout.uses_secret_shop:
+		near_shop = p.distance_squared_to(shop) <= SHOP_RANGE*SHOP_RANGE
+		b.loadout.near_shop = near_shop
+		if not shop_found and visible_at(b,shop):
+			shop_found = true
+			b.notice.emit("发现神秘商店  ·  已标在地图上")
 	for ev in events:
 		if ev.state == "done" or ev.state == "failed": continue
 		if not ev.found and visible_at(b,ev.pos): ev.found = true
@@ -99,6 +100,19 @@ func update(b) -> void:
 	if _observers != observers:
 		_observers = observers
 		_dirty = true
+
+
+func challenge_text(ev: Dictionary, now: float) -> String:
+	var seconds := ceili(maxf(0.0,ev.until-now)) if ev.state == "active" else int(CHALLENGE_SECONDS)
+	var label := "剩余" if ev.state == "active" else "限时"
+	return "%s %d 秒清队  ·  +%d 金" % [label,seconds,CHALLENGE_GOLD]
+
+
+func active_challenges() -> int:
+	var count := 0
+	for ev in events:
+		if ev.state == "active": count += 1
+	return count
 
 
 func begin(b, ev: Dictionary) -> void:

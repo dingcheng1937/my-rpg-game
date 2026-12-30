@@ -51,7 +51,7 @@ func status(b) -> String:
 
 static func _passive(b, id: int) -> int:
 	var rank: int = b.loadout.skill_rank(id)
-	return Book.ALL[id].power[rank-1] if rank > 0 else 0
+	return b.loadout.skill_rows[id].power[rank-1] if rank > 0 else 0
 
 
 static func _heal(b, amount: float) -> void:
@@ -131,7 +131,7 @@ static func _hit(b, u: Dictionary, damage: float, kind := "magic") -> float:
 	return dealt
 
 
-func release(b, slot: int) -> void:
+func apply_instant(b, slot: int) -> void:
 	var h: Dictionary = b.hero
 	var id: int = b.skill_id(slot)
 	var origin: Vector2 = h.pos
@@ -143,8 +143,6 @@ func release(b, slot: int) -> void:
 	var damage: float = amount * (1.0 + b.loadout.stats.spell)
 	var scepter: bool = b.loadout.stats.scepter
 	match id:
-		Book.WAVE, Book.SEAL, Book.THUNDER, Book.HAIL, Book.METEOR:
-			_schedule(b,id,damage,radius,rank,scepter)
 		Book.SLASH:
 			b.cue.emit("arc",origin,origin+h.dir,b.reach(slot))
 			for u in _near(b,origin,b.reach(slot)):
@@ -207,11 +205,15 @@ func release(b, slot: int) -> void:
 				_push(b,u,u.pos.direction_to(point),u.pos.distance_to(point)*0.75)
 				b.stun_enemy(u,1.5)
 				_hit(b,u,damage)
-	if b.loadout.skill_rank(Book.EMBERS) > 0:
+
+
+
+func after_cast(b, h: Dictionary) -> void:
+	if h.build.skill_rank(Book.EMBERS) > 0:
 		h.stacks = mini(Mage.BURN_MAX,h.stacks+1)
 		h.stack_left = Mage.BURN_TIME
-		b.loadout.set_embers(h.stacks)
-	if b.loadout.skill_rank(Book.ECHO) > 0: _echo_until = b.clock + 6.0
+		h.build.set_embers(h.stacks)
+	if h.id==0 and h.build.skill_rank(Book.ECHO) > 0: _echo_until = b.clock + 6.0
 
 
 static func _push(b, u: Dictionary, direction: Vector2, distance: float) -> void:
@@ -243,59 +245,3 @@ static func _chain(b, target: Dictionary, damage: float) -> void:
 			if u.id not in visited and d < distance:
 				target = u
 				distance = d
-
-
-## A delayed effect owns its original damage, rank, lifetime and geometry.
-## Its 'kind' selects an existing drawing routine, never a hotkey.
-static func _schedule(b, id: int, damage: float, radius: float, rank: int, scepter: bool) -> void:
-	var h: Dictionary = b.hero
-	var duration := Mage.SEAL_DELAY
-	var kind := "w"
-	var count := 1
-	match id:
-		Book.WAVE:
-			kind = "q"
-			duration = Mage.WAVE_TRAVEL
-		Book.THUNDER:
-			kind = "r"
-			duration = Mage.STRIKE_DELAY
-		Book.HAIL: count = 3
-		Book.METEOR:
-			duration = 0.6
-			count = 5 if scepter else 4
-	b.effects.append({"skill":id, "kind":kind, "pos":h.pos if id == Book.WAVE else h.aim,
-		"dir":h.dir, "radius":radius, "left":duration, "duration":duration, "count":count,
-		"id":h.cast_id, "power":damage, "rank":rank, "scepter":scepter, "hit":[]})
-
-
-func advance(b, dt: float) -> void:
-	for i in range(b.effects.size()-1,-1,-1):
-		var e: Dictionary = b.effects[i]
-		e.left = maxf(0.0,e.left-dt)
-		if e.skill == Book.WAVE:
-			var wave: Dictionary = Book.ALL[Book.WAVE]
-			var tip: Vector2 = e.pos + e.dir*wave.reach*dt/e.duration
-			e.radius = lerpf(wave.radius,Mage.WAVE_END,1.0-e.left/e.duration)
-			for u: Dictionary in b.enemies:
-				if u.hp<=0 or u.id in e.hit: continue
-				var contact := Geometry2D.get_closest_point_to_segment(u.pos,e.pos,tip)
-				if contact.distance_to(u.pos)<=e.radius:
-					e.hit.append(u.id)
-					_hit(b,u,e.power)
-			e.pos = tip
-		elif e.skill == Book.THUNDER:
-			var target: Dictionary = b.enemy(e.id)
-			if not target.is_empty():
-				e.pos = target.pos
-				if e.left <= b.EPS:
-					b.cue.emit("r",b.hero.pos,target.pos,0.0)
-					_hit(b,target,e.power,"pure" if e.scepter else "magic")
-		elif e.left <= b.EPS:
-			b.cue.emit("crush" if e.skill==Book.HAIL else "w",e.pos,e.pos,e.radius)
-			for u in _near(b,e.pos,e.radius):
-				if e.skill == Book.SEAL: b.stun_enemy(u,Mage.SEAL_STUN[e.rank-1])
-				_hit(b,u,e.power,"physical" if e.skill == Book.HAIL else "magic")
-		if e.left <= b.EPS:
-			e.count -= 1
-			if e.count > 0: e.left = e.duration
-			else: b.effects.remove_at(i)
