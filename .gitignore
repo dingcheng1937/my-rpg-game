@@ -6,12 +6,19 @@
 /build/
 /output/
 
-# Local Warcraft map inputs. Keep the derived tables in source control.
+# 本地地图原件，派生数据表继续纳入版本控制
 /data/dota/sources/
-/tools/dota/__pycache__/
+
+# 本机编辑器路径、工具缓存和运行记录
+/.vscode/settings.json
+/.playwright-mcp/
+/.workbuddy/memory/
+__pycache__/
+*.pyc
+*.pyo
+*.log
 
 # 临时文件
-/.workbuddy/memory/
 *.tmp
 *.bak
 *~
