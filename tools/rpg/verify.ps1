@@ -6,11 +6,12 @@ param(
     [switch] $ExportWindows,
     [switch] $Tactics,
     [switch] $Journey,
-    [switch] $Defense
+    [switch] $Defense,
+    [switch] $Survival
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$project = & (Join-Path $PSScriptRoot 'stage.ps1') -Tactics:$Tactics -Journey:$Journey -Defense:$Defense
+$project = & (Join-Path $PSScriptRoot 'stage.ps1') -Tactics:$Tactics -Journey:$Journey -Defense:$Defense -Survival:$Survival
 $folder = Split-Path -Parent $project
 $manifest = Get-Content -LiteralPath "$folder/manifest.json" -Raw | ConvertFrom-Json
 Write-Output "Snapshot: $folder ($($manifest.files.Count) files)"
@@ -27,7 +28,7 @@ function Invoke-SquadCheck([string] $label, [string[]] $arguments) {
         throw "Godot $label failed. Inspect $log"
     }
     if ($label.EndsWith('_test')) {
-        if (!($output -match '\b[1-9]\d* checks, 0 failures$')) {
+        if (!($output -match '\b[1-9]\d* checks, 0 failure(s|\(s\))$')) {
             throw "No passing test summary for $label. Inspect $log"
         }
         $output | Where-Object {$_ -match 'checks|failures|v4 | damage |camp won|^Journey |^Defense '}
@@ -59,7 +60,14 @@ debug/export_console_wrapper=0
 application/modify_resources=false
 '@
 [IO.File]::WriteAllText("$project/export_presets.cfg",$preset)
-$app = if ($Defense) { 'EmberDefense' } elseif ($Journey) { 'EmberJourney' } elseif ($Tactics) { 'EmberTactics' } else { 'EmberSquad' }
+$app = if ($Survival) { 'EmberSurvival' } elseif ($Defense) { 'EmberDefense' } elseif ($Journey) { 'EmberJourney' } elseif ($Tactics) { 'EmberTactics' } else { 'EmberSquad' }
+if ($Survival) {
+    # Stage tests get a fresh user:// directory. Releases share only this
+    # mode's record across builds, independently of the larger RPG project.
+    $settings = [IO.File]::ReadAllText("$project/project.godot")
+    $settings = $settings -replace 'config/name="RpgSquad-[0-9a-f]+"', 'config/name="EmberSurvival"'
+    [IO.File]::WriteAllText("$project/project.godot", $settings)
+}
 $build = Join-Path $PSScriptRoot "../../build/$app"
 [void][IO.Directory]::CreateDirectory($build)
 $name = $app
@@ -68,7 +76,13 @@ $binary = Join-Path $folder "$name.exe"
 Invoke-SquadCheck 'export' @('--export-release','Windows Desktop',$binary)
 if (!(Test-Path -LiteralPath $binary)) { throw 'Missing Windows executable' }
 $resources = @('rpg/party_battle.gdc','rpg/party_field.gdc','rpg/hunt_battle.gdc','hunt/combat.gdc','hunt/spellcraft.gdc')
-$hasTactics = $Defense -or $Journey -or $Tactics
+$hasTactics = $Defense -or $Journey -or $Tactics -or $Survival
+if ($Survival) {
+    $resources += 'rpg/survival/main.gdc','rpg/survival/hud.gdc','rpg/survival/dialogs.gdc',
+        'rpg/survival/field.gdc','rpg/survival/battle.gdc','rpg/survival/member.gdc',
+        'rpg/survival/party_items.gdc','rpg/survival/orders.gdc','rpg/survival/growth.gdc',
+        'hunt/gear_panel.gdc','hunt/forge_panel.gdc'
+}
 if ($hasTactics) {
     $resources += 'rpg/journey_battle.gdc','rpg/tactics/journey_art.gdc','rpg/tactics/journey_hud.gdc'
     $resources += 'rpg/defense_battle.gdc','rpg/defense/abilities.gdc','rpg/defense/economy.gdc','rpg/tactics/defense_hud.gdc'
@@ -82,6 +96,11 @@ $defaultScene = if ($Defense) { 'defense' } elseif ($Journey) { 'journey' } else
 $startupName = if ($hasTactics) { 'EmberTactics' } else { 'EmberSquad' }
 $modes = @('practice','hunt','pressure')
 if ($hasTactics) { $modes += 'journey','defense' }
+if ($Survival) {
+    $modes = @('survival')
+    $defaultScene = 'survival'
+    $startupName = 'EmberSurvival'
+}
 foreach ($scene in $modes) {
     $log = "standalone-$scene.log"
     $arguments = @('--headless','--verbose','--quit-after','12','--log-file',$log)
