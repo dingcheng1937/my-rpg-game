@@ -141,7 +141,8 @@ def validate_skill(skill, behavior, count, path):
         slots = skill["slots"]
         require(isinstance(slots, list) and len(slots) == 3, f"{path} expects three cast slots")
         for i, slot in enumerate(slots):
-            fields(slot, "name reach icon", f"{path}.slots[{i}]")
+            fields(slot, "name reach icon spell_id", f"{path}.slots[{i}]")
+            require(isinstance(slot["spell_id"], str) and len(slot["spell_id"]) == 4, "invalid spell ID")
             icon(slot, f"{path}.slots[{i}]")
         series([s["reach"] for s in slots], path + ".slots.reach", 3, low=1, increasing=True)
 
@@ -234,6 +235,7 @@ def generate(data):
                   "\t" + record(burn) + ",",
                   "\t" + record(strike) + ",", "]", ""])
     lines.append("const RANGES := [" + ", ".join(scaled(row["reach"]) for row in slots) + "]")
+    const("RAZE_IDS", [row["spell_id"] for row in slots])
     const("CHARGE_LIMIT", plumes["limits"])
     const("CHARGE_DAMAGE", plumes["damage"])
     const("CHARGE_ON_KILL", plumes["per_kill"])

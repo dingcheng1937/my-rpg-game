@@ -85,9 +85,9 @@
           "icon": "res://Sprites/Ui/Skill Icon/Spell/BookWind.png",
           "windup": 0.67, "radius": 275,
           "slots": [
-            {"name": "近岚", "reach": 200, "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbPlant.png"},
-            {"name": "中岚", "reach": 450, "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbWater.png"},
-            {"name": "远岚", "reach": 700, "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbDarkness.png"}
+            {"name": "近岚", "spell_id": "A0EY", "reach": 200, "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbPlant.png"},
+            {"name": "中岚", "spell_id": "A0FH", "reach": 450, "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbWater.png"},
+            {"name": "远岚", "spell_id": "A0F0", "reach": 700, "icon": "res://Sprites/Ui/Skill Icon/Spell/OrbDarkness.png"}
           ],
           "slot_desc": "抬手 {windup} 秒，沿面向在前方 {reach} 处爆发。按 Tab 查看落点。",
           "power": [100, 175, 250, 325],

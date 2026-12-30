@@ -192,6 +192,109 @@ const CAMPS := {
 		"respawn_seconds": 55.0
 	}
 }
+const OPENING := {
+	"seed": 683,
+	"day_seconds": 240.0,
+	"hero_day": 1800.0,
+	"hero_night": 800.0,
+	"creep_day": 850.0,
+	"creep_night": 800.0,
+	"armor_per_agi": 0.14,
+	"soul_speed": 500.0,
+	"soul_tick": 0.03,
+	"aura_hero": 2.0,
+	"aura_unit": 4.0,
+	"guard_distance": 600.0,
+	"return_time": 3.0,
+	"aggro_range": 500.0,
+	"aggro_seconds": 2.0,
+	"aggro_cd": 2.5,
+	"ninja_mage": {
+		"dice": 2,
+		"sides": 10,
+		"base": 11,
+		"attack_back": 0.78,
+		"hp_regen": 0.25
+	},
+	"wind_hunter": {
+		"dice": 2,
+		"sides": 4,
+		"base": 13,
+		"attack_back": 0.54,
+		"hp_regen": 0.25
+	},
+	"melee": {
+		"dice": 1,
+		"sides": 5,
+		"base": 18,
+		"attack_back": 0.533,
+		"point": 0.467,
+		"missile": 0.0,
+		"hp_regen": 0.5,
+		"mp": 0
+	},
+	"ranged": {
+		"dice": 1,
+		"sides": 6,
+		"base": 20,
+		"attack_back": 0.67,
+		"point": 0.5,
+		"missile": 900.0,
+		"hp_regen": 2.0,
+		"mp": 500,
+		"unec_point": 0.53,
+		"unec_back": 0.47
+	},
+	"outrunner": {
+		"dice": 1,
+		"sides": 4,
+		"base": 17,
+		"attack_back": 0.3,
+		"point": 0.5,
+		"level": 2,
+		"hp": 550,
+		"mp": 0,
+		"hp_regen": 0.5,
+		"armor": 2.0,
+		"speed": 350.0,
+		"reach": 100.0,
+		"acquire": 300.0,
+		"period": 1.3,
+		"gold": 18,
+		"gold_dice": 2,
+		"gold_sides": 3,
+		"xp": 41
+	},
+	"khan": {
+		"dice": 1,
+		"sides": 7,
+		"base": 48,
+		"attack_back": 0.3,
+		"point": 0.3,
+		"level": 5,
+		"hp": 1100,
+		"mp": 200,
+		"hp_regen": 1.0,
+		"armor": 4.0,
+		"speed": 320.0,
+		"reach": 100.0,
+		"acquire": 300.0,
+		"period": 1.5,
+		"gold": 60,
+		"gold_dice": 6,
+		"gold_sides": 3,
+		"xp": 119
+	},
+	"stomp": {
+		"radius": 250.0,
+		"windup": 0.5,
+		"damage": 25.0,
+		"hero_stun": 2.0,
+		"unit_stun": 3.0,
+		"cost": 100.0,
+		"cooldown": 20.0
+	}
+}
 const FIELD := {
 	"recall_seconds": 3.0,
 	"camp_range_px": 155.0,

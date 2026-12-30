@@ -28,6 +28,7 @@ const MAGE := [
 ]
 
 const RANGES := [200.0 * SCALE, 450.0 * SCALE, 700.0 * SCALE]
+const RAZE_IDS := ["A0EY", "A0FH", "A0F0"]
 const CHARGE_LIMIT := [15, 22, 29, 36]
 const CHARGE_DAMAGE := 2
 const CHARGE_ON_KILL := 12
