@@ -72,7 +72,7 @@ func free_points() -> int:
 func learn(i: int) -> bool:
 	if i < 0 or i > 4 or free_points() <= 0: return false
 	if i == 4:
-		if bonus >= 10 or code == "H00U": return false
+		if bonus >= 10 or code == "H00U" or level < 1+2*bonus: return false
 		bonus += 1
 	else:
 		var required := Book.need(Book.HEROES[code].skills[i], ranks[i])

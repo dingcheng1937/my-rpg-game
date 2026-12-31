@@ -88,8 +88,12 @@ func _draw() -> void:
 				["-auto   -home","开启对靶子普攻，或返回泉水购买物品。"],
 				["-scepter   -souls","获得神杖，或给学过支配死灵的影魔补满或清空魂数。"],
 			],310,49,177)
-			write(268,492,"原图单独运行。只传递英雄、等级和加点方式，手动方案请进图后分配。",15,MUTED,730)
-			write(268,518,"固定使用半人马靶。换英雄前请退出客户端。",15,MUTED)
+			var conditions := PackedStringArray(["10 级 "+f.dummy.name,"%d 距离" % f.distance])
+			for item in [["scepter","神杖"],["pack","群体"],["immune","魔免"],["counter","反击"],["night","夜晚"]]:
+				if f.get(item[0]): conditions.append(item[1])
+			if f.code=="Nfir": conditions.append("%d 魂" % f.state.souls)
+			write(268,492,"本轮对照     "+"  ·  ".join(conditions),15,GOLD,730)
+			write(268,518,"同步所选英雄、等级、技能与属性加点。原图独立运行，切换英雄前请退出客户端。",15,MUTED,734)
 			if local: btn(Rect2(775,544,241,48),"启动单人练习   ↗","launch",0,true)
 			else: btn(Rect2(775,544,241,48),"回到训练场","close")
 		"learn":
@@ -101,7 +105,7 @@ func _draw() -> void:
 				var skill: Dictionary = h.skills[i] if i<4 else {}
 				var rank: int = f.ranks[i] if i<4 else f.bonus
 				var maximum: int = skill.mp.size() if i<4 else 10
-				var need := Book.need(skill,rank) if i<4 else (1 if rank<10 and f.code != "H00U" else 0)
+				var need := Book.need(skill,rank) if i<4 else (1+2*rank if rank<10 and f.code != "H00U" else 0)
 				if i==4 and f.code=="H00U": continue
 				write(275,y+26,skill.name if i<4 else "属性附加  +2",17,WHITE)
 				for j in maximum:

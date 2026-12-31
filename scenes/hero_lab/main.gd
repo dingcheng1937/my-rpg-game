@@ -275,7 +275,7 @@ func launch_map() -> void:
 	pending = true
 	notify("正在准备本机 6.83d 单人练习…")
 	await get_tree().process_frame
-	var failure := reference.launch(field.code,field.level,field.manual)
+	var failure := reference.launch_field(field)
 	pending = false
 	if failure == "":
 		field.paused = true

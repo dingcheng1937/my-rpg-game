@@ -37,13 +37,28 @@ func running() -> bool:
 	return pid > 0 and OS.is_process_running(pid)
 
 
-func launch(code: String, level: int, manual: bool, dry_run := false) -> String:
+func launch_field(f, dry_run := false) -> String:
+	if not Book.HEROES.has(f.target_code) or f.distance not in [200,450,700]: return "请重新选择靶子和站距"
+	var options := PackedStringArray(["--target="+f.target_code,"--gap="+str(f.distance)])
+	if f.scepter: options.append("--staff")
+	for field in ["pack","immune","counter","night"]:
+		if f.get(field): options.append("--"+field)
+	if f.code=="Nfir": options.append("--souls="+str(f.state.souls))
+	if f.manual:
+		var points := PackedStringArray()
+		for value in f.ranks+[f.bonus]: points.append(str(value))
+		options.append("--skills="+",".join(points))
+	return launch(f.code,f.level,f.manual,dry_run,options)
+
+
+func launch(code: String, level: int, manual: bool, dry_run := false, options := PackedStringArray()) -> String:
 	if not Book.HEROES.has(code) or level < 1 or level > 25: return "英雄或等级无效"
 	if not available(): return "未安装本机对照工具，可继续在训练场练习"
 	if running(): return "请先退出上一次的 Warcraft III 单人练习"
 	var args := PackedStringArray([code, str(level)])
 	if dry_run: args.append("--build-only")
 	if manual: args.append("--manual")
+	args.append_array(options)
 	var output := []
 	var status := OS.execute(folder.path_join("Reference.exe"), args, output, true)
 	var result := "".join(output).strip_edges()

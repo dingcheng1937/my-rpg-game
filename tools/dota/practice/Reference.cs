@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Collections.Generic;
 
 internal static class Reference
 {
@@ -76,19 +77,73 @@ internal static class Reference
         finally { Check(SFileCloseArchive(archive), "Close practice map"); }
     }
 
+    static List<string> Learn(int hero, int level, bool manual, string custom)
+    {
+        var calls = new List<string>();
+        if (custom == null)
+        {
+            string[] plan = Local.Levels[hero].Split(' ');
+            for (int i = 0; !manual && i < Math.Min(level, plan.Length); i++)
+                if (plan[i] != "_") calls.Add(plan[i]);
+        }
+        else
+        {
+            string[] nums = custom.Split(',');
+            string[] rules = Local.Skills[hero].Split(' ');
+            if (nums.Length != 5 || !manual) throw new ArgumentException("Expected 5 manual skill ranks");
+            for (int j = 0; j < nums.Length; j++)
+            {
+                int n;
+                if (!int.TryParse(nums[j], out n) || n < 0 || n > level - calls.Count)
+                    throw new ArgumentException("Illegal skill points");
+                string[] entry = rules[j].Split(':');
+                if (n > int.Parse(entry[3]) || (n > 0 && int.Parse(entry[1]) + int.Parse(entry[2]) * (n - 1) > level))
+                    throw new ArgumentException("Illegal skill rank");
+                for (int k = 0; k < n; k++) calls.Add(entry[0]);
+            }
+        }
+        return calls;
+    }
+
     static int Main(string[] args)
     {
         try
         {
             int level;
-            bool manual = args.Length >= 3 && args[args.Length - 1] == "--manual";
-            int count = args.Length - (manual ? 1 : 0);
-            bool buildOnly = count == 3 && args[2] == "--build-only";
-            if ((!buildOnly && count != 2) || args[0].Length != 4 ||
+            if (args.Length < 2 || args[0].Length != 4 ||
                 !int.TryParse(args[1], out level) || level < 1 || level > 25)
                 throw new ArgumentException("Expected hero id and level 1-25");
             int slot = Array.IndexOf(Local.Roster, args[0]) + 1;
             if (slot < 1) throw new ArgumentException("Hero not in the 6.83d map");
+            string target = "H000", gap = "450", custom = null;
+            int souls = 0;
+            var flags = new HashSet<string>();
+            for (int j = 2; j < args.Length; j++)
+            {
+                string[] arg = args[j].Split('=');
+                if (!flags.Add(arg[0])) throw new ArgumentException("Duplicate option");
+                if (arg.Length == 1 && Array.IndexOf(new [] { "--build-only", "--manual", "--staff",
+                        "--pack", "--counter", "--night", "--immune" }, arg[0]) >= 0) continue;
+                if (arg.Length != 2) throw new ArgumentException("Invalid option");
+                switch (arg[0])
+                {
+                    case "--target": target = arg[1]; break;
+                    case "--gap": gap = arg[1]; break;
+                    case "--skills": custom = arg[1]; break;
+                    case "--souls":
+                        if (!int.TryParse(arg[1], out souls) || souls < 0 || souls > 36)
+                            throw new ArgumentException("Illegal soul count");
+                        break;
+                    default: throw new ArgumentException("Unrecognized option");
+                }
+            }
+            if (Array.IndexOf(Local.Roster, target) < 0 || (gap != "200" && gap != "450" && gap != "700"))
+                throw new ArgumentException("Invalid target or distance");
+            bool buildOnly = flags.Contains("--build-only");
+            var learned = Learn(slot - 1, level, flags.Contains("--manual"), custom);
+            int necro = learned.FindAll(k => k == "A0BR").Count;
+            if (souls > 0 && (necro == 0 || souls > 8 + 7 * necro))
+                throw new ArgumentException("Soul count exceeds Necromastery");
             string home = Path.GetDirectoryName(typeof(Reference).Assembly.Location);
             string installation = Path.GetDirectoryName(Local.Player);
             if (!buildOnly)
@@ -104,13 +159,15 @@ internal static class Reference
             string body;
             using (StreamReader s = new StreamReader(typeof(Reference).Assembly.GetManifestResourceStream("trial"), Encoding.UTF8))
                 body = s.ReadToEnd();
-            string[] plan = Local.Levels[slot - 1].Split(' ');
-            var skills = new System.Collections.Generic.List<string>();
-            for (int i = 0; !manual && i < Math.Min(level, plan.Length); i++)
-                if (plan[i] != "_") skills.Add("call SelectHeroSkill(D1LabHero, '" + plan[i] + "')");
+            var skills = learned.ConvertAll(k => "call SelectHeroSkill(D1LabHero, '" + k + "')");
             string chosen = body.Replace("D1LAB_LEARN", string.Join("\r\n    ", skills))
                 .Replace("D1LAB_SLOT", slot.ToString()).Replace("D1LAB_ID", args[0])
+                .Replace("D1LAB_TARGET", target).Replace("D1LAB_GAP", gap)
+                .Replace("D1LAB_SOULS", souls.ToString())
                 .Replace("D1LAB_LEVEL", level.ToString());
+            foreach (string flag in new [] { "staff", "pack", "counter", "immune", "night" })
+                chosen = chosen.Replace("D1LAB_" + flag.ToUpperInvariant(), flags.Contains("--" + flag) ? "true" : "false");
+            if (chosen.Contains("D1LAB_")) throw new InvalidDataException("Unresolved trial parameter");
             const string name = "D1Try.w3x";
             MakeMap(name, Encoding.UTF8.GetBytes(chosen));
             string output = Path.Combine(home, name);

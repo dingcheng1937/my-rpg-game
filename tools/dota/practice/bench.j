@@ -3,6 +3,9 @@
 globals
     unit D1LabHero = null
     unit D1LabTarget = null
+    unit D1LabLeft = null
+    unit D1LabRight = null
+    unit D1LabFriend = null
     timer D1LabClock = null
     hashtable D1LabCasts = null
     trigger D1LabHits = null
@@ -111,6 +114,52 @@ function D1LabRestore takes unit u returns nothing
     call SetUnitState(u, UNIT_STATE_MANA, GetUnitState(u, UNIT_STATE_MAX_MANA))
 endfunction
 
+// The spectator units must not replace a registered hero or claim a pick.
+function D1LabFocus takes nothing returns nothing
+    call DestroyTimer(GetExpiredTimer())
+    call SelectUnitForPlayerSingle(D1LabHero, udg_HostPlayer)
+endfunction
+
+function D1LabExtras takes player enemy, real x, real y, real distance returns nothing
+    local integer kind = 'ugho'
+    local trigger attacks
+    local real a = x + distance / 2. + 105.
+    local real b = x - distance / 2. - 140.
+    local boolean enabled = IsTriggerEnabled(udg_HeroSelect_HeroEnterTrig)
+    if Player_IsSentinel(enemy) then
+        set kind = 'esen'
+    endif
+    if D1LabLeft != null then
+        call RemoveUnit(D1LabLeft)
+        call RemoveUnit(D1LabRight)
+    endif
+    call DisableTrigger(udg_HeroSelect_HeroEnterTrig)
+    set D1LabLeft = CreateUnit(enemy, kind, a, y - 135., 180.)
+    set D1LabRight = CreateUnit(enemy, kind, a, y + 135., 180.)
+    if D1LabFriend == null then
+        set D1LabFriend = CreateUnit(udg_HostPlayer, 'H001', b, y + 145., 0.)
+        call SetHeroLevel(D1LabFriend, 6, false)
+    endif
+    if enabled then
+        call EnableTrigger(udg_HeroSelect_HeroEnterTrig)
+    endif
+    call D1LabRestore(D1LabFriend)
+    call SetUnitX(D1LabFriend, b)
+    call SetUnitY(D1LabFriend, y + 145.)
+    call SetWidgetLife(D1LabFriend, GetWidgetLife(D1LabFriend) * .5)
+    call PauseUnit(D1LabFriend, true)
+    call PauseUnit(D1LabLeft, true)
+    call PauseUnit(D1LabRight, true)
+    set attacks = CreateTrigger()
+    call TriggerRegisterUnitEvent(attacks, D1LabLeft, EVENT_UNIT_ATTACKED)
+    call TriggerRegisterUnitEvent(attacks, D1LabRight, EVENT_UNIT_ATTACKED)
+    call TriggerAddAction(attacks, function D1LabBeforeAttack)
+    call SaveTriggerHandle(D1LabCasts, 0, 0, attacks)
+    set attacks = null
+    // Other selection callbacks can still select the newly made ally.
+    call TimerStart(CreateTimer(), .40, false, function D1LabFocus)
+endfunction
+
 function D1LabGroup takes real distance returns nothing
     local player enemy = udg_ScourgePlayers[1]
     local trigger attacks
@@ -120,8 +169,7 @@ function D1LabGroup takes real distance returns nothing
         set enemy = udg_SentinelPlayers[1]
     endif
     if D1LabTarget == null then
-        // Same dummy type as SinglePlayer_CmdDummy in this revision.
-        set D1LabTarget = CreateUnit(enemy, 'H000', x + distance / 2., y, 180.)
+        set D1LabTarget = CreateUnit(enemy, 'D1LAB_TARGET', x + distance / 2., y, 180.)
         call SetHeroLevel(D1LabTarget, 10, false)
         set D1LabHits = CreateTrigger()
         call TriggerRegisterUnitEvent(D1LabHits, D1LabTarget, EVENT_UNIT_DAMAGED)
@@ -133,7 +181,17 @@ function D1LabGroup takes real distance returns nothing
     endif
     call D1LabRestore(D1LabHero)
     call D1LabRestore(D1LabTarget)
-    call PauseUnit(D1LabTarget, true)
+    call PauseUnit(D1LabTarget, not D1LAB_COUNTER)
+    if D1LAB_IMMUNE then
+        // Unit_IsSpellImmune explicitly checks ACmi in this map.
+        call UnitAddAbility(D1LabTarget, 'ACmi')
+    endif
+    if D1LAB_PACK then
+        if HaveSavedHandle(D1LabCasts, 0, 0) then
+            call DestroyTrigger(LoadTriggerHandle(D1LabCasts, 0, 0))
+        endif
+        call D1LabExtras(enemy, x, y, distance)
+    endif
     set D1LabSpells = true
     call IssueImmediateOrder(D1LabHero, "stop")
     call SetUnitX(D1LabHero, x - distance / 2.)
@@ -141,11 +199,16 @@ function D1LabGroup takes real distance returns nothing
     call SetUnitX(D1LabTarget, x + distance / 2.)
     call SetUnitY(D1LabTarget, y)
     call SetUnitFacing(D1LabHero, 0.)
+    call SetUnitFacing(D1LabTarget, 180.)
+    if D1LAB_COUNTER then
+        call IssueTargetOrder(D1LabTarget, "attack", D1LabHero)
+    endif
     call PanCameraToTimedForPlayer(udg_HostPlayer, x, y, 0.)
     call SelectUnitForPlayerSingle(D1LabHero, udg_HostPlayer)
     set D1LabDamage = 0.
     set D1LabCount = 0
     call D1LabTell(GetUnitName(D1LabHero) + "    Lv " + I2S(GetHeroLevel(D1LabHero)) + "    " + I2S(R2I(distance)) + "    |cffffcc66-lab  -near  -far  -home|r")
+    call D1LabTell("Target  " + GetUnitName(D1LabTarget) + "    Lv 10    |cffffcc66-auto  -scepter  -souls|r")
     set enemy = null
 endfunction
 
@@ -206,7 +269,17 @@ function D1LabReady takes nothing returns nothing
     call TriggerRegisterPlayerChatEvent(t, udg_HostPlayer, "-scepter", true)
     call TriggerAddAction(t, function D1LabCommand)
     call ClearTextMessages()
-    call D1LabGroup(450.)
+    if D1LAB_NIGHT then
+        call SetFloatGameState(GAME_STATE_TIME_OF_DAY, 0.)
+    endif
+    if D1LAB_STAFF then
+        call D1LabScepter()
+    endif
+    if D1LAB_SOULS > 0 and GetUnitAbilityLevel(D1LabHero, 'A0BR') > 0 then
+        call SetUnitAbilityLevel(D1LabHero, 'A0CQ', D1LAB_SOULS + 1)
+        call SaveInteger(udg_Hashtable, GetHandleId(D1LabHero), udg_KEY_SoulCount, D1LAB_SOULS + 1)
+    endif
+    call D1LabGroup(D1LAB_GAP.)
     set t = null
 endfunction
 
