@@ -120,12 +120,18 @@ func _group_heal() -> bool:
 	b.party[1].pos = b.far_pos
 	b.party[1].hp -= 80
 	var other_hp: float = b.party[1].hp
+	var orders := b.order_log.size()
+	b.economy = null
+	_check(not b.command_for(h,"item_0"),"reject equipment without economy")
+	b.economy = e
 	h.mp = 224.0
-	_check(not e.use(b,h,0,h.pos,-1) and e.acquired[0].uses == 0,"insufficient mana")
+	_check(not b.command_for(h,"item_0") and h.mp == 224.0 and e.acquired[0].uses == 0 and b.order_log.size() == orders,"insufficient mana leaves no order")
 	h.mp = h.max_mp
-	_check(e.use(b,h,0,h.pos,-1) and h.hp == h.max_hp-50 and b.party[0].hp == b.party[0].max_hp,"heal nearby allies up to cap")
+	_check(b.command_for(h,"item_0") and h.hp == h.max_hp-50 and b.party[0].hp == b.party[0].max_hp,"heal nearby allies up to cap")
 	_check(b.party[1].hp == other_hp and h.mana_spent == 225 and e.acquired[0].uses == 1,"distance and payment")
-	_check(not e.use(b,h,0,h.pos,-1) and h.build._worn[0].cd == 45.0,"cooldown prevents repeated heal")
+	h.mp = h.max_mp
+	_check(not b.command_for(h,"item_0") and h.build._worn[0].cd == 45.0,"cooldown prevents repeated heal")
+	_check(b.order_log.size() == orders+1 and h.mana_spent == 225 and e.acquired[0].uses == 1,"record and pay only for successful heal")
 	e.tick(b,45.0)
 	b.party[0].hp = 0
 	h.mp = h.max_mp
@@ -152,9 +158,10 @@ func _force() -> bool:
 	u.pos = h.pos+Vector2.RIGHT*120
 	order.target = u.id
 	_check(b.command_queue.issue(b,h,order,false,true),"enemy in range at planning time")
+	var orders := b.order_log.size()
 	u.pos = b.near_pos
 	b.step(DT)
-	_check(h.mana_spent == 25 and h.build._worn[0].cd == 0,"recheck target after unpausing")
+	_check(h.mana_spent == 25 and h.build._worn[0].cd == 0 and b.order_log.size() == orders,"recheck target after unpausing")
 	u.pos = h.pos+Vector2.RIGHT*120
 	_check(e.use(b,h,0,u.pos,u.id) and u.pos.x > h.pos.x+280,"push enemy away from holder")
 	e.tick(b,20.0)
@@ -224,5 +231,6 @@ func _closing() -> bool:
 	b.boss_dead = true
 	_check(not e.claim_mail(b,1) and not e.buy(b,1,169),"no new gear while projectiles resolve")
 	_check(not e.rest(b,0) and not e.use(b,h,0,h.pos,-1),"no healing after final blow")
+	_check(not b.command_for(h,"item_0") and b.order_log.is_empty() and h.mana_spent == 0,"no equipment order after final blow")
 	_check(e.gold == 3700 and e.mail_owner < 0 and h.hp < h.max_hp and e.acquired[0].uses == 0,"ledger and health stay frozen")
 	return true

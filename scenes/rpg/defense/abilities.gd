@@ -123,9 +123,10 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 		if action == "cast": h.cast_slot = 0
 		if action in ["move","attack_move","attack","stop","guard","stance"]: h.guarding = false
 		return true
-	if not can_command_for(h,action,point,victim): return false
 	if action != "ability":
-		if not economy.use(self,h,0 if action=="item_0" else 1,point,victim): return false
+		if economy == null or not economy.use(self,h,0 if action=="item_0" else 1,point,victim): return false
+	elif not can_command_for(h,action,point,victim):
+		return false
 	elif h.hero_id == Profiles.GUARD:
 		_idle(h)
 		h.guarding = true
