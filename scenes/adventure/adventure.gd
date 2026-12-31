@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## State owned by one run. Resolve after the combat tick, once all hits and removals
 ## have finished. A single area spell can kill a captain and clear the camp.
 var title: String
@@ -45,8 +47,8 @@ func _complete(i: int, b) -> void:
 	if goal.gold > 0: b.cue.emit("gold",b.hero.pos,b.hero.pos,goal.gold)
 	var h: Dictionary = b.hero
 	if goal.restore > 0:
-		h.hp = minf(h.max_hp, h.hp + h.max_hp * goal.restore / 100.0)
-		h.mp = minf(h.max_mp, h.mp + h.max_mp * goal.restore / 100.0)
+		Core.restore(h, h.max_hp * goal.restore / 100.0)
+		Core.restore(h, h.max_mp * goal.restore / 100.0, true)
 	if goal.chest:
 		b.chests.append({"id":2000000+i,"pos":goal.pos,"tier":1,"level":b.loadout.level,"squad_id":-1,"boss":false})
 	b.notice.emit("目标完成  ·  %s%s" % [goal.title,"  ·  获得额外宝箱" if goal.chest else ""])
