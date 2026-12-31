@@ -63,23 +63,36 @@ static func issue(field,side,index:int,point:Vector2,selected:={}) -> bool:
 
 
 static func announce(side,o:Dictionary) -> void:
-	var field = side.owner_field.get_ref()
-	if not field: return
-	if not side.reversed:
-		field.state.last = side.state.last
+	if side.owner_field and not side.reversed:
+		# Borrowed spells trigger the same reactions, without creating another
+		# stealable slot in the owner's original four spells.
+		var owner = side.owner_field.get_ref()
+		if not owner: return
+		owner.state.last = side.state.last
+		o = o.duplicate()
+		o.slot = -1
+		side = owner
+	var listener = side.owner_field.get_ref() if side.reversed else side.opponent
+	if not listener:
+		# Remember a spell for a future steal without activating the dummy's
+		# magic resistance before the player issues its first order.
+		if side.target_code=="E02X":
+			if not side.state.has("pending_spells"): side.state.pending_spells = {}
+			record_spell(side.state.pending_spells,side,o)
 		return
-	flip(side)
-	record_spell(field,side,o)
-	if field.behavior:
-		field.behavior.enemy_spell(field,side.hero,o.skill.cost)
-	flip(side)
+	var opposite = side if side.reversed else listener
+	flip(opposite)
+	record_spell(listener.state,side,o)
+	if listener.behavior:
+		listener.behavior.enemy_spell(listener,side.hero,o.skill.cost)
+	flip(opposite)
 
 
-static func record_spell(field,side,o:Dictionary) -> void:
-	field.state.foe_last = {"id":o.id,"label":o.name,"skill":o.skill.duplicate(),"slot":o.slot,
-		"rank":o.rank,"actor":side.hero,"target":o.victim,"at":field.clock}
+static func record_spell(memory:Dictionary,side,o:Dictionary) -> void:
+	memory.foe_last = {"id":o.id,"label":o.name,"skill":o.skill.duplicate(),"slot":o.slot,
+		"rank":o.rank,"actor":side.hero,"target":o.victim,"at":side.clock}
 	if o.slot>=0 and o.id not in ["A27H","A2V9"] and side.code!="H00U":
-		field.state.stealable = field.state.foe_last
+		memory.stealable = memory.foe_last
 
 
 static func incoming(field,v:Dictionary,value:float,source:Dictionary,kind:int) -> float:

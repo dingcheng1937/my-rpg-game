@@ -59,6 +59,32 @@ func run() -> void:
 	f.cast(3)
 	f.advance(70)
 	check(f.hits==0 and f.has(f.hero,"眩晕"),"reversed carapace")
+	f.select("H004",6,false)
+	f.target_code = "E02X"
+	f.reset(450)
+	check(f.cast(3),"player laguna on dormant Rubick")
+	f.advance(75)
+	check(f.opponent==null and f.total==337.5 and not f.has(f.dummy,"失效力场"),"no premature null field")
+	check(f.cast_target(3),"target can steal the previous player spell")
+	f.advance(100)
+	check(f.opponent.casts.size()==5 and f.opponent.casts[4].id=="A01P" and f.has(f.dummy,"失效力场"),"target copied laguna")
+	f.dummy.mp = maxf(f.dummy.mp,280)
+	hp = f.hero.hp
+	check(f.cast_target(4),"target releases borrowed laguna")
+	f.advance(50)
+	check(f.hero.hp<hp-332 and f.state.foe_last.id=="A01P" and not f.state.has("stealable"),"borrowed spell returns to player")
+	f.reset()
+	check(not f.cast_target(3),"reset discards pending steal")
+	f.target_code = "H00H"
+	f.reset()
+	check(f.cast_target(2),"target ward")
+	f.advance(60)
+	hp = f.hero.hp
+	check(f.cast(3),"player spell in enemy ward")
+	f.advance(60)
+	check(hp-f.hero.hp>205 and f.opponent.state.foe_last.id=="A01P","opposing ward reacts to caster")
+	check(f.hero.team==0 and f.dummy.team==1,"nested reaction preserves teams")
+	f.select("H004",16,false)
 	f.target_code = "E02I"
 	f.reset()
 	f.cast_target(2)

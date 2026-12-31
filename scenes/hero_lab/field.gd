@@ -143,7 +143,11 @@ func reset(gap := -1) -> void:
 
 
 func prepare_opponent():
-	if not opponent: opponent = Secondary.create(self,true)
+	if not opponent:
+		opponent = Secondary.create(self,true)
+		if state.has("pending_spells"):
+			opponent.state.merge(state.pending_spells)
+			state.erase("pending_spells")
 	return opponent
 
 
@@ -513,8 +517,7 @@ func _release() -> void:
 	if state.has("trial"):
 		state.trial.spent += event.cost
 		state.trial.orders.append(Kits.RAZES.find(o.id) if o.id in Kits.RAZES else o.slot)
-	if owner_field: Secondary.announce(self,o)
-	elif target_code=="E02X": Secondary.record_spell(prepare_opponent(),self,o)
+	Secondary.announce(self,o)
 	note("%s   %.2f 秒   %d → %d 蓝" % [("靶子 · " if reversed else "")+o.name, event.delay, roundi(before), roundi(hero.mp)])
 	fx("cast", hero.pos, hero.pos, 55, PRISM, 0.28)
 	Kits.cast(self, o)
