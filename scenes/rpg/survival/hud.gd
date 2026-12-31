@@ -324,6 +324,21 @@ func _hunters(b) -> void:
 		if alive: _bar(Rect2(box.position.x+8,box.end.y-5,box.size.x-16,3),lead.hp,lead.max_hp,RED,false)
 
 
+func battle_overlays() -> Array[Rect2]:
+	# This strip overlaps the world. Reserve the same geometry used for hit
+	# testing before the field lays out health bars and cast warnings.
+	var boxes: Array[Rect2] = []
+	if not game.panel.is_empty() or game.gear.visible: return boxes
+	var b = game.battle
+	boxes.append(NEXT.merge(PLANNING if game.tactical_pause else FIRE))
+	if b.incoming!=Vector2.ZERO: boxes.append(WARNING)
+	elif b.boss_count==0: boxes.append(TRAVEL)
+	for i in b.boss_count: boxes.append(_hunt_box(i))
+	var count: int = b.item_effects.summons.size()
+	if count>0: boxes.append(_companion_box(0).merge(_companion_box(count-1)))
+	return boxes
+
+
 func _guide_strip(b) -> void:
 	var target := destination(b)
 	var title := "搜寻营地"
@@ -410,7 +425,7 @@ func _prompt(b) -> void:
 			if not reason.is_empty(): hint = title+"  ·  "+reason+"    右键取消"
 	elif not b.nearest_chest().is_empty() and hint.is_empty(): hint = "F  开启附近宝箱    ·    任选一件战利品"
 	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    按 P 同时执行"
-	elif hint.is_empty() and b.kills == 0: hint = "右键移动或集火    ·    Tab 切换主控    ·    %s 施法" % _ability_key(0)
+	elif hint.is_empty() and b.order_log.is_empty(): hint = "右键移动或集火    ·    Tab 切换主控    ·    %s 施法" % _ability_key(0)
 	if _hover(MAP): hint = "左键确认攻击移动    ·    右键取消" if game.attack_aim else "左键拖动查看  ·  右键前往       铜点营地  ·  金色宝箱  ·  红色追兵"
 	if _hover(MARCH): hint = "A 后左键点地    ·    沿途遇敌就打，清完继续前进"
 	if _hover(STOP): hint = "S 取消移动和未出手的攻击或施法    ·    随后恢复警戒"

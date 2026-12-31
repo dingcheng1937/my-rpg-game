@@ -82,6 +82,10 @@ func confirm(unit: Dictionary, action: String, point: Vector2, target: int) -> v
 	if action in ["stop","stance","guard","potion","mana"]: point = unit.pos
 	elif action in ["attack","attack_move"]: tint = HOSTILE
 	elif action != "move": tint = AQUA
+	if target>0:
+		# A party focus order has a single reticle, even with six attackers.
+		for i in range(marks.size()-1,-1,-1):
+			if marks[i].target==target and marks[i].tint==tint: marks.remove_at(i)
 	if marks.size() >= 18: marks.pop_front()
 	marks.append({"point":point,"tint":tint,"target":target,"left":PING_TIME})
 	queue_redraw()
@@ -190,6 +194,8 @@ func _landmarks() -> void:
 
 
 func _event_labels() -> void:
+	for overlay: Rect2 in get_parent().hud.battle_overlays():
+		_occupied.append(Rect2(overlay.position-position,overlay.size).grow(3))
 	if _view.has_point(b.FIRE_POS) and not b.in_combat and get_parent().panel.is_empty():
 		_waypoint(b.FIRE_POS+Vector2(81,109),"篝火  J",GOLD)
 	# An opening objective and drops persist through hero/camera changes.

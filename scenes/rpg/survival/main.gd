@@ -106,7 +106,7 @@ func _preview_party(size: int, change := -1) -> void:
 
 
 func _opening_hint(_mode: String) -> String:
-	return "全队已选中    ·    右键集火第一营的守卫"
+	return "右键集火首营守卫    ·    Ctrl A 选中全队"
 
 
 func start_run(_mode: String, size: int) -> void:
@@ -143,6 +143,7 @@ func _focus() -> void:
 
 
 func _acknowledge(h: Dictionary, action: String, point: Vector2, target: int) -> void:
+	if toast==_opening_hint("survival"): toast = ""
 	if not tactical_pause or action in ["stance","stop","potion","mana"]:
 		field.confirm(h,action,point,target)
 	var now := Time.get_ticks_msec()
@@ -431,6 +432,7 @@ func _menu_action(action: Array) -> void:
 
 func _personal(action: String, point: Vector2, target := -1, append := false) -> void:
 	aim_slot = -1
+	attack_aim = false
 	if not _hero_selected(): return
 	var order := {"action":action,"point":point,"target":target}
 	var old := toast
