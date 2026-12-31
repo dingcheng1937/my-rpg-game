@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## One purse per defense. Builds still own the actual components, equipment
 ## instances and their cooldowns, even when the player selects another hero.
 const Items = preload("res://scenes/hunt/items.gd")
@@ -174,7 +176,7 @@ func use(b, h: Dictionary, slot: int, point: Vector2, target: int) -> bool:
 	if not can_use(b,h,slot,point,target): return false
 	var piece: Dictionary = h.build._worn[slot]
 	var id: int = piece.item
-	h.mp -= Items.cost(id)
+	Core.spend(h, Items.cost(id))
 	h.mana_spent += int(Items.cost(id))
 	h.recover_at = b.clock+b.MANA_DELAY
 	piece.cd = Items.cooldown(id)
@@ -201,7 +203,7 @@ func use(b, h: Dictionary, slot: int, point: Vector2, target: int) -> bool:
 			for ally in b.party:
 				if not _in_heal_range(h,ally): continue
 				var amount := minf(250.0,ally.max_hp-ally.hp)
-				ally.hp += amount
+				Core.restore(ally, amount)
 				b.cue.emit("heal",ally.pos,ally.pos,amount)
 		PURGE:
 			piece.charges -= 1

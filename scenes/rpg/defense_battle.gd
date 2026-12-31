@@ -26,7 +26,9 @@ var boss := {}
 var boss_dead := false
 var next_wave_at := 6.0
 var loss_reason := ""
-var base_hp := BASE_HP
+var base_hp: float:
+	get: return members[BASE_ID].hp
+	set(value): members[BASE_ID].hp = value
 var events: Array[Dictionary] = []
 var _reinforcements_cut := false
 var _waves: Array[Dictionary] = []
@@ -339,8 +341,7 @@ func wound(victim: Dictionary, amount: float, label: String, spell: bool) -> voi
 	if victim.id!=BASE_ID:
 		super(victim,amount,label,spell)
 		return
-	base_hp = maxf(0.0,base_hp-amount)
-	victim.hp = base_hp
+	combat_core.damage(members[BASE_ID], amount)
 	if clock-_last_damage_at>5.0:
 		notice.emit("据点遭到攻击！按 B 回看据点")
 		_event("breach",roundi(base_hp))

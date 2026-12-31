@@ -158,9 +158,8 @@ func _cast_member(h: Dictionary, dt: float) -> void:
 	h.cast_left -= dt
 	if h.cast_left > EPS: return
 	var price := Combat.price(h.build,action,1)
-	h.mp -= price
+	combat_core.release(h, h.cd, 1, price, h.build.skill_rows[action].cd[0])
 	h.mana_spent += price
-	h.cd[1] = h.build.skill_rows[action].cd[0]
 	if action == Book.VAULT:
 		scout_pos = h.pos
 		scout_until = clock + SCOUT_SECONDS
@@ -212,4 +211,4 @@ func _member_step(h: Dictionary, dt: float) -> void:
 		if u.hp > 0 and u.pos.distance_to(h.pos) <= Exploration.SIGHT: return
 	for bolt in bolts:
 		if not bolt.friendly and bolt.target_id == h.id: return
-	h.mp = minf(h.max_mp,h.mp+(h.build.stats.regen+h.max_mp*0.019)*dt)
+	Core.restore(h, (h.build.stats.regen+h.max_mp*0.019)*dt, true)
