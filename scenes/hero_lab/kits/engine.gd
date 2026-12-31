@@ -5,7 +5,6 @@ func start(f) -> void:
 		"Hblm":
 			if f.scepter and f.ranks[3]: f.buff(f.hero,"灵魂形态",99999)
 		"H00K": f.state.mines = []
-		"E032": lay_trees(f)
 		"O016": f.state.flames = []
 
 
@@ -13,6 +12,16 @@ func allow(f,o: Dictionary) -> bool:
 	if o.id=="A1NH" and not o.victim.player: return f.fail("选择一名敌方英雄")
 	if o.id=="A10U" and o.victim==f.hero: return f.fail("群体模式下选择一名友军")
 	if o.id=="A2E3":
+		if o.automatic:
+			# When no point was chosen, prefer a chain that crosses the target.
+			var offset := INF
+			for tree in f.state.trees:
+				if f.hero.pos.distance_to(tree)>o.reach or tree==f.hero.pos: continue
+				var near := Geometry2D.get_closest_point_to_segment(f.dummy.pos,f.hero.pos,tree)
+				var d: float = f.dummy.pos.distance_to(near)
+				if d<offset:
+					offset = d
+					o.point = tree
 		var dir: Vector2 = f.hero.pos.direction_to(o.point)
 		var end: Vector2 = f.hero.pos+dir*o.reach
 		var best := INF
@@ -204,7 +213,7 @@ static func cut(f,from:Vector2,to:Vector2,n:int) -> void:
 	var dir := from.direction_to(to)
 	f.fx("wave",from,to,55,GOLD,length/900)
 	for tree in f.state.trees.duplicate():
-		if tree.distance_to(Geometry2D.get_closest_point_to_segment(tree,from,to))<175: f.state.trees.erase(tree)
+		if tree.distance_to(Geometry2D.get_closest_point_to_segment(tree,from,to))<175: fell_tree(f,tree)
 	walk_line(f,from,dir,maxf(1,length),200,900,GOLD,func(g,u,_a):
 		g.hit(u,60+40*n,"飞轮切割",2)
 	)
@@ -538,7 +547,7 @@ func cast(f,o: Dictionary) -> void:
 			var pure := false
 			for tree in f.state.trees.duplicate():
 				if tree.distance_to(h.pos)<=300:
-					f.state.trees.erase(tree)
+					fell_tree(f,tree)
 					pure = true
 			f.area(h.pos,300,50+50*n,name,2 if pure else 0,0,GOLD)
 			for u in heroes(f,h.pos,300):
@@ -551,7 +560,7 @@ func cast(f,o: Dictionary) -> void:
 			f.fx("wave",h.pos,p,20,GOLD,length/2300)
 			f.after(length/2300,func(g):
 				if p not in g.state.trees: return
-				g.state.trees.erase(p)
+				fell_tree(g,p)
 				shift(g,h,p,length/1600)
 				g.line(o,length,225,60+40*n,1600,name,2,0,GOLD)
 			)

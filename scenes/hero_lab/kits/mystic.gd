@@ -1,7 +1,6 @@
 extends "res://scenes/hero_lab/kits/kit.gd"
 
 func start(f) -> void:
-	if f.code=="Hamg": lay_trees(f)
 	pulse(f)
 
 
@@ -267,6 +266,7 @@ func cast(f,o: Dictionary) -> void:
 						dot(f,u,floori(time),1,175,name)
 						extra.append(u)
 		"A01V":
+			if p not in f.state.trees: return
 			f.state.eyes.append(p)
 			f.fx("ring",p,p,180,GOLD)
 		"A08N":

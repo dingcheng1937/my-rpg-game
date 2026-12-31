@@ -2,7 +2,6 @@ extends "res://scenes/hero_lab/kits/kit.gd"
 
 func start(f) -> void:
 	match f.code:
-		"Emns": lay_trees(f)
 		"H00A","Emoo":
 			if creep(f,1,f.dummy.pos).is_empty(): bench_creep(f,1)
 		"Npbm":
@@ -273,7 +272,7 @@ func cast(f,o: Dictionary) -> void:
 			for u in caught: f.buff(u,"发芽",secs)
 			f.state.sprout = {"ring":border,"caught":caught}
 			f.after(secs,func(g):
-				for tree in border: g.state.trees.erase(tree)
+				for tree in border: fell_tree(g,tree)
 			)
 		"A01O":
 			f.fx("ring",h.pos,h.pos,180,NATURE)
@@ -283,10 +282,8 @@ func cast(f,o: Dictionary) -> void:
 			for i in n+1:
 				var tree := tree_near(f,p,375)
 				if tree==Vector2.INF: break
-				f.state.trees.erase(tree)
+				fell_tree(f,tree)
 				companion(f,"树人",tree,550,21,23,60,100,1,0,325)
-				if tree in f.state.get("sprout",{}).get("ring",[]):
-					for u in f.state.sprout.caught: u.buffs.erase("发芽")
 		"A1W8":
 			var damage: int = ([155,210,275] if f.scepter else [140,180,225])[n-1]
 			wrath(f,v,damage,18 if f.scepter else 16,[])

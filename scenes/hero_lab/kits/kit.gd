@@ -276,9 +276,13 @@ static func cleave(f, center: Dictionary, radius: float, raw: float, name: Strin
 		if u!=center: f.hit(u,raw,name,2)
 
 
-static func lay_trees(f) -> void:
-	f.state.trees = [Vector2(-225,110),Vector2(255,-195),f.dummy.pos+Vector2(195,140)]
-	f.state.eyes = []
+static func fell_tree(f,tree:Vector2) -> void:
+	if tree not in f.state.trees: return
+	f.state.trees.erase(tree)
+	for side in f.spell_sets():
+		side.state.eyes.erase(tree)
+		if tree in side.state.get("sprout",{}).get("ring",[]):
+			for u in side.state.sprout.caught: u.buffs.erase("发芽")
 
 
 static func tree_near(f,at:Vector2,radius:float) -> Vector2:

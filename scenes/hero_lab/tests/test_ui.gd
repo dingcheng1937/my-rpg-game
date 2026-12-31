@@ -175,6 +175,17 @@ func run() -> void:
 	click(Vector2(932,397))
 	lab.field.advance(75)
 	check(lab.field.state.get("foe_last",{}).get("id","")=="A01P","issue target skill by click")
+	lab.field.target_code = "E032"
+	lab.select("H004")
+	await snapshot("foe_trees")
+	var tree: Vector2 = lab.field.state.trees[1]
+	click(lab.FIELD.position+lab.stage.screen(tree)-Vector2(0,20))
+	lab._key(KEY_F3)
+	await snapshot("chain_panel")
+	click(Vector2(930,300))
+	lab.field.advance(100)
+	check(lab.field.dummy.pos==tree and tree not in lab.field.state.trees,"F3 chain follows selected tree")
+	await snapshot("chain")
 	lab.field.target_code = "Nbbc"
 	lab.reset_field()
 	lab.select("N01O")

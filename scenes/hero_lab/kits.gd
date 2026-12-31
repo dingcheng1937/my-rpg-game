@@ -123,6 +123,10 @@ const ROUTES := {
 
 
 static func start(f) -> void:
+	if f.code in ["E032","Hamg","Emns"] or f.target_code in ["E032","Hamg","Emns"]:
+		f.state.trees = f.owner_field.get_ref().state.trees if f.owner_field else [
+			Vector2(-225,110),Vector2(255,-195),f.dummy.pos+Vector2(195,140)]
+		f.state.eyes = []
 	f.state.souls = 0
 	f.state.flights = []
 	f.state.orbs = []

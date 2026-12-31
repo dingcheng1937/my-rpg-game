@@ -179,8 +179,11 @@ func _draw() -> void:
 	_arrange()
 	var a := screen(left)
 	var b := screen(right)
-	for point in game.state.get("webs",[]): _web(screen(point))
-	for tree in game.state.get("trees",[]): _tree(screen(tree),tree in game.state.get("eyes",[]))
+	var eyes := []
+	for side in game.spell_sets():
+		for point in side.state.get("webs",[]): _web(screen(point))
+		eyes.append_array(side.state.get("eyes",[]))
+	for tree in game.state.get("trees",[]): _tree(screen(tree),tree in eyes)
 	for i in 18:
 		var shade := Color(DARK, 0.58 * (1.0-i/18.0) * (1.0-i/18.0))
 		draw_rect(Rect2(0, i*3, size.x, 3), shade)

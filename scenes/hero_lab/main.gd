@@ -153,7 +153,7 @@ func hotkey(i: int) -> String:
 func cast_foe(i:int) -> void:
 	field.state.erase("trial")
 	toast_time = 0
-	if not field.cast_target(i): notify(field.message,1.8)
+	if not field.cast_target(i,stage.aim): notify(field.message,1.8)
 
 
 func activate(i: int) -> void:

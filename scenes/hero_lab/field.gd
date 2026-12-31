@@ -142,6 +142,18 @@ func reset(gap := -1) -> void:
 	refresh_commands()
 
 
+# Every spell set uses the same terrain, including an opponent's borrowed
+# spells. Each keeps its own buffs, eyes and web placement.
+func spell_sets() -> Array:
+	if owner_field: return owner_field.get_ref().spell_sets()
+	var sides := [self]
+	if copied: sides.append(copied)
+	if opponent:
+		sides.append(opponent)
+		if opponent.copied: sides.append(opponent.copied)
+	return sides
+
+
 func prepare_opponent():
 	if not opponent:
 		opponent = Secondary.create(self,true)
@@ -153,7 +165,10 @@ func prepare_opponent():
 
 func cast_target(index:int,point:=Vector2.INF) -> bool:
 	if paused or not alive(dummy): return fail("请继续或重置训练")
-	return Secondary.issue(self,prepare_opponent(),index,point)
+	var side = prepare_opponent()
+	if index < 0 or index >= side.casts.size(): return fail("靶子没有这个技能")
+	if side.casts[index].target != "ground": point = Vector2.INF
+	return Secondary.issue(self,side,index,point)
 
 
 func refresh_commands() -> void:
@@ -440,7 +455,7 @@ func cast(i: int, point := Vector2.INF, selected := {}) -> bool:
 		v = dummy
 	var aim: Vector2 = v.pos if track else point
 	var o := {"skill":s, "name":s.label, "rank":s.rank, "id":s.id, "slot":s.slot, "victim":v,
-		"point":aim, "reach":s.reach, "delay":s.point, "start":clock, "kind":"skill"}
+		"point":aim, "reach":s.reach, "delay":s.point, "start":clock, "kind":"skill", "automatic":automatic}
 	if not Kits.allow(self, o): return false
 	return _queue(o)
 

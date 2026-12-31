@@ -90,6 +90,31 @@ func run() -> void:
 	f.cast_target(2)
 	f.advance(60)
 	check(f.units.size()==3 and f.units[2].team==1,"summoned unit retains opposing team")
+	f.target_code = "E032"
+	f.reset(450)
+	check(f.state.trees.size()==3 and f.opponent==null,"trees visible before target activation")
+	check(f.cast_target(1),"opponent auto-aims chain")
+	f.advance(100)
+	check(f.state.trees.size()==2 and f.dummy.pos.x<0 and f.hero.hp<f.hero.max_hp,"chain crosses caster")
+	f.scepter = true
+	f.select("Hamg",16,false)
+	var tree: Vector2 = f.state.trees[1]
+	check(f.cast(4,tree),"player places eyes")
+	f.advance(145)
+	check(tree in f.state.eyes and f.cast_target(1,tree),"target chooses tree with eyes")
+	f.advance(120)
+	check(f.dummy.pos==tree and f.state.eyes.is_empty() and tree not in f.state.trees,"tree cut removes eyes")
+	f.scepter = false
+	f.select("Emns",16,false)
+	f.cast(0)
+	f.advance(60)
+	check(f.has(f.dummy,"发芽") and f.state.trees.size()==11,"enemy trapped in sprout")
+	check(f.cast_target(0),"target cuts sprout")
+	f.advance(50)
+	check(not f.has(f.dummy,"发芽") and f.state.trees.size()<=3,"tree cut frees target")
+	f.advance(280)
+	check(f.state.trees.size()<=3,"expiry never removes unrelated trees")
+	f.select("H004",16,false)
 	f.reset()
 	var count := 0
 	for id in f.Book.HEROES:
