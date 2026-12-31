@@ -75,7 +75,8 @@ func _draw() -> void:
 				var y := 225+49*i
 				panel(Rect2(267,y,743,45),PLATE)
 				write(279,y+29,"⇧ %d" % (i+1),15,MUTED)
-				write(343,y+29,s.label,17,WHITE,190)
+				draw_picture(app.skill_icon(s.id),Rect2(331,y+6,32,32))
+				write(375,y+29,s.label,17,WHITE,153)
 				write(536,y+29,"%d 级" % s.rank,15,MUTED)
 				var left: float = side.remaining(s.id)
 				if s.rank and not s.passive:
@@ -137,7 +138,9 @@ func _draw() -> void:
 				var maximum: int = skill.mp.size() if i<4 else 10
 				var need := Book.need(skill,rank) if i<4 else (1+2*rank if rank<10 and f.code != "H00U" else 0)
 				if i==4 and f.code=="H00U": continue
-				write(275,y+26,skill.name if i<4 else "属性附加  +2",17,WHITE)
+				if i<4: draw_picture(app.skill_icon(skill.id),Rect2(275,y+3,32,32))
+				else: crest(Vector2(291,y+19),h.attribute,15)
+				write(319,y+26,skill.name if i<4 else "属性附加  +2",17,WHITE,158)
 				for j in maximum:
 					panel(Rect2(488+j*18,y+14,14,10), GOLD if j<rank else HAIR)
 				var hint := "已满级" if need==0 else ("需 %d 级" % need if need>f.level else "可学习")
@@ -153,8 +156,9 @@ func _draw() -> void:
 				var skill: Dictionary = h.skills[i]
 				var y := 224+80*i
 				panel(Rect2(267,y,743,72),PLATE)
-				write(279,y+26,skill.name,17,WHITE,158)
-				write(279,y+54,skill.id + "   " + (skill.key if skill.key else "被动"),14,MUTED)
+				draw_picture(app.skill_icon(skill.id),Rect2(278,y+15,42,42))
+				write(331,y+28,skill.name,17,WHITE,116)
+				write(331,y+53,skill.id + "   " + (skill.key if skill.key else "被动"),14,MUTED,116)
 				write(454,y+25,"耗蓝   " + series(skill.mp),15,BLUE,250)
 				write(724,y+25,"冷却   " + series(skill.cd) + " 秒",15,GREEN,276)
 				var line := "每级施法距离   " + series(skill.reach) if skill.reach.max()>0 else "学习等级   %d 级起，每 %d 级提升一次" % [skill.min_level,skill.step]

@@ -5,6 +5,7 @@ const Field := preload("res://scenes/hero_lab/field.gd")
 const Stage := preload("res://scenes/hero_lab/stage.gd")
 const Reference := preload("res://scenes/hero_lab/reference.gd")
 const Detail := preload("res://scenes/hero_lab/detail.gd")
+const Symbols := preload("res://scenes/hero_lab/symbols.gd")
 const Art := preload("res://scenes/frontline/opening_art.gd")
 const FIELD := Rect2(304, 161, 960, 278)
 const ROWS := 11
@@ -413,6 +414,15 @@ func _controls() -> void:
 	button(Rect2(1131,447,133,36),"重置   F5","reset",0,false,15)
 
 
+func skill_icon(id: String) -> Texture2D:
+	if reference.icons.has(id): return reference.icons[id]
+	var idx := ["A0EY","A0FH","A0F0","A29J"].find(id)
+	if idx>=0: return Art.skill_icon(Stage.PIXELS.Nfir,idx)
+	idx = ["A01F","A027","A18X","A01P"].find(id)
+	if idx>=0: return Art.skill_icon(Stage.PIXELS.H004,idx)
+	return Symbols.icon(id)
+
+
 func _cards() -> void:
 	var count := field.casts.size()
 	var w := (960.0 - 9 * (count-1)) / count
@@ -425,17 +435,10 @@ func _cards() -> void:
 		var can_pay: bool = s.cost <= field.hero.mp
 		var tint := MUTED if s.rank == 0 else WHITE
 		panel(box,PLATE if hover else PANEL, GOLD if hover else HAIR)
-		var icon = reference.icons.get(s.id)
-		if icon == null and field.code in ["Nfir","H004"] and i < 4:
-			icon = Art.skill_icon(Stage.PIXELS[field.code],i)
+		var icon := skill_icon(s.id)
 		var small := count > 4
 		var ir := Rect2(x+10,502,32,32) if small else Rect2(x+12,508,42,42)
-		if icon:
-			draw_picture(icon,ir,Color.WHITE if s.rank>0 else Color("a6b3b4"))
-		else:
-			var c: Color = ACCENT[Book.HEROES[field.code].attribute]
-			panel(ir,c.darkened(0.72),c.darkened(0.35))
-			center(ir,s.label.left(1),22,c,true)
+		draw_picture(icon,ir,Color.WHITE if s.rank>0 else Color("a6b3b4"))
 		var key := hotkey(i)
 		var kh := 42 if key.length()>1 else 28
 		var label_x := x+53 if small else x+65
