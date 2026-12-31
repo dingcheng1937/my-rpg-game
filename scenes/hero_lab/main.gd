@@ -425,7 +425,8 @@ func _cards() -> void:
 		var icon = reference.icons.get(s.id)
 		if icon == null and field.code in ["Nfir","H004"] and i < 4:
 			icon = Art.skill_icon(Stage.PIXELS[field.code],i)
-		var ir := Rect2(x+12,508,42,42)
+		var small := count > 4
+		var ir := Rect2(x+10,502,32,32) if small else Rect2(x+12,508,42,42)
 		if icon:
 			draw_picture(icon,ir,Color.WHITE if s.rank>0 else Color("a6b3b4"))
 		else:
@@ -434,9 +435,12 @@ func _cards() -> void:
 			center(ir,s.label.left(1),22,c,true)
 		var key := hotkey(i)
 		var kh := 42 if key.length()>1 else 28
-		var label_x := x+65
-		write(label_x,526,s.label,17,tint,w-68-kh-9,HORIZONTAL_ALIGNMENT_LEFT,true)
-		var badge := Rect2(x+w-kh-10,508,kh,25)
+		var label_x := x+53 if small else x+65
+		if small:
+			write(label_x,522,s.label,15 if s.label.length() <= 6 else 13,tint,w-58,HORIZONTAL_ALIGNMENT_LEFT,true)
+		else:
+			write(label_x,526,s.label,17,tint,w-68-kh-9,HORIZONTAL_ALIGNMENT_LEFT,true)
+		var badge := Rect2(x+8,537,36 if s.passive else 32,21) if small else Rect2(x+w-kh-10,508,kh,25)
 		panel(badge,DARK, WASH if not s.passive else HAIR)
 		center(badge,key,14,GOLD if not s.passive else MUTED,true)
 		var rank_count: int = Book.HEROES[field.code].skills[s.slot].mp.size() if s.slot >= 0 else maxi(1,s.rank)
@@ -448,9 +452,9 @@ func _cards() -> void:
 		elif left > 0: status="%.1f 秒" % left
 		var data := "耗蓝 %d   冷却 %s" % [s.cost,str(float(s.cd)).trim_suffix(".0")]
 		if s.passive and s.cost == 0: data = "被动"
-		if count > 4: data = "%d 蓝   %s s" % [s.cost,str(float(s.cd)).trim_suffix(".0")]
-		write(x+12,587,data,14,BLUE,w-85)
-		write(x+w-76,587,status,14,GREEN if left==0 and can_pay and s.rank>0 else MUTED,63,HORIZONTAL_ALIGNMENT_RIGHT)
+		if small: data = "被动" if s.passive else "%d 蓝  %ss" % [s.cost,str(float(s.cd)).trim_suffix(".0")]
+		write(x+10,587,data,13 if small else 14,BLUE,w-73)
+		write(x+w-68,587,status,13 if small else 14,GREEN if left==0 and can_pay and s.rank>0 else MUTED,59,HORIZONTAL_ALIGNMENT_RIGHT)
 		if left > 0:
 			draw_rect(Rect2(x,598,w*minf(1,left/maxf(0.01,s.cd)),3),GOLD)
 		buttons.append({"rect":box,"action":"skill","value":i})

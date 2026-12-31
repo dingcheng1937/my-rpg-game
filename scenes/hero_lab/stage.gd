@@ -69,7 +69,7 @@ func _draw() -> void:
 		var s: Dictionary = game.casts[hovered]
 		if s.has("offset"):
 			_ellipse(screen(left + game.hero.dir * s.offset), 275 * zoom, GOLD, 0.12)
-		elif s.reach > 0:
+		elif s.reach > 0 and s.reach * zoom < size.x * 2:
 			_ellipse(a, s.reach * zoom, GREEN, 0.04)
 	for effect in game.visuals:
 		if effect.kind in ["warn","wave","ring","cast"]: _effect(effect)
@@ -78,6 +78,14 @@ func _draw() -> void:
 		_actor(unit, false)
 	_actor(game.dummy, true)
 	_actor(game.hero, true)
+	for i in game.state.orbs.size():
+		var orb: int = game.state.orbs[i]
+		var pos := a + Vector2.from_angle(i * TAU / 3.0 + game.clock*2.0)*Vector2(55,19) - Vector2(0,44)
+		var glow: Color = [Color("73dbff"),Color("c798ff"),Color("ff9051")][orb]
+		draw_circle(pos,16,Color(glow,0.23))
+		draw_circle(pos,12,DARK)
+		draw_arc(pos,11,0,TAU,24,glow,2,true)
+		center(Rect2(pos.x-10,pos.y-10,20,20),["冰","雷","火"][orb],13,glow,true)
 	for slug in game.state.flights:
 		draw_circle(screen(slug.pos), 5.0, Color("d996ff"))
 	for effect in game.visuals:
@@ -120,8 +128,9 @@ func _actor(u: Dictionary, major: bool) -> void:
 	draw_circle(Vector2.ZERO, scale_px*0.42, Color("07131296"))
 	draw_arc(Vector2.ZERO, scale_px*0.42, 0, TAU, 45, accent, 3, true)
 	draw_set_transform(Vector2.ZERO)
-	if not u.player or PIXELS.has(u.code):
-		var key: String = PIXELS[u.code] if u.player else "outrunner"
+	var is_hero: bool = u.player or u.kind in ["地卜师","幻象"]
+	if not is_hero or PIXELS.has(u.code):
+		var key: String = PIXELS[u.code] if is_hero else "outrunner"
 		if key in ["khan","outrunner"] and pose in ["cast","out"]: pose = ""
 		var tex := Art.sprite(key, pose)
 		draw_picture(tex, Rect2(px.x-scale_px/2,px.y-scale_px+5,scale_px,scale_px), tint, u.dir.x < 0)
@@ -171,6 +180,8 @@ func _actor(u: Dictionary, major: bool) -> void:
 			var suffix := " %.1f" % remaining if remaining < 99 else ""
 			if tag == "炽魂": suffix = " ×%d" % int(game.stat(u,"stacks")) + suffix
 			if tag == "支配死灵": suffix = " ×%d" % game.state.souls
+			if tag == "元素":
+				for orb in game.state.orbs: suffix += ["冰","雷","火"][orb]
 			status.append(tag + suffix)
 		if not status.is_empty():
 			var strip := Rect2(x-8, at.y+22, 188, 22)

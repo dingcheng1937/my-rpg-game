@@ -8,6 +8,11 @@ const RAZES := ["A0EY", "A0FH", "A0F0"]
 const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
+const ROUTES := {
+	"Nbbc": preload("res://scenes/hero_lab/kits/blade.gd"),
+	"H00I": preload("res://scenes/hero_lab/kits/blade.gd"),
+	"H00U": preload("res://scenes/hero_lab/kits/invoke.gd"),
+}
 
 
 static func start(f) -> void:
@@ -15,14 +20,19 @@ static func start(f) -> void:
 	f.state.flights = []
 	f.state.orbs = []
 	f.state.invoked = []
+	f.behavior = ROUTES[f.code].new() if ROUTES.has(f.code) else null
+	if f.behavior: f.behavior.start(f)
 
 
 static func supported(f, _id: String) -> bool:
-	return f.code in ["Nfir", "H004"]
+	return f.code in ["Nfir", "H004"] or ROUTES.has(f.code)
 
 
 static func commands(f) -> void:
 	var s: Array = f.casts
+	if f.behavior:
+		f.behavior.commands(f, s)
+		return
 	match f.code:
 		"Nfir":
 			for i in 3:
@@ -51,6 +61,7 @@ static func commands(f) -> void:
 
 
 static func allow(f, o: Dictionary) -> bool:
+	if f.behavior: return f.behavior.allow(f, o)
 	if o.id == "A01P" and f.has(o.victim, "魔免") and not f.scepter:
 		return f.fail("目标魔免 · 装备神杖可穿透")
 	return true
@@ -111,6 +122,9 @@ static func requiem(f, dead := false) -> void:
 
 
 static func cast(f, o: Dictionary) -> void:
+	if f.behavior:
+		f.behavior.cast(f, o)
+		return
 	var n: int = o.rank
 	var v: Dictionary = o.victim
 	var title: String = o.name
@@ -137,23 +151,24 @@ static func cast(f, o: Dictionary) -> void:
 			)
 
 
-static func attack(_f, _source: Dictionary, _v: Dictionary, amount: float) -> float:
-	return amount
+static func attack(f, source: Dictionary, v: Dictionary, amount: float) -> float:
+	return f.behavior.attack(f, source, v, amount) if f.behavior else amount
 
 
-static func landed(_f, _source: Dictionary, _v: Dictionary, _dealt: float) -> void:
-	pass
+static func landed(f, source: Dictionary, v: Dictionary, dealt: float) -> void:
+	if f.behavior: f.behavior.landed(f, source, v, dealt)
 
 
-static func before_hit(_f, _v: Dictionary, value: float, _source: Dictionary, _kind: int) -> float:
-	return value
+static func before_hit(f, v: Dictionary, value: float, source: Dictionary, kind: int) -> float:
+	return f.behavior.incoming(f, v, value, source, kind) if f.behavior else value
 
 
-static func on_hit(_f, _v: Dictionary, _actual: float, _source: Dictionary, _kind: int, _label: String) -> void:
-	pass
+static func on_hit(f, v: Dictionary, actual: float, source: Dictionary, kind: int, label: String) -> void:
+	if f.behavior: f.behavior.hit(f, v, actual, source, kind, label)
 
 
 static func death(f, v: Dictionary, source: Dictionary) -> void:
+	if f.behavior: f.behavior.death(f, v, source)
 	if f.code == "Nfir":
 		if v == f.hero:
 			requiem(f, true)
@@ -164,5 +179,5 @@ static func death(f, v: Dictionary, source: Dictionary) -> void:
 			f.state.flights.append({"pos":v.pos, "count":count, "next":f.clock + OPEN.soul_tick})
 
 
-static func pulse(_f) -> void:
-	pass
+static func pulse(f) -> void:
+	if f.behavior: f.behavior.pulse(f)

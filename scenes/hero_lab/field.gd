@@ -48,6 +48,7 @@ var walking := false
 var generation := 0
 var random := RandomNumberGenerator.new()
 var core := Core.new()
+var behavior
 
 
 func _init(id := "Nfir", start_level := 16, choose := false) -> void:
@@ -371,6 +372,7 @@ func cast(i: int, point := Vector2.INF) -> bool:
 
 
 func _queue(o: Dictionary) -> bool:
+	if state.get("channel_until",0.0) > clock: stop()
 	action = o
 	walking = false
 	if not _approach(0.0):
@@ -392,7 +394,7 @@ func _approach(dt: float) -> bool:
 		if dt > 0: hero.pos = hero.pos.move_toward(o.point, minf(diff.length() - o.reach, speed(hero) * dt))
 		hero.dir = diff.normalized()
 		return false
-	if diff.length() > EPS and (o.kind == "attack" or o.skill.target not in ["self", "facing"]):
+	if diff.length() > EPS and (o.kind == "attack" or o.skill.target not in ["self", "facing", "ally"]):
 		hero.dir = diff.normalized()
 	o.origin = hero.pos
 	o.dir = hero.dir
@@ -514,7 +516,8 @@ func advance(frames: int) -> void:
 
 func _auto(u: Dictionary) -> void:
 	if disabled(u) or has(u, "缴械") or u.base.high <= 0: return
-	var v := nearest(u.pos, 1 - u.team)
+	var hidden := [hero] if has(hero,"幽灵漫步") or has(hero,"隐身") else []
+	var v := nearest(u.pos, 1 - u.team,99999,hidden)
 	if v.is_empty(): return
 	var diff: Vector2 = v.pos - u.pos
 	u.dir = diff.normalized()
