@@ -187,6 +187,19 @@ func run() -> void:
 	click(Vector2(932,397))
 	lab.field.advance(75)
 	check(lab.field.state.get("foe_last",{}).get("id","")=="A01P","issue target skill by click")
+	lab.field.target_code = "E02X"
+	lab.select("H004")
+	lab._key(KEY_F3)
+	await process_frame
+	await process_frame
+	click(Vector2(753,196))
+	check(lab.field.opponent!=null and lab.field.resistance(lab.field.dummy)>0.25 and not lab.field.state.has("foe_last"),"activate target passives without spell")
+	await snapshot("aura")
+	lab._key(KEY_F3)
+	await snapshot("active_target")
+	lab._key(KEY_ESCAPE)
+	lab._key(KEY_F5)
+	check(lab.field.opponent==null and lab.field.resistance(lab.field.dummy)==0.25,"reset static dummy")
 	lab.field.target_code = "E032"
 	lab.select("H004")
 	await snapshot("foe_trees")

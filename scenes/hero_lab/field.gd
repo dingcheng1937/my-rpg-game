@@ -165,6 +165,15 @@ func prepare_opponent():
 	return opponent
 
 
+func activate_target() -> bool:
+	if paused or not alive(dummy): return fail("请继续或重置训练")
+	if not opponent:
+		state.erase("trial")
+		prepare_opponent()
+		note("靶子 · 已启用"+dummy.name+"的英雄能力",PRISM)
+	return true
+
+
 func cast_target(index:int,point:=Vector2.INF) -> bool:
 	if paused or not alive(dummy): return fail("请继续或重置训练")
 	var side = prepare_opponent()

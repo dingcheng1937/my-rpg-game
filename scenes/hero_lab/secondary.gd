@@ -42,6 +42,7 @@ static func tick(field,side) -> void:
 	flip(side)
 	side.ticks = field.ticks
 	side.clock = field.clock
+	side.Kits.tick(side)
 	side.run_events()
 	var h: Dictionary = side.hero
 	if not side.alive(h):

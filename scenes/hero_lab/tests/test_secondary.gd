@@ -92,6 +92,21 @@ func run() -> void:
 	f.cast_target(2)
 	f.advance(60)
 	check(f.units.size()==3 and f.units[2].team==1,"summoned unit retains opposing team")
+	f.target_code = "Nfir"
+	f.reset(450)
+	var defense := f.armor(f.hero)
+	f.advance(60)
+	check(f.armor(f.hero)==defense,"passive is opt-in")
+	check(f.activate_target(),"enable target without casting")
+	f.advance(1)
+	check(f.armor(f.hero)==defense-3 and f.has(f.hero,"魔王降临"),"target presence aura")
+	check(not f.state.has("foe_last") and f.dummy.mp==f.dummy.max_mp and not f.counter,"no invented spell, mana or attack")
+	f.hero.hp = 10.0
+	f.cast_target(1)
+	f.advance(134)
+	check(not f.alive(f.hero) and f.opponent.state.souls==12,"opposing Shadow Fiend receives souls")
+	f.reset()
+	check(f.armor(f.hero)==defense and not f.has(f.hero,"魔王降临") and not f.opponent,"reset returns to passive dummy")
 	f.target_code = "E032"
 	f.reset(450)
 	check(f.state.trees.size()==3 and f.opponent==null,"trees visible before target activation")

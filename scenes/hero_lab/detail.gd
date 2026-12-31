@@ -41,6 +41,9 @@ func click(point: Vector2) -> void:
 			"browse": browse(b.value)
 			"launch": app.launch_map()
 			"demo", "practice": app.sample(b.value,b.action=="demo")
+			"enable":
+				hide()
+				if not f.activate_target(): app.notify(f.message,1.8)
 			"foe":
 				hide()
 				app.cast_foe(b.value)
@@ -94,6 +97,9 @@ func _draw() -> void:
 		"target_cast":
 			var side = f.opponent if f.opponent else target_preview
 			write(268,207,"%s   ·   Lv. 10    魔法 %d / %d" % [f.dummy.name,f.dummy.mp,f.dummy.max_mp],19,GOLD,550)
+			var ability_button := Rect2(674,178,143,36)
+			if f.opponent: center(ability_button,"英雄能力已启用",15,GREEN)
+			else: btn(ability_button,"启用英雄能力","enable")
 			write(822,205,"Shift + 数字直接施放",15,MUTED,186,HORIZONTAL_ALIGNMENT_RIGHT)
 			for i in mini(6,side.casts.size()):
 				var s: Dictionary = side.casts[i]
@@ -116,7 +122,7 @@ func _draw() -> void:
 					btn(Rect2(890,y+5,107,35),"施放","foe",i,true)
 				else: center(Rect2(890,y,107,45),status,15,MUTED)
 			write(268,551,"靶子默认瞄准你的英雄。左键先选落点，可指定地面技能的位置。Esc 恢复默认。",15,WHITE,747)
-			write(268,581,"首次发出指令会激活靶子的英雄能力。按 F5 恢复普通靶子。",15,GOLD,747)
+			write(268,581,"可单独开启被动和光环。首次施法也会启用英雄能力，F5 恢复普通靶子。",15,GOLD,747)
 		"help":
 			_lines([
 				["搜索与选择","按 / 搜索中文、英文、别名、技能或编号。滚轮翻页，方向键选人。"],
