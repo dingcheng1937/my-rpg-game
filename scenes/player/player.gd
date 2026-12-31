@@ -1,6 +1,8 @@
 extends CharacterBody2D
 class_name Player
 
+const Core = preload("res://combat/core.gd")
+
 @export_group("Stats")
 @export var max_health: float = 10.0
 @export var max_mana: float = 10.0
@@ -33,6 +35,11 @@ var curr_level: int = 1
 var curr_points: int = 0
 
 var curr_mana: float
+var mp: float:
+	get: return curr_mana
+	set(value): curr_mana = maxf(value, 0.0)
+var max_mp: float:
+	get: return max_mana
 var last_direction: String = "down"
 
 var strength_value: int = 0
@@ -129,11 +136,7 @@ func get_damage(skill_dmg: float = 0.0) -> float:
 		if equip:
 			total_dmg += equip.bonus_damage
 	
-	# Check our critical attack
-	if randf() * 100 <= crit_chance:
-		total_dmg *= (1.0 + (crit_damage / 100.0))
-	
-	return total_dmg
+	return Core.critical(total_dmg, randf() * 100, crit_chance, crit_damage)
 
 func add_exp(value: float) -> void:
 	curr_exp += value
@@ -164,13 +167,11 @@ func reset_mana() -> void:
 	EventBus.on_player_mana_updated.emit(max_mana, max_mana)
 
 func use_mana(value: float) -> void:
-	curr_mana -= value
-	curr_mana = max(curr_mana, 0)
+	Core.spend(self, value)
 	EventBus.on_player_mana_updated.emit(curr_mana, max_mana)
 
 func add_mana(value: float) -> void:
-	curr_mana += value
-	curr_mana = min(curr_mana, max_mana)
+	Core.restore(self, value, true)
 	EventBus.on_player_mana_updated.emit(curr_mana, max_mana)
 
 func enable_weapon_collision(value: bool) -> void:
