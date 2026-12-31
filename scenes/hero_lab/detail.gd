@@ -1,13 +1,16 @@
 extends "res://scenes/hero_lab/paint.gd"
 
 const Book := preload("res://scenes/hero_lab/book.gd")
+const GearData := preload("res://scenes/hero_lab/gear_data.gd")
 const BOX := Rect2(235, 100, 810, 520)
-const LABELS := {"samples":"对照样例","help":"训练场操作", "target_cast":"靶子施法", "reference":"6.83d 原图实测", "log":"本轮战斗日志", "learn":"技能加点", "skills":"英雄技能"}
+const LABELS := {"samples":"对照样例","help":"训练场操作", "target_cast":"靶子施法", "reference":"6.83d 原图实测", "log":"本轮战斗日志", "learn":"技能加点", "skills":"英雄技能", "gear":"6.83d 核心装备栏"}
 var view := ""
 var target_preview
 var app
 var actions := []
 var log_page := 0
+var gear_cat := "全部"
+var gear_page := 0
 
 
 func _ready() -> void:
@@ -55,6 +58,19 @@ func click(point: Vector2) -> void:
 					app.stage.aim = Vector2.INF
 			"rebuild": f.select(f.code, f.level, true)
 			"page": show_view(b.value)
+			"gear_cat":
+				gear_cat = b.value
+				gear_page = 0
+			"gear_page":
+				gear_page = maxi(0, gear_page + int(b.value))
+			"gear_add":
+				if not f.equip_item(b.value): app.notify(f.message, 1.8)
+			"gear_del":
+				f.unequip_item(int(b.value))
+			"gear_clear":
+				f.hero_items.clear()
+				f.scepter = false
+				f.reset()
 		queue_redraw()
 		return
 
@@ -214,6 +230,41 @@ func _draw() -> void:
 				if log_page>0: btn(Rect2(782,560,72,38),"较新","browse",-1)
 				center(Rect2(854,560,85,38),"%d / %d" % [log_page+1,pages],15,MUTED)
 				if log_page<pages-1: btn(Rect2(939,560,72,38),"较早","browse",1)
+		"gear":
+			write(267,194,"已装备（%d / 6）· 点槽卸下，战场按 Alt+1~6 触发主动" % f.hero.items.size(),14,GOLD,560)
+			if not f.hero.items.is_empty():
+				btn(Rect2(905,176,105,28),"清空装备","gear_clear")
+			for i in 6:
+				var sr := Rect2(267 + i * 124, 210, 118, 34)
+				if i < f.hero.items.size():
+					var id: String = f.hero.items[i].id
+					btn(sr, "%d %s" % [i + 1, GearData.ITEMS[id].name.left(6)], "gear_del", i, true)
+				else:
+					panel(sr, DARK, HAIR)
+					center(sr, "空槽 %d" % (i + 1), 13, MUTED)
+			for ci in GearData.CATEGORIES.size():
+				var c: String = GearData.CATEGORIES[ci]
+				btn(Rect2(267 + ci * 102, 254, 96, 30), c, "gear_cat", c, gear_cat == c)
+			var pool := GearData.list(gear_cat)
+			var per_page := 10
+			var pages := maxi(1, ceili(pool.size() / float(per_page)))
+			gear_page = clampi(gear_page, 0, pages - 1)
+			var start_i := gear_page * per_page
+			for idx in mini(per_page, pool.size() - start_i):
+				var id: String = pool[start_i + idx]
+				var def: Dictionary = GearData.ITEMS[id]
+				var col := idx % 2
+				var row := idx / 2
+				var r := Rect2(267 + col * 376, 294 + row * 52, 368, 46)
+				panel(r, PLATE, HAIR)
+				write(r.position.x + 10, r.position.y + 20, def.name, 15, WHITE, 145)
+				write(r.position.x + 160, r.position.y + 20, "%d 金" % def.price, 13, GOLD, 64)
+				write(r.position.x + 10, r.position.y + 39, def.desc, 12, MUTED, 286)
+				btn(Rect2(r.end.x - 66, r.position.y + 7, 58, 32), "装备", "gear_add", id, id in f.hero_items)
+			if pages > 1:
+				if gear_page > 0: btn(Rect2(782, 566, 72, 34), "上页", "gear_page", -1)
+				center(Rect2(854, 566, 85, 34), "%d / %d" % [gear_page + 1, pages], 14, MUTED)
+				if gear_page < pages - 1: btn(Rect2(939, 566, 72, 34), "下页", "gear_page", 1)
 
 
 func _lines(items: Array, start_y := 189, height := 51, indent := 137) -> void:

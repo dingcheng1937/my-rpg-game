@@ -41,6 +41,12 @@ func launch_field(f, dry_run := false) -> String:
 	if not Book.HEROES.has(f.target_code) or f.distance not in [200,450,700]: return "请重新选择靶子和站距"
 	var options := PackedStringArray(["--target="+f.target_code,"--gap="+str(f.distance)])
 	if f.scepter: options.append("--staff")
+	var extra_items := PackedStringArray()
+	for slot in f.hero.get("items", []):
+		if slot.id != "scepter" and extra_items.size() < 5:
+			extra_items.append(slot.id)
+	if not extra_items.is_empty():
+		options.append("--items=" + ",".join(extra_items))
 	for field in ["pack","immune","counter","night"]:
 		if f.get(field): options.append("--"+field)
 	if f.code=="Nfir": options.append("--souls="+str(f.state.souls))

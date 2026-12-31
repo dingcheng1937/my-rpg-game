@@ -152,7 +152,9 @@ func sample(index:int,play:bool) -> void:
 
 
 func select(id: String) -> void:
-	if id!=field.code: field.scepter = false
+	if id!=field.code:
+		field.scepter = false
+		field.hero_items.clear()
 	field.select(id, field.level, field.manual)
 	stage.aim = Vector2.INF
 	toast_time = 0
@@ -211,6 +213,7 @@ func _key(code: Key) -> void:
 		KEY_F2: open_panel("samples")
 		KEY_F3: open_panel("target_cast")
 		KEY_F5: _action("reset")
+		KEY_F6: open_panel("gear")
 		KEY_F8: _action("mute")
 		KEY_TAB: _action("distance", DISTANCES[(DISTANCES.find(field.distance)+1)%3])
 		KEY_SPACE: _action("pause")
@@ -241,6 +244,9 @@ func _input(event: InputEvent) -> void:
 		if search_box.has_focus() and event.keycode != KEY_ESCAPE: return
 		if event.shift_pressed and event.keycode>=KEY_1 and event.keycode<=KEY_6 and not modal.visible:
 			cast_foe(event.keycode-KEY_1)
+		elif event.alt_pressed and event.keycode>=KEY_1 and event.keycode<=KEY_6 and not modal.visible:
+			if not field.use_item(event.keycode-KEY_1, stage.aim, stage.locked):
+				notify(field.message, 1.8)
 		else: _key(event.keycode)
 		get_viewport().set_input_as_handled()
 		return
@@ -306,6 +312,11 @@ func _action(action: String, value = 0) -> void:
 			reset_field()
 		"staff":
 			field.scepter = not field.scepter
+			if field.scepter:
+				if "scepter" not in field.hero_items and field.hero_items.size() < 6:
+					field.hero_items.append("scepter")
+			else:
+				field.hero_items.erase("scepter")
 			reset_field()
 		"souls":
 			field.state.erase("trial")
@@ -533,7 +544,9 @@ func _cards() -> void:
 
 func _summary() -> void:
 	panel(Rect2(304,614,960,90),PANEL,HAIR)
-	button(Rect2(319,630,100,55),"技能详情","panel","skills",false,15)
+	button(Rect2(319,626,100,29),"技能详情","panel","skills",false,14)
+	var gear_label := "装备 (%d)" % field.hero.items.size() if not field.hero.items.is_empty() else "装备   F6"
+	button(Rect2(319,660,100,29),gear_label,"panel","gear",not field.hero.items.is_empty(),14)
 	var info := field.message if field.message != "" else "点技能或按快捷键施放，右键移动，左键选落点"
 	if shortcut >= 0 and shortcut < field.casts.size() and field.casts[shortcut].tip != "":
 		info = field.casts[shortcut].tip

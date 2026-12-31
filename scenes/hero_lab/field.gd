@@ -4,6 +4,7 @@ extends RefCounted
 ## on release. The scene only draws the events emitted by this fixed-step clock.
 const Book := preload("res://scenes/hero_lab/book.gd")
 const Core := preload("res://combat/core.gd")
+const Gear := preload("res://scenes/hero_lab/gear.gd")
 const Kits := preload("res://scenes/hero_lab/kits.gd")
 const Secondary := preload("res://scenes/hero_lab/secondary.gd")
 const TICK := 1.0 / 60.0
@@ -52,6 +53,7 @@ var generation := 0
 var unit_serial := 0
 var random := RandomNumberGenerator.new()
 var core := Core.new()
+var hero_items: Array = []
 var behavior
 var opponent
 var copied
@@ -102,6 +104,7 @@ func unit(id: String, lv: int, build: Array, team: int, pos: Vector2, staff := f
 		"attribute":{"力量":"str","敏捷":"agi","智力":"int"}[Book.HEROES[id].attribute],
 		"hp":float(base.hp), "max_hp":float(base.hp), "mp":float(base.mp), "max_mp":float(base.mp),
 		"armor":float(base.armor), "resist":0.25, "buffs":{}, "ready":0.0, "player":true,
+		"items":[], "gear":{},
 		"dir":Vector2.RIGHT if team == 0 else Vector2.LEFT, "until":0.0, "kind":"英雄"}
 	units.append(u)
 	return u
@@ -132,6 +135,8 @@ func reset(gap := -1) -> void:
 	message = ""
 	random.seed = 683
 	hero = unit(code, level, ranks, 0, Vector2.ZERO, scepter, bonus)
+	for item_id in hero_items:
+		Gear.equip(self, item_id, hero, false)
 	dummy = unit(target_code, 10, Book.ranks(target_code, 10), 1, Vector2(distance, 0))
 	dummy.ready = 1.0
 	if immune: buff(dummy, "魔免", 99999.0)
@@ -438,6 +443,7 @@ func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {})
 		value *= Core.armor_multiplier(armor(v))
 	if kind != 3:
 		value *= maxf(0, 1.0 + stat(v, "taken"))
+		value = Gear.on_incoming(self, v, value, source, kind)
 		value = Kits.before_hit(self, v, value, source, kind)
 		if opponent: value = Secondary.incoming(self,v,value,source,kind)
 	if value <= 0.0: return 0.0
@@ -457,6 +463,7 @@ func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {})
 	elif v == hero:
 		received += actual
 		note("自身受伤 · %s   %s  %.2f" % [label,TYPES[kind],actual],PURE)
+	Gear.on_hit(self, v, actual, source, kind, label)
 	Kits.on_hit(self, v, actual, source, kind, label)
 	if opponent: Secondary.on_hit(self,v,actual,source,kind,label)
 	if not alive(v):
@@ -620,11 +627,35 @@ func _release() -> void:
 		state.trial.delays.append(event.delay)
 		state.trial.orders.append(Kits.RAZES.find(o.id) if o.id in Kits.RAZES else o.slot)
 	Secondary.announce(self,o)
+	Gear.on_enemy_spell(self, hero)
 	note("%s   %.2f 秒   %d → %d 蓝" % [Secondary.prefix(self)+o.name, event.delay, roundi(before), roundi(hero.mp)])
 	fx("cast", hero.pos, hero.pos, 55, PRISM, 0.28)
 	cue("cast")
+	if o.skill.target in ["unit", "any"] and o.victim.team != hero.team and Gear.block_linken(self, o.victim, o.name):
+		refresh_commands()
+		return
 	Kits.cast(self, o)
 	refresh_commands()
+
+
+func equip_item(item_id: String) -> bool:
+	if hero_items.size() >= Gear.MAX_SLOTS or not Gear.Data.ITEMS.has(item_id):
+		return fail("装备栏已满（最多 6 格）")
+	hero_items.append(item_id)
+	if item_id == "scepter": scepter = true
+	return Gear.equip(self, item_id, hero, true)
+
+
+func unequip_item(slot_idx: int) -> bool:
+	if slot_idx < 0 or slot_idx >= hero_items.size(): return false
+	var removed: String = hero_items[slot_idx]
+	hero_items.remove_at(slot_idx)
+	if removed == "scepter" and "scepter" not in hero_items: scepter = false
+	return Gear.unequip(self, slot_idx, hero, true)
+
+
+func use_item(slot_idx: int, point := Vector2.INF, selected := {}) -> bool:
+	return Gear.use_item(self, slot_idx, point, selected, hero)
 
 
 func is_night() -> bool:
@@ -694,7 +725,9 @@ func strike(source: Dictionary, v: Dictionary, extra_damage := 0.0, trigger := t
 		for die in data.ua1d:
 			roll += random.randi_range(1, data.ua1s)
 	var amount := attack_damage(source,roll,extra_damage)
-	if trigger: amount = Kits.attack(self, source, v, amount)
+	if trigger:
+		amount = Gear.on_attack(self, source, v, amount)
+		amount = Kits.attack(self, source, v, amount)
 	var travel: float = source.pos.distance_to(v.pos) / Kits.projectile(self, source) if b.reach > 200.0 else 0.0
 	fx("shot" if travel > 0 else "slash", source.pos, v.pos, 22, NORMAL, travel if travel > 0 else 0.25)
 	after(travel, func(g):
@@ -704,6 +737,7 @@ func strike(source: Dictionary, v: Dictionary, extra_damage := 0.0, trigger := t
 			return
 		var dealt: float = g.hit(v, amount, "普攻" if source == g.hero else source.name, 1, source)
 		if trigger and dealt>0.0:
+			Gear.on_landed(g, source, v, dealt)
 			Kits.landed(g,source,v,dealt)
 			if g.reversed:
 				var field = g.owner_field.get_ref()
@@ -769,6 +803,7 @@ func advance(frames: int) -> void:
 				if (u==dummy and counter) or u.get("auto",false) or has(u,"嘲讽") or has(u,"倒戈"):
 					_auto(u)
 		if ticks % 6 == 0:
+			Gear.on_pulse(self)
 			Kits.pulse(self)
 			for i in range(units.size() - 1, 1, -1):
 				if not alive(units[i]): units.remove_at(i)

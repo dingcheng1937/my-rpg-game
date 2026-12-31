@@ -105,6 +105,26 @@ internal static class Reference
         return calls;
     }
 
+    static readonly Dictionary<string, string> ItemMap = new Dictionary<string, string> {
+        {"boots", "udg_ItemIdx_BootsOfSpeed"}, {"wand", "udg_ItemIdx_MagicWand"},
+        {"bracer", "udg_ItemIdx_Bracer"}, {"phase", "udg_ItemIdx_PhaseBoots"},
+        {"treads", "udg_ItemIdx_PowerTreadsStr"}, {"arcane", "udg_ItemIdx_ArcaneBoots"},
+        {"hood", "udg_ItemIdx_HoodOfDefiance"}, {"blademail", "udg_ItemIdx_BladeMail"},
+        {"vanguard", "udg_ItemIdx_VanguardMelee"}, {"blink", "udg_ItemIdx_BlinkDagger"},
+        {"force", "udg_ItemIdx_ForceStaff"}, {"mek", "udg_ItemIdx_Mekansm"},
+        {"dagon", "udg_ItemIdx_Dagon1"}, {"dagon5", "udg_ItemIdx_Dagon5"},
+        {"maelstrom", "udg_ItemIdx_Maelstrom"}, {"eul", "udg_ItemIdx_EulsScepter"},
+        {"diffusal", "udg_ItemIdx_DiffusalBlade1"}, {"pipe", "udg_ItemIdx_PipeOfInsight"},
+        {"bkb", "udg_ItemIdx_BlackKingBar10"}, {"deso", "udg_ItemIdx_StygianDesolator"},
+        {"orchid", "udg_ItemIdx_OrchidMalevolence"}, {"scepter", "udg_ItemIdx_AghanimsScepterBasic"},
+        {"bfury", "udg_ItemIdx_BattleFury"}, {"ethereal", "udg_ItemIdx_EtherealBlade"},
+        {"shiva", "udg_ItemIdx_ShivasGuard"}, {"linken", "udg_ItemIdx_LinkensSphere"},
+        {"refresher", "udg_ItemIdx_RefresherOrb"}, {"heart", "udg_ItemIdx_HeartOfTarrasque"},
+        {"hex", "udg_ItemIdx_GuinsoosScythe"}, {"mjollnir", "udg_ItemIdx_Mjollnir"},
+        {"daedalus", "udg_ItemIdx_BurizaDoKyanon"}, {"butterfly", "udg_ItemIdx_ButterflyActive"},
+        {"satanic", "udg_ItemIdx_Satanic"}
+    };
+
     static int Main(string[] args)
     {
         try
@@ -115,7 +135,7 @@ internal static class Reference
                 throw new ArgumentException("Expected hero id and level 1-25");
             int slot = Array.IndexOf(Local.Roster, args[0]) + 1;
             if (slot < 1) throw new ArgumentException("Hero not in the 6.83d map");
-            string target = "H000", gap = "450", custom = null;
+            string target = "H000", gap = "450", custom = null, extraItems = null;
             int souls = 0;
             var flags = new HashSet<string>();
             for (int j = 2; j < args.Length; j++)
@@ -130,6 +150,7 @@ internal static class Reference
                     case "--target": target = arg[1]; break;
                     case "--gap": gap = arg[1]; break;
                     case "--skills": custom = arg[1]; break;
+                    case "--items": extraItems = arg[1]; break;
                     case "--souls":
                         if (!int.TryParse(arg[1], out souls) || souls < 0 || souls > 36)
                             throw new ArgumentException("Illegal soul count");
@@ -159,8 +180,23 @@ internal static class Reference
             string body;
             using (StreamReader s = new StreamReader(typeof(Reference).Assembly.GetManifestResourceStream("trial"), Encoding.UTF8))
                 body = s.ReadToEnd();
+            var itemCalls = new List<string>();
+            if (!string.IsNullOrEmpty(extraItems))
+            {
+                foreach (string rawId in extraItems.Split(','))
+                {
+                    string id = rawId.Trim();
+                    if (id.Length == 0) continue;
+                    string idxName;
+                    if (!ItemMap.TryGetValue(id, out idxName))
+                        throw new ArgumentException("Unknown item: " + id);
+                    if (itemCalls.Count < 6)
+                        itemCalls.Add("call D1LabGiveItem(" + idxName + ")");
+                }
+            }
             var skills = learned.ConvertAll(k => "call SelectHeroSkill(D1LabHero, '" + k + "')");
             string chosen = body.Replace("D1LAB_LEARN", string.Join("\r\n    ", skills))
+                .Replace("D1LAB_ITEMS", string.Join("\r\n    ", itemCalls))
                 .Replace("D1LAB_SLOT", slot.ToString()).Replace("D1LAB_ID", args[0])
                 .Replace("D1LAB_TARGET", target).Replace("D1LAB_GAP", gap)
                 .Replace("D1LAB_SOULS", souls.ToString())

@@ -76,6 +76,28 @@ function D1LabSouls takes nothing returns nothing
     call D1LabTell("Souls " + I2S(count - 1))
 endfunction
 
+function D1LabGiveItem takes integer itemIdx returns nothing
+    local integer i = 0
+    local integer free = -1
+    local item obj
+    loop
+        exitwhen i >= UnitInventorySize(D1LabHero)
+        if UnitItemInSlot(D1LabHero, i) == null then
+            set free = i
+            exitwhen true
+        endif
+        set i = i + 1
+    endloop
+    if free >= 0 then
+        set obj = CreateItem(udg_Item_HeroTypeId[itemIdx], GetUnitX(D1LabHero), GetUnitY(D1LabHero))
+        call SetItemPlayer(obj, udg_HostPlayer, false)
+        if not UnitAddItem(D1LabHero, obj) then
+            call RemoveItem(obj)
+        endif
+        set obj = null
+    endif
+endfunction
+
 function D1LabScepter takes nothing returns nothing
     local integer i = 0
     local integer free = -1
@@ -297,6 +319,7 @@ function D1LabReady takes nothing returns nothing
     if D1LAB_STAFF then
         call D1LabScepter()
     endif
+    D1LAB_ITEMS
     if D1LAB_SOULS > 0 and GetUnitAbilityLevel(D1LabHero, 'A0BR') > 0 then
         call SetUnitAbilityLevel(D1LabHero, 'A0CQ', D1LAB_SOULS + 1)
         call SaveInteger(udg_Hashtable, GetHandleId(D1LabHero), udg_KEY_SoulCount, D1LAB_SOULS + 1)

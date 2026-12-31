@@ -64,7 +64,7 @@ def instrument(body):
                 .replace(init, init + "\r\n    call TimerStart(CreateTimer(), .5, true, function D1LabChoose)"))
 
 
-def choose(template, codes, plans, hero, level, manual=False, *, target="H000", gap=450, souls=0, ranks=None, flags=()):
+def choose(template, codes, plans, hero, level, manual=False, *, target="H000", gap=450, souls=0, ranks=None, flags=(), items=()):
     require(hero in codes and 1 <= level <= 25, "Invalid practice selection")
     plan = [] if manual else plans[hero][:level]
     if ranks:
@@ -74,12 +74,14 @@ def choose(template, codes, plans, hero, level, manual=False, *, target="H000", 
     for flag in ["staff", "pack", "counter", "immune", "night"]:
         template = template.replace("D1LAB_" + flag.upper(), str(flag in flags).lower())
     calls = "\r\n    ".join(f"call SelectHeroSkill(D1LabHero, '{k}')" for k in plan if k)
+    item_calls = "\r\n    ".join(f"call D1LabGiveItem({k})" for k in items if k)
     return (template.replace("D1LAB_SLOT", str(codes.index(hero) + 1))
                     .replace("D1LAB_ID", hero)
                     .replace("D1LAB_TARGET", target)
                     .replace("D1LAB_GAP", str(gap))
                     .replace("D1LAB_SOULS", str(souls))
                     .replace("D1LAB_LEARN", calls)
+                    .replace("D1LAB_ITEMS", item_calls)
                     .replace("D1LAB_LEVEL", str(level)).encode("utf8"))
 
 
