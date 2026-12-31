@@ -41,6 +41,24 @@ func visible_at(p: Vector2) -> bool:
 	return team().visible_at(p)
 
 
+func sees(owner: Dictionary, target: Dictionary) -> bool:
+	# A scout can reveal a target, but a targeted cast still needs a clear
+	# line from its caster until release. Do not alter travelling projectiles.
+	if owner.id==hero.id and owner.cast!="" and owner.cast_id==target.id and is_blocked(owner.pos,target.pos):
+		return false
+	return super(owner,target)
+
+
+func _position_for_spell(dt: float) -> void:
+	if approach.id>0:
+		var target := enemy(approach.id)
+		if not target.is_empty() and visible_at(target.pos) and not target.get("item_invulnerable",false) and is_blocked(hero.pos,target.pos):
+			approach.point = target.pos
+			if dt>0: _walk(hero,target.pos,loadout.stats.speed*SCALE,dt)
+			return
+	super(dt)
+
+
 func _walk(u: Dictionary, goal: Vector2, speed: float, dt: float) -> void:
 	if u.id==hero.id:
 		var world = team()

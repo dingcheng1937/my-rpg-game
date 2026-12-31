@@ -16,7 +16,7 @@ func _check(ok: bool, reason: String) -> void:
 
 func _initialize() -> void:
 	await process_frame
-	for test in [_timing,_release,_append_swing,_spells,_approach,_march,_alert]:
+	for test in [_timing,_release,_append_swing,_spells,_cover,_approach,_march,_alert]:
 		_check(test.call()==true,test.get_method()+" completed")
 	print("Survival controls: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
@@ -158,6 +158,33 @@ func _spells() -> bool:
 			b.command(action,p,u.id)
 			b.step(2*b.DT)
 			_check(h.cast=="" and h.mp==h.max_mp and h.cd[0]==0 and b.effects.is_empty(),action+" cancels pending spell without payment")
+	return true
+
+
+func _cover() -> bool:
+	for dodge in [false,true]:
+		var b := _range(2,210.0)
+		var h := b.hero
+		var u := b.enemies[0]
+		h.build.known[b.Book.HUSH] = 1
+		h.build.slots[1] = b.Book.HUSH
+		h.build.sync_skills()
+		b.obstacles.append({"kind":"rock","pos":h.pos+Vector2(99,48 if dodge else 0),"radius":33.0})
+		_check(b.command("skill_1",u.pos,u.id),"start targeted spell order")
+		b.step(b.DT)
+		if dodge:
+			_check(h.cast!="","start in the open")
+			u.pos.y += 86
+			b.step(0.25)
+			_check(b.is_blocked(h.pos,u.pos) and h.cast=="" and h.cd[1]==0 and h.mp==h.max_mp and u.hp==u.max_hp,"cover before release cancels without payment")
+		else:
+			b.select_member(0)
+			b.step(0.2)
+			_check(h.order=="cast" and h.cast=="" and h.cd[1]==0 and u.hp==u.max_hp,"no spell through a rock")
+			for t in 150:
+				b.step(b.DT)
+				if h.cd[1]>0: break
+			_check(h.cd[1]>0 and u.hp<u.max_hp and not b.is_blocked(h.pos,u.pos),"original caster rounds the rock, then releases")
 	return true
 
 
