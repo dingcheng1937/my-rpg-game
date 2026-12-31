@@ -11,6 +11,7 @@ globals
     trigger D1LabHits = null
     real D1LabBegin = 0.
     real D1LabDamage = 0.
+    real D1LabAcquire = 0.
     boolean D1LabSpells = true
     integer D1LabCount = 0
     integer D1LabWait = 0
@@ -123,11 +124,18 @@ endfunction
 function D1LabExtras takes player enemy, real x, real y, real distance returns nothing
     local integer kind = 'ugho'
     local trigger attacks
+    local player ally = udg_SentinelPlayers[2]
     local real a = x + distance / 2. + 105.
     local real b = x - distance / 2. - 140.
     local boolean enabled = IsTriggerEnabled(udg_HeroSelect_HeroEnterTrig)
     if Player_IsSentinel(enemy) then
         set kind = 'esen'
+        set ally = udg_ScourgePlayers[2]
+        if ally == udg_HostPlayer then
+            set ally = udg_ScourgePlayers[1]
+        endif
+    elseif ally == udg_HostPlayer then
+        set ally = udg_SentinelPlayers[1]
     endif
     if D1LabLeft != null then
         call RemoveUnit(D1LabLeft)
@@ -137,8 +145,9 @@ function D1LabExtras takes player enemy, real x, real y, real distance returns n
     set D1LabLeft = CreateUnit(enemy, kind, a, y - 135., 180.)
     set D1LabRight = CreateUnit(enemy, kind, a, y + 135., 180.)
     if D1LabFriend == null then
-        set D1LabFriend = CreateUnit(udg_HostPlayer, 'H001', b, y + 145., 0.)
+        set D1LabFriend = CreateUnit(ally, 'H001', b, y + 145., 0.)
         call SetHeroLevel(D1LabFriend, 6, false)
+        call SuspendHeroXP(D1LabFriend, true)
     endif
     if enabled then
         call EnableTrigger(udg_HeroSelect_HeroEnterTrig)
@@ -156,6 +165,7 @@ function D1LabExtras takes player enemy, real x, real y, real distance returns n
     call TriggerAddAction(attacks, function D1LabBeforeAttack)
     call SaveTriggerHandle(D1LabCasts, 0, 0, attacks)
     set attacks = null
+    set ally = null
     // Other selection callbacks can still select the newly made ally.
     call TimerStart(CreateTimer(), .40, false, function D1LabFocus)
 endfunction
@@ -165,12 +175,15 @@ function D1LabGroup takes real distance returns nothing
     local trigger attacks
     local real x = GetRectCenterX(gg_rct_R049_Y5)
     local real y = GetRectCenterY(gg_rct_R049_Y5)
+    call SinglePlayer_CmdSpawnOff()
+    call SuspendHeroXP(D1LabHero, true)
     if Player_IsScourge(udg_HostPlayer) then
         set enemy = udg_SentinelPlayers[1]
     endif
     if D1LabTarget == null then
         set D1LabTarget = CreateUnit(enemy, 'D1LAB_TARGET', x + distance / 2., y, 180.)
         call SetHeroLevel(D1LabTarget, 10, false)
+        call SuspendHeroXP(D1LabTarget, true)
         set D1LabHits = CreateTrigger()
         call TriggerRegisterUnitEvent(D1LabHits, D1LabTarget, EVENT_UNIT_DAMAGED)
         call TriggerAddAction(D1LabHits, function D1LabOnHit)
@@ -181,6 +194,7 @@ function D1LabGroup takes real distance returns nothing
     endif
     call D1LabRestore(D1LabHero)
     call D1LabRestore(D1LabTarget)
+    call SetUnitAcquireRange(D1LabHero, 0.)
     call PauseUnit(D1LabTarget, not D1LAB_COUNTER)
     if D1LAB_IMMUNE then
         // Unit_IsSpellImmune explicitly checks ACmi in this map.
@@ -199,6 +213,7 @@ function D1LabGroup takes real distance returns nothing
     call SetUnitX(D1LabTarget, x + distance / 2.)
     call SetUnitY(D1LabTarget, y)
     call SetUnitFacing(D1LabHero, 0.)
+    call IssueImmediateOrder(D1LabHero, "holdposition")
     call SetUnitFacing(D1LabTarget, 180.)
     if D1LAB_COUNTER then
         call IssueTargetOrder(D1LabTarget, "attack", D1LabHero)
@@ -213,9 +228,13 @@ function D1LabGroup takes real distance returns nothing
 endfunction
 
 function D1LabCommand takes nothing returns nothing
-    local string cmd = GetEventPlayerChatString()
+    local string cmd = StringCase(GetEventPlayerChatString(), false)
     if cmd == "-home" then
         set D1LabSpells = false
+        call SetUnitAcquireRange(D1LabHero, D1LabAcquire)
+        call IssueImmediateOrder(D1LabHero, "stop")
+        call SinglePlayer_CmdSpawnOn()
+        call SuspendHeroXP(D1LabHero, false)
         call D1LabRestore(D1LabHero)
         if Player_IsSentinel(udg_HostPlayer) then
             call SetUnitPosition(D1LabHero, GetRectCenterX(gg_rct_R010_O4), GetRectCenterY(gg_rct_R010_O4))
@@ -225,6 +244,8 @@ function D1LabCommand takes nothing returns nothing
         call PanCameraToTimedForPlayer(udg_HostPlayer, GetUnitX(D1LabHero), GetUnitY(D1LabHero), 0.)
     elseif cmd == "-auto" then
         set D1LabSpells = false
+        call SetUnitAcquireRange(D1LabHero, D1LabAcquire)
+        call IssueImmediateOrder(D1LabHero, "stop")
         call D1LabTell("Auto attack on. Use -lab to reset.")
     elseif cmd == "-souls" then
         call D1LabSouls()
@@ -250,6 +271,7 @@ function D1LabReady takes nothing returns nothing
         call SetHeroLevel(D1LabHero, D1LAB_LEVEL, false)
     endif
     D1LAB_LEARN
+    set D1LabAcquire = GetUnitAcquireRange(D1LabHero)
     set D1LabClock = CreateTimer()
     set D1LabCasts = InitHashtable()
     call TimerStart(D1LabClock, 86400., false, null)
