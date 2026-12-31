@@ -278,7 +278,9 @@ func _action(action: String, value = 0) -> void:
 		"staff":
 			field.scepter = not field.scepter
 			reset_field()
-		"souls": field.Kits.set_souls(field, 36 if field.state.souls == 0 else 0)
+		"souls":
+			field.state.erase("trial")
+			field.Kits.set_souls(field, 36 if field.state.souls == 0 else 0)
 		"attack":
 			field.state.erase("trial")
 			field.attack(stage.aim,stage.locked)
@@ -314,7 +316,7 @@ func launch_map() -> void:
 	pending = false
 	if failure == "":
 		field.paused = true
-		notify("原图正在加载 · 进入后按任意键，回到训练场后按空格继续", 12.0)
+		notify("已启动原图 · 加载完按任意键，回到训练场后按空格继续", 6.0)
 	else:
 		notify(failure,6.0)
 
@@ -509,9 +511,8 @@ func _summary() -> void:
 	var verdict := ""
 	if not trial.is_empty() and toast_time<=0 and shortcut<0:
 		var c: Dictionary = Samples.CASES[trial.index]
-		var mode := "计算" if c.get("calculated",false) else "原图"
 		verdict = Samples.result(field)
-		info = "%s   ·   %s%s   ·   %s" % [c.title,mode,Samples.expectation(c),verdict]
+		info = "%s   ·   原图%s   ·   %s" % [c.title,Samples.expectation(c),verdict]
 	write(439,646,info,15,GREEN if verdict=="与样例一致" else WHITE,532)
 	var sub := "靶子  %s   ·   护甲 %.2f   ·   魔抗 %d%%" % [field.dummy.name,field.armor(field.dummy),roundi(field.resistance(field.dummy)*100)]
 	if field.state.has("last"):
@@ -523,7 +524,11 @@ func _summary() -> void:
 		if not classic:
 			for i in c.steps: keys += hotkey(i)+" "
 		var suffix := "攻击 +%d" % field.stat(field.hero,"dmg") if c.has("attack") else "命中 %d 次" % field.hits
-		sub = "%s     耗蓝 %d / %d     %s     F5 重试    Esc 退出" % [keys,trial.spent,c.mana,suffix]
+		var extra := "Esc 退出"
+		if c.has("cast_time"):
+			var timing := "–" if trial.delays.is_empty() else "%.3f" % trial.delays[-1]
+			extra = "出手 %s / %.3f 秒" % [timing,c.cast_time]
+		sub = "%s    耗蓝 %d / %d    %s    %s    F5 重试" % [keys,trial.spent,c.mana,suffix,extra]
 	write(439,676,sub,14,MUTED,534)
 	draw_line(Vector2(981,629), Vector2(981,689), HAIR)
 	for i in 2:

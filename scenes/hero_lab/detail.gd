@@ -79,18 +79,17 @@ func _draw() -> void:
 			write(267,199,"试放会自动发出指令。手动只载入条件，按对应经典键位重试。",15,WHITE,750)
 			for i in app.Samples.CASES.size():
 				var c: Dictionary = app.Samples.CASES[i]
-				var y: int = 214+i*47
-				panel(Rect2(267,y,744,43),PLATE)
-				draw_picture(app.Stage.figure(c.hero),Rect2(272,y+1,40,40))
+				var y: int = 211+i*42
+				panel(Rect2(267,y,744,39),PLATE)
+				draw_picture(app.Stage.figure(c.hero),Rect2(274,y+1,36,36))
 				write(318,y+27,c.title,16,WHITE,176)
 				write(501,y+27,"Lv. %d" % c.lv,14,MUTED,47)
 				write(554,y+27,str(c.gap)+" 距离",14,MUTED,73)
 				write(632,y+27,c.keys,14,GOLD,68)
-				var source := "计算" if c.get("calculated",false) else "原图"
-				write(704,y+27,source+app.Samples.expectation(c),14,GREEN,144)
-				btn(Rect2(854,y+5,68,33),"手动","practice",i)
-				btn(Rect2(930,y+5,74,33),"试放","demo",i,true)
-			write(267,569,"原图值取自本机 6.83d Open 练习副本。影魔一行按伤害和魔抗计算。",15,GOLD,742)
+				write(704,y+27,"原图"+app.Samples.expectation(c),14,GREEN,144)
+				btn(Rect2(854,y+3,68,33),"手动","practice",i)
+				btn(Rect2(930,y+3,74,33),"试放","demo",i,true)
+			write(267,569,"原图值取自本机 6.83d Open 练习。出手时间按本轮 / 原图显示，允许相差一帧。",15,GOLD,742)
 			write(267,596,"本轮用训练场实际结算。按 F5 重试，Esc 退出对照。右上角可进入原图复测。",14,MUTED,744)
 		"target_cast":
 			var side = f.opponent if f.opponent else target_preview

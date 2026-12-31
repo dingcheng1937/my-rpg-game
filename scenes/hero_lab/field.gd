@@ -544,6 +544,7 @@ func _release() -> void:
 	state.last = event
 	if state.has("trial"):
 		state.trial.spent += event.cost
+		state.trial.delays.append(event.delay)
 		state.trial.orders.append(Kits.RAZES.find(o.id) if o.id in Kits.RAZES else o.slot)
 	Secondary.announce(self,o)
 	note("%s   %.2f 秒   %d → %d 蓝" % [Secondary.prefix(self)+o.name, event.delay, roundi(before), roundi(hero.mp)])

@@ -38,7 +38,18 @@ func run() -> void:
 		for j in c.steps:
 			check(f.cast(j),c.title+" cast")
 			f.advance(57)
+		f.advance(120)
 		check(Samples.result(f)=="与样例一致",c.title+" manual "+Samples.result(f))
+		if c.has("cast_time"):
+			check(f.state.trial.delays.size()==c.steps.size(),"records each release")
+			f.state.trial.delays[0] = c.cast_time+0.05
+			check(Samples.result(f)=="出手时间不同","detect timing mismatch even with correct damage")
+	Samples.setup(f,7,false)
+	check(f.state.souls==36 and f.stat(f.hero,"dmg")==72 and f.cast(3),"36 souls")
+	f.advance(127)
+	check(Samples.result(f)=="结算中","do not report mismatch while souls are in flight")
+	f.advance(60)
+	check(f.hits==3 and f.total==360 and Samples.result(f)=="与样例一致","three soul waves")
 	Samples.setup(f,0,true)
 	Samples.cancel(f)
 	f.advance(100)

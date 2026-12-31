@@ -60,6 +60,18 @@ func run() -> void:
 	check(lab.field.total==337.5,"repeat with manual G")
 	lab._key(KEY_ESCAPE)
 	check(not lab.field.state.has("trial"),"exit comparison")
+	lab._key(KEY_F2)
+	await process_frame
+	await process_frame
+	click(Vector2(962,526))
+	lab.field.advance(204)
+	check(lab.field.state.souls==36 and lab.field.total==360 and lab.Samples.result(lab.field)=="与样例一致","launch eighth replay")
+	await snapshot("requiem")
+	lab._key(KEY_F5)
+	check(lab.field.state.souls==36 and lab.field.hits==0,"manual retry restores 36 souls")
+	lab._key(KEY_R)
+	lab.field.advance(178)
+	check(lab.field.hits==3 and lab.field.total==360,"manual requiem")
 	lab.sample(1,false)
 	check(lab.field.scepter,"staff scenario")
 	lab.select("Nfir")
