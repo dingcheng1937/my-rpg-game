@@ -423,7 +423,7 @@ func stop() -> void:
 
 
 func move(point: Vector2) -> void:
-	if paused or not alive(hero): return
+	if paused or not alive(hero) or has(hero,"决斗"): return
 	stop()
 	move_to = point
 	walking = true
@@ -462,6 +462,10 @@ func walk_step(u: Dictionary, to: Vector2, distance_left: float) -> void:
 		var t: float = clampf((next-state.wall.a).dot(axis),0,ab.length())
 		var close: Vector2 = state.wall.a+axis*t
 		if next.distance_to(close)<52 and u.pos.distance_to(close)>next.distance_to(close): return
+	for obstacle in state.get("cogs",[]):
+		if not alive(obstacle) or u==obstacle: continue
+		var d := next.distance_to(obstacle.pos)
+		if d < obstacle.barrier and d < u.pos.distance_to(obstacle.pos): return
 	u.pos = next
 
 
@@ -475,7 +479,7 @@ func attack_damage(u: Dictionary, roll: float, bonus := 0.0) -> float:
 
 func attack() -> bool:
 	if not alive(hero) or not alive(dummy): return fail("请先重置训练")
-	if paused or disabled(hero) or has(hero, "缴械"): return fail("当前不能攻击")
+	if paused or disabled(hero) or has(hero, "缴械") or has(hero,"决斗"): return fail("当前不能攻击")
 	if hero.ready > clock + EPS: return fail("还未到攻击间隔")
 	var reach: float = hero.base.reach + stat(hero, "reach")
 	return _queue({"kind":"attack", "victim":dummy, "point":dummy.pos, "name":"普通攻击",

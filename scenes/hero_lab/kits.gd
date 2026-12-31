@@ -9,6 +9,16 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"N016": preload("res://scenes/hero_lab/kits/brawler.gd"),
+	"Naka": preload("res://scenes/hero_lab/kits/brawler.gd"),
+	"Hlgr": preload("res://scenes/hero_lab/kits/brawler.gd"),
+	"H00Q": preload("res://scenes/hero_lab/kits/brawler.gd"),
+	"H008": preload("res://scenes/hero_lab/kits/brawler.gd"),
+	"E02K": preload("res://scenes/hero_lab/kits/brawler.gd"),
+	"Udre": preload("res://scenes/hero_lab/kits/brawler.gd"),
+	"NC00": preload("res://scenes/hero_lab/kits/brawler.gd"),
+	"O00J": preload("res://scenes/hero_lab/kits/brawler.gd"),
+	"H00T": preload("res://scenes/hero_lab/kits/brawler.gd"),
 	"Otch": preload("res://scenes/hero_lab/kits/quake.gd"),
 	"Ucrl": preload("res://scenes/hero_lab/kits/quake.gd"),
 	"Ofar": preload("res://scenes/hero_lab/kits/quake.gd"),
