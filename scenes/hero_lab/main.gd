@@ -151,7 +151,7 @@ func activate(i: int) -> void:
 	elif s.passive:
 		open_panel("skills")
 	else:
-		field.cast(i,stage.aim)
+		field.cast(i,stage.aim,stage.locked)
 
 
 func _key(code: Key) -> void:
@@ -257,7 +257,7 @@ func _action(action: String, value = 0) -> void:
 			field.scepter = not field.scepter
 			reset_field()
 		"souls": field.Kits.set_souls(field, 36 if field.state.souls == 0 else 0)
-		"attack": field.attack(stage.aim)
+		"attack": field.attack(stage.aim,stage.locked)
 		"cancel":
 			field.stop()
 			stage.aim = Vector2.INF

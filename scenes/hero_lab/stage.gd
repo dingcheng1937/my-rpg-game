@@ -3,6 +3,7 @@ extends "res://scenes/hero_lab/paint.gd"
 const Arena := preload("res://scenes/frontline/arena.gd")
 const Art := preload("res://scenes/frontline/opening_art.gd")
 const Book := preload("res://scenes/hero_lab/book.gd")
+const Companions := preload("res://scenes/hero_lab/companions.gd")
 const Costumes := preload("res://scenes/hero_lab/costumes.gd")
 const PIXELS := {"Nfir":"wind_hunter", "H004":"ninja_mage", "H000":"khan"}
 const CLASSIC := {"Nfir":"影魔", "H004":"火女", "H000":"半人马酋长"}
@@ -20,7 +21,7 @@ var aim := Vector2.INF:
 		locked = {}
 		aim = value
 var hovered := -1
-
+var positions := PackedVector2Array()
 
 
 func _ready() -> void:
@@ -46,8 +47,8 @@ func mark(local: Vector2) -> String:
 	var closest := INF
 	for u in game.units:
 		if not game.alive(u): continue
-		var size_px := 88 if u==game.hero or u==game.dummy else 52
-		var at := screen(u.pos)
+		var size_px := _size_for(u)
+		var at := _place(u)
 		var rect := Rect2(at-Vector2(size_px*0.5,size_px-7),Vector2(size_px,size_px+7))
 		if not rect.has_point(local): continue
 		var d := rect.get_center().distance_to(local)
@@ -66,6 +67,107 @@ static func figure(id: String, pose := "") -> Texture2D:
 	return Costumes.sprite(id,pose)
 
 
+func _size_for(u:Dictionary) -> int:
+	if u==game.hero or u==game.dummy: return 88
+	if u.player or u.kind in ["地卜师","幻象"]: return 56
+	return Companions.size_for(u.name)
+
+
+func _place(u:Dictionary) -> Vector2:
+	var at := screen(u.pos)
+	if u==game.hero or u==game.dummy or game.units.size()<=2: return at
+	var i: int = game.units.find(u)
+	return positions[i] if i>=0 and i<positions.size() else at
+
+
+func _badge(u:Dictionary) -> Rect2:
+	var at := screen(u.pos)
+	var side := -1 if u==game.hero else 1
+	if game.hero.pos.x>game.dummy.pos.x: side *= -1
+	var anchor := size.x/2 + side*maxf(100,absf(at.x-size.x/2))
+	return Rect2(clampf(anchor-86,4,size.x-176),maxf(6,at.y-151),172,71)
+
+
+func _status_area(u:Dictionary) -> Rect2:
+	var x := _badge(u).position.x
+	if game.pack and u==game.hero: x += 28
+	return Rect2(x-8,screen(u.pos).y+22,188,22)
+
+
+func _arrange() -> void:
+	positions.clear()
+	var busy: Array[Rect2] = []
+	for u in [game.hero,game.dummy]:
+		if game.alive(u):
+			busy.append(_badge(u))
+			if not u.buffs.is_empty(): busy.append(_status_area(u))
+		busy.append(Rect2(screen(u.pos)-Vector2(36,78),Vector2(72,88)))
+	# Reserve screen space for distance and life bars. Offsetting a sprite
+	# never changes the simulation's positions, AoE or cast distance.
+	if screen(game.hero.pos).distance_to(screen(game.dummy.pos))>110:
+		busy.append(Rect2(size.x*0.5-30,size.y*0.6+51,60,26))
+	for i in game.units.size():
+		var u: Dictionary = game.units[i]
+		var at := screen(u.pos)
+		var draw_at := at
+		if i>1 and game.alive(u):
+			var w := _size_for(u)*0.88
+			var best := INF
+			for k in range(57):
+				var pt := at
+				if k>0:
+					var level := 1 if k<=8 else (2 if k<=20 else (3 if k<=36 else 4))
+					var count := 4*(1+level)
+					pt += (Vector2.from_angle((k-1)*TAU/count)*Vector2(32,28)*level).round()
+				var cost := at.distance_squared_to(pt)
+				if cost>=best: continue
+				var box := Rect2(pt.x-w/2,pt.y-w,w,w+5)
+				if box.position.y<1 or box.end.y>=size.y-1: cost += 16000
+				for other in busy:
+					if other.intersects(box): cost += other.intersection(box).get_area()*35
+					if cost>=best: break
+				if cost<best:
+					draw_at = pt
+					best = cost
+				if cost==0: break
+			busy.append(Rect2(draw_at.x-w/2,draw_at.y-w,w,w+5))
+		positions.append(draw_at)
+
+
+func _web(at:Vector2) -> void:
+	var c := Color("c6dbea55")
+	var r := 900*zoom
+	for i in 12:
+		var a := Vector2.from_angle(i*TAU/12)*Vector2(r,r*0.68)
+		var b := Vector2.from_angle((i+1)*TAU/12)*Vector2(r,r*0.68)
+		draw_line(at,at+a,c,1.2,true)
+		for factor in [0.14,0.30,0.53,0.78,1.0]:
+			var joint: Vector2 = at+(a+b)*factor*0.46
+			draw_line(at+a*factor,joint,c,1.2,true)
+			draw_line(joint,at+b*factor,c,1.2,true)
+
+
+func _deployments() -> void:
+	var grouped := {}
+	for u in game.units:
+		if u.team!=0 or u.player or u.name=="近战兵" or not game.alive(u): continue
+		var title: String = "幻象" if u.kind=="幻象" else u.name
+		if not grouped.has(title): grouped[title] = {"amount":0,"end":u.until}
+		var row: Dictionary = grouped[title]
+		row.amount += 1
+		row.end = minf(u.until,row.end)
+	if grouped.is_empty(): return
+	var y := 14
+	for key in grouped:
+		var row: Dictionary = grouped[key]
+		var ext := "%d 秒" % ceili(row.end-game.clock) if row.end>0 and row.end-game.clock<500 else ""
+		panel(Rect2(11,y,154,23),Color(DARK,0.78))
+		write(17,y+16,"%s ×%d" % [key,row.amount],13,GREEN,89)
+		write(105,y+16,ext,12,MUTED,54,HORIZONTAL_ALIGNMENT_RIGHT)
+		y += 25
+		if y>114: break
+
+
 func _draw() -> void:
 	if game == null: return
 	if not locked.is_empty() and (not game.alive(locked) or locked not in game.units): aim = Vector2.INF
@@ -74,8 +176,10 @@ func _draw() -> void:
 	focus = (left + right) * 0.5
 	zoom = minf(0.58, minf(670.0 / maxf(1, absf(right.x-left.x)), 180.0 / maxf(1, absf(right.y-left.y))))
 	arena.modulate = Color("808fb3") if game.is_night() else Color("c3cec8")
+	_arrange()
 	var a := screen(left)
 	var b := screen(right)
+	for point in game.state.get("webs",[]): _web(screen(point))
 	for tree in game.state.get("trees",[]): _tree(screen(tree),tree in game.state.get("eyes",[]))
 	for i in 18:
 		var shade := Color(DARK, 0.58 * (1.0-i/18.0) * (1.0-i/18.0))
@@ -113,7 +217,7 @@ func _draw() -> void:
 	_actor(game.dummy, true)
 	_actor(game.hero, true)
 	if not locked.is_empty() and aim.is_finite():
-		_ellipse(screen(aim),49 if locked==game.hero else 33,GOLD,0.08)
+		_ellipse(_place(locked),49 if locked==game.hero else 33,GOLD,0.08)
 		if locked!=game.hero: _target_status(locked)
 	for i in game.state.orbs.size():
 		var orb: int = game.state.orbs[i]
@@ -136,6 +240,7 @@ func _draw() -> void:
 		draw_circle(screen(slug.pos), 5.0, Color("d996ff"))
 	for effect in game.visuals:
 		if effect.kind not in ["warn","wave","ring","cast","strip","zone"]: _effect(effect)
+	if minf(a.x,b.x)>260: _deployments()
 	if game.paused:
 		panel(Rect2(0,0,size.x,size.y), Color(DARK,0.48))
 		center(Rect2(0,0,size.x,size.y), "已暂停     空格继续", 22, WHITE, true)
@@ -182,13 +287,18 @@ func _ellipse(at: Vector2, radius: float, tint: Color, alpha: float) -> void:
 
 
 func _actor(u: Dictionary, major: bool) -> void:
-	var at := screen(u.pos)
+	var at := _place(u)
+	if at.distance_to(screen(u.pos))>4:
+		draw_line(screen(u.pos),at,Color(DARK,0.54),1.5,true)
 	var accent := GREEN if u.team == 0 else RED
-	var scale_px := 88 if major else 52
+	var scale_px := _size_for(u)
 	var tint := Color.WHITE if game.alive(u) else Color("9a9a9a80")
 	var bob := sin(game.clock * 3.0 + u.team * 1.7) * 2
 	var px := at + Vector2(0,bob)
-	var casting: bool = u == game.hero and not game.action.is_empty() and game.action.has("release")
+	var order: Dictionary = game.action if u==game.hero else {}
+	if game.opponent and u==game.dummy: order = game.opponent.action
+	if game.copied and u==game.hero and not game.copied.action.is_empty(): order = game.copied.action
+	var casting: bool = not order.is_empty() and order.has("release")
 	var attack_pose := false
 	for effect in game.visuals:
 		if game.clock - effect.start < 0.22 and effect.a == u.pos:
@@ -203,24 +313,23 @@ func _actor(u: Dictionary, major: bool) -> void:
 	draw_arc(Vector2.ZERO, scale_px*0.42, 0, TAU, 45, accent, 3, true)
 	draw_set_transform(Vector2.ZERO)
 	var is_hero: bool = u.player or u.kind in ["地卜师","幻象"]
-	var tex := figure(u.code,pose) if is_hero else Art.sprite("outrunner")
-	if is_hero and not PIXELS.has(u.code): scale_px = 88 if major else 56
+	if not is_hero and not attack_pose and bob>0: pose = "up"
+	var tex := figure(u.code,pose) if is_hero else Companions.sprite(u.name,pose)
+	if game.has(u,"元素分离"): tint.a *= 0.21
 	if u.kind == "幻象": tint = Color("95cbffbb")
 	if game.has(u,"隐身") or game.has(u,"幽灵漫步"): tint.a *= 0.55
-	if game.has(u,"吹起"): px.y -= 23
+	if game.has(u,"吹起") or game.has(u,"隔空取物"): px.y -= 23
 	draw_picture(tex, Rect2(px.x-scale_px/2,px.y-scale_px+7,scale_px,scale_px), tint, u.dir.x < 0)
 	if not game.alive(u):
 		center(Rect2(px.x-48,px.y-60,96,28),"已倒下",16,RED,true)
 		return
 	if game.has(u, "魔免") or game.has(u, "无敌"):
-		draw_arc(px - Vector2(0,35), 49, 0, TAU, 54, GOLD, 2, true)
+		draw_arc(px-Vector2(0,scale_px*0.4),scale_px*0.55,0,TAU,54,GOLD if major else Color(GOLD,0.44),2 if major else 1,true)
 	if major:
 		var name0: String = CLASSIC.get(u.code, u.name)
-		var side := -1 if u == game.hero else 1
-		if game.hero.pos.x > game.dummy.pos.x: side *= -1
-		var badge_x := size.x / 2 + side * maxf(100, absf(at.x - size.x / 2))
-		var x := clampf(badge_x-86, 4, size.x-176)
-		var y := maxf(6, at.y-151)
+		var badge := _badge(u)
+		var x := badge.position.x
+		var y := badge.position.y
 		panel(Rect2(x,y,172,51),Color(DARK,0.87), Color(HAIR,0.86))
 		write(x+8,y+18, name0, 14, WHITE, 108)
 		write(x+113,y+18,"Lv. %d" % u.level,13,GOLD,51,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -236,26 +345,28 @@ func _actor(u: Dictionary, major: bool) -> void:
 		if casting:
 			var full := Rect2(at.x-64,at.y+12,128,6)
 			panel(full,DARK)
-			full.size.x *= clampf((game.clock-game.action.at)/maxf(0.01,game.action.delay),0,1)
+			full.size.x *= clampf((game.clock-order.at)/maxf(0.01,order.delay),0,1)
 			draw_rect(full,GOLD)
 		var status := []
 		for tag in u.buffs:
 			if not game.has(u, tag): continue
 			var remaining: float = u.buffs[tag].until - game.clock
-			var suffix := " %.1f" % remaining if remaining < 99 else ""
+			var suffix := " %.1f" % remaining if remaining<99 and u.buffs[tag].get("duration",1)>0.31 else ""
 			if tag == "炽魂": suffix = " ×%d" % int(game.stat(u,"stacks")) + suffix
 			if tag == "支配死灵": suffix = " ×%d" % game.state.souls
 			if tag == "元素":
 				for orb in game.state.orbs: suffix += ["冰","雷","火"][orb]
 			status.append(tag + suffix)
 		if not status.is_empty():
-			var strip := Rect2(x-8, at.y+22, 188, 22)
-			if game.pack and u==game.hero: strip.position.x += 28
+			var strip := _status_area(u)
 			panel(strip, Color(DARK,0.82))
 			center(strip, "  ".join(status.slice(-2)), 13, GOLD)
 	else:
-		panel(Rect2(at.x-24,at.y-53,48,4),DARK)
-		draw_rect(Rect2(at.x-24,at.y-53,48*u.hp/u.max_hp,4),accent)
+		var width := minf(48,scale_px*0.9)
+		var bar := Rect2(at.x-width/2,at.y-scale_px+2,width,4)
+		panel(bar,DARK)
+		bar.size.x *= clampf(u.hp/u.max_hp,0,1)
+		draw_rect(bar,accent)
 
 
 func _effect(e: Dictionary) -> void:

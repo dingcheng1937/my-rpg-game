@@ -47,6 +47,7 @@ var message := ""
 var move_to := Vector2.ZERO
 var walking := false
 var generation := 0
+var unit_serial := 0
 var random := RandomNumberGenerator.new()
 var core := Core.new()
 var behavior
@@ -87,9 +88,15 @@ func learn(i: int) -> bool:
 	return true
 
 
+func next_unit_id() -> int:
+	if owner_field: return owner_field.get_ref().next_unit_id()
+	unit_serial += 1
+	return unit_serial
+
+
 func unit(id: String, lv: int, build: Array, team: int, pos: Vector2, staff := false, plus := 0) -> Dictionary:
 	var base := Book.stats(id, lv, build, staff, plus)
-	var u := {"code":id, "name":Book.HEROES[id].name, "team":team, "pos":pos, "level":lv, "base":base,
+	var u := {"uid":next_unit_id(),"code":id, "name":Book.HEROES[id].name, "team":team, "pos":pos, "level":lv, "base":base,
 		"attribute":{"力量":"str","敏捷":"agi","智力":"int"}[Book.HEROES[id].attribute],
 		"hp":float(base.hp), "max_hp":float(base.hp), "mp":float(base.mp), "max_mp":float(base.mp),
 		"armor":float(base.armor), "resist":0.25, "buffs":{}, "ready":0.0, "player":true,
@@ -261,7 +268,7 @@ func every(count: int, interval: float, perform: Callable, first := -1.0) -> voi
 
 func buff(u: Dictionary, tag: String, duration: float, mods := {}) -> void:
 	if not alive(u): return
-	u.buffs[tag] = {"until":clock + duration, "mods":mods}
+	u.buffs[tag] = {"until":clock + duration, "duration":duration, "mods":mods}
 
 
 func has(u: Dictionary, tag: String) -> bool:
@@ -395,7 +402,7 @@ func fail(reason: String) -> bool:
 	return false
 
 
-func cast(i: int, point := Vector2.INF) -> bool:
+func cast(i: int, point := Vector2.INF, selected := {}) -> bool:
 	if i < 0 or i >= casts.size(): return false
 	if paused: return fail("训练已暂停")
 	if not alive(hero): return fail("英雄已倒下，请重置")
@@ -403,7 +410,7 @@ func cast(i: int, point := Vector2.INF) -> bool:
 	var s: Dictionary = casts[i].duplicate()
 	if owner_field and not reversed: s.point = minf(0.1,s.point)
 	if s.has("stolen") and copied:
-		if not Secondary.issue(self,copied,s.stolen,point): return false
+		if not Secondary.issue(self,copied,s.stolen,point,selected): return false
 		if not action.is_empty(): action = {}
 		walking = false
 		return true
@@ -414,7 +421,7 @@ func cast(i: int, point := Vector2.INF) -> bool:
 	if not Core.can_pay(hero, s.cost): return fail("魔法不足，还需 %d" % ceili(s.cost - hero.mp))
 	var automatic := not point.is_finite()
 	if automatic: point = dummy.pos
-	var v := nearest(point)
+	var v := dummy if automatic and alive(dummy) else nearest(point)
 	if s.target == "ally":
 		v = ally() if automatic else nearest(point,0)
 	elif s.target == "any" and not automatic:
@@ -422,6 +429,8 @@ func cast(i: int, point := Vector2.INF) -> bool:
 		if alive(friend) and (not alive(v) or point.distance_to(friend.pos)<point.distance_to(v.pos)):
 			v = friend
 	var track: bool = s.target in ["unit","ally","any"]
+	if track and alive(selected) and selected in units:
+		if s.target=="any" or selected.team==int(s.target=="unit"): v = selected
 	if v.is_empty():
 		if track: return fail("需要存活的目标，请重置")
 		v = dummy
@@ -550,8 +559,9 @@ func attack_damage(u: Dictionary, roll: float, bonus := 0.0) -> float:
 	return (roll+stat(u,"dmg")+bonus) * maxf(0.0,1.0+stat(u,"attack"))
 
 
-func attack(point := Vector2.INF) -> bool:
+func attack(point := Vector2.INF, selected := {}) -> bool:
 	var foe := nearest(point) if point.is_finite() else dummy
+	if alive(selected) and selected in units and selected.team==1: foe = selected
 	if not alive(hero) or not alive(foe): return fail("请先重置训练")
 	if paused or disabled(hero) or has(hero, "缴械") or has(hero,"决斗"): return fail("当前不能攻击")
 	if hero.ready > clock + EPS: return fail("还未到攻击间隔")

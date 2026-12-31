@@ -52,10 +52,10 @@ static func tick(field,side) -> void:
 	flip(side)
 
 
-static func issue(field,side,index:int,point:Vector2) -> bool:
+static func issue(field,side,index:int,point:Vector2,selected:={}) -> bool:
 	if field.paused: return field.fail("训练已暂停")
 	flip(side)
-	var ok: bool = side.cast(index,point)
+	var ok: bool = side.cast(index,point,selected)
 	flip(side)
 	if not ok: return field.fail(side.message)
 	field.message = ("靶子 · " if side.reversed else "窃取 · ")+side.message
