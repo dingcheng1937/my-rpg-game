@@ -9,6 +9,12 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"Emoo": preload("res://scenes/hero_lab/kits/wild.gd"),
+	"N01O": preload("res://scenes/hero_lab/kits/wild.gd"),
+	"Emns": preload("res://scenes/hero_lab/kits/wild.gd"),
+	"H00A": preload("res://scenes/hero_lab/kits/wild.gd"),
+	"Npbm": preload("res://scenes/hero_lab/kits/wild.gd"),
+	"H00D": preload("res://scenes/hero_lab/kits/wild.gd"),
 	"O01F": preload("res://scenes/hero_lab/kits/link.gd"),
 	"E02X": preload("res://scenes/hero_lab/kits/link.gd"),
 	"H00S": preload("res://scenes/hero_lab/kits/spirit.gd"),

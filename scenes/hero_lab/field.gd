@@ -449,7 +449,7 @@ func _approach(dt: float) -> bool:
 		o.point = o.victim.pos
 	var diff: Vector2 = o.point - hero.pos
 	if o.reach > 0 and diff.length() > o.reach + EPS:
-		if has(hero, "缠绕"): return false
+		if has(hero, "缠绕") or has(hero,"发芽"): return false
 		if dt > 0: walk_step(hero,o.point,minf(diff.length() - o.reach, speed(hero) * dt))
 		hero.dir = diff.normalized()
 		return false
@@ -516,6 +516,7 @@ func speed(u: Dictionary) -> float:
 
 
 func walk_step(u: Dictionary, to: Vector2, distance_left: float) -> void:
+	if has(u,"发芽"): return
 	var next: Vector2 = u.pos.move_toward(to,distance_left)
 	if has(u,"束缚") and u.leash.distance_to(next)>275: return
 	if state.has("fence") and state.fence.until>clock and u.team==1 and not has(u,"魔免"):
@@ -554,7 +555,7 @@ func attack(point := Vector2.INF) -> bool:
 
 func strike(source: Dictionary, v: Dictionary, extra_damage := 0.0, trigger := true) -> void:
 	if not alive(source) or not alive(v) or has(source, "缴械"): return
-	if opponent and source==dummy:
+	if opponent and (source==dummy or source.get("master",{})==dummy):
 		Secondary.flip(opponent)
 		opponent.strike(source,v,extra_damage,trigger)
 		Secondary.flip(opponent)

@@ -307,3 +307,44 @@ static func timed_area(f, at:Vector2, delay:float, radius:float, tag:String, pow
 		stun:float, tint:Color, kind:=0) -> void:
 	f.fx("warn",at,at,radius,tint,delay)
 	f.after(delay,func(g): g.area(at,radius,power,tag,kind,stun,tint))
+
+
+static func companion(f,label:String,p:Vector2,hp:int,low:int,high:int,seconds:float,
+		reach:float,bat:float,armor:float,speed:int) -> Dictionary:
+	var u: Dictionary = f.summon(label,0,p,hp,low,seconds,reach,bat)
+	u.base.high = high
+	u.base.speed = speed
+	u.armor = armor
+	u.auto = true
+	u.master = f.hero
+	return u
+
+
+static func controlled(f) -> Array:
+	var result := []
+	for u in f.units:
+		if f.alive(u) and u.get("master",{})==f.hero and u.team==0: result.append(u)
+	return result
+
+
+static func convert_creep(f,v:Dictionary,hp:float,limit:int) -> void:
+	if limit>0:
+		var pets := controlled(f)
+		if pets.size()>=limit: pets[0].hp = 0
+	v.team = 0
+	v.auto = true
+	v.master = f.hero
+	v.max_hp += hp
+	v.hp += hp
+	v.erase("hunt")
+	f.fx("ring",v.pos,v.pos,155,NATURE)
+
+
+static func fodder(f,o:Dictionary,team:int) -> bool:
+	var v: Dictionary = o.victim
+	if v.player or v.get("static",false):
+		v = creep(f,team,o.point)
+		if v.is_empty(): return f.fail("需要小兵 · 请启用群体并重置")
+		o.victim = v
+		o.point = v.pos
+	return true
