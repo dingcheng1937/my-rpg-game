@@ -92,6 +92,8 @@ if ($GuardArt) {
     }
 }
 Write-Host "Staged $($seen.Count) files."
+# Keep the per-cast comparison readable on high-DPI desktops.
+$windowMode = if ($HeroLab) { 2 } else { 0 }
 $settings = @"
 config_version=5
 [application]
@@ -103,7 +105,7 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/window_width_override=1152
 window/size/window_height_override=648
-window/size/mode=0
+window/size/mode=$windowMode
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 [rendering]
