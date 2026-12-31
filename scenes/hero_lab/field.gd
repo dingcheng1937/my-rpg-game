@@ -4,6 +4,7 @@ extends RefCounted
 ## on release. The scene only draws the events emitted by this fixed-step clock.
 const Book := preload("res://scenes/hero_lab/book.gd")
 const Core := preload("res://combat/core.gd")
+const Enemies := preload("res://scenes/hero_lab/enemies.gd")
 const Gear := preload("res://scenes/hero_lab/gear.gd")
 const Kits := preload("res://scenes/hero_lab/kits.gd")
 const Secondary := preload("res://scenes/hero_lab/secondary.gd")
@@ -28,6 +29,7 @@ var immune := false
 var counter := false
 var night := false
 var paused := false
+var encounter_mode := false
 var target_code := "H000"
 var hero: Dictionary
 var dummy: Dictionary
@@ -131,6 +133,7 @@ func reset(gap := -1) -> void:
 	total = 0.0
 	received = 0.0
 	paused = false
+	encounter_mode = false
 	walking = false
 	message = ""
 	random.seed = 683
@@ -468,6 +471,7 @@ func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {})
 	if opponent: Secondary.on_hit(self,v,actual,source,kind,label)
 	if not alive(v):
 		note(v.name + " 倒下", PURE)
+		Enemies.on_unit_death(self, v, source)
 		Kits.death(self, v, source)
 	return actual
 
@@ -779,6 +783,7 @@ func advance(frames: int) -> void:
 		run_events()
 		if opponent: Secondary.tick(self,opponent)
 		if copied: Secondary.tick(self,copied)
+		if encounter_mode: Enemies.step_ai(self)
 		for u in units:
 			if not alive(u): continue
 			for key in u.buffs.keys():

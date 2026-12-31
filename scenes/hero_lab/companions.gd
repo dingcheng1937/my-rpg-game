@@ -3,6 +3,16 @@ extends "res://scenes/hero_lab/pixels.gd"
 ## Short-lived creatures have distinct silhouettes, movement and attack poses.
 const TYPES := {
 	"近战兵":["soldier","48779a","d3e7ff",48],
+	"远程兵":["spirit","5273b8","9ce2ff",44],
+	"狗头人长官":["boar","967346","ffe07a",48],
+	"森林巨魔牧师":["ward","3d8a68","9affc2",50],
+	"半人马猎手":["wolf","9b6245","ffd291",54],
+	"半人马可汗":["bear","b35b3a","ffbe5c",68],
+	"地狱熊怪":["bear","943832","ff8d54",66],
+	"萨特苦难使者":["spirit","7f4699","e39cff",58],
+	"枭兽撕裂者":["bird","7c694a","f0db9b",58],
+	"远古黑龙":["bird","363345","ff7c4d",74],
+	"远古花岗岩傀儡":["golem","6e757d","c6d6e3",72],
 	"熊灵":["bear","d9bb92","8be8e1",64],
 	"狼":["wolf","6a7798","f9cf68",49],
 	"豪猪":["boar","9b6753","dfc082",49],
