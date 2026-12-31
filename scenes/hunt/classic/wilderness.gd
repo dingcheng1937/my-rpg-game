@@ -114,7 +114,7 @@ func stun_enemy(u: Dictionary, seconds: float) -> void:
 		cue.emit("interrupt",u.pos,u.pos,0.0)
 	_cancel(u)
 	u.stomp_left = -1.0
-	u.stun = maxf(u.stun,seconds)
+	Core.extend_status(u, "stun", seconds)
 
 
 func _mob_step(u: Dictionary, dt: float) -> void:
@@ -141,7 +141,7 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 			cue.emit("earth",u.pos,hero.pos,STOMP.radius*SCALE)
 			if distance <= STOMP.radius*SCALE and hero.immune<=0 and not hero.get("item_cyclone",false):
 				stop()
-				hero.stun = maxf(hero.stun,STOMP.hero_stun)
+				Core.extend_status(hero, "stun", STOMP.hero_stun)
 				_hurt(STOMP.damage,"战争践踏",true)
 		return
 	if u.kind=="khan" and single_stomp and can_cast and u.stomp_cd<=EPS and hero.immune<=0 \

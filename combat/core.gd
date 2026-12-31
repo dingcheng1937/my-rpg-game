@@ -48,6 +48,12 @@ static func restore(actor, amount: float, mana := false) -> void:
 		actor.hp = minf(actor.max_hp, actor.hp + amount)
 
 
+# Keep admission separate from payment: queued actions can reserve mana
+# and revalidate on release. The caller owns range, targeting and refunds.
+static func can_pay(actor, cost: float, reserved := 0.0) -> bool:
+	return actor.mp >= cost + reserved
+
+
 static func spend(actor, cost: float) -> void:
 	actor.mp -= cost
 
@@ -66,6 +72,17 @@ static func tick_cooldowns(values: Array, dt: float) -> void:
 
 static func tick_status(actor: Dictionary, key: String, dt: float) -> void:
 	actor[key] = maxf(0.0, actor[key] - dt)
+
+
+# Some simulations preserve the negative remainder on the release frame.
+static func advance_cast(actor: Dictionary, dt: float, epsilon: float, clamp_zero := false) -> bool:
+	actor.cast_left -= dt
+	if clamp_zero: actor.cast_left = maxf(0.0, actor.cast_left)
+	return actor.cast_left <= epsilon
+
+
+static func extend_status(actor: Dictionary, key: String, duration: float) -> void:
+	actor[key] = maxf(actor[key], duration)
 
 
 # Animation-driven callers can submit an impact directly. Simulated attacks

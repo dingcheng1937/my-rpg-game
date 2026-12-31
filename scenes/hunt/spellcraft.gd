@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## Shared by both teams. Released spells keep their original ability, power,
 ## team and origin even after a rebinding, disappearance or death.
 const Build = preload("res://scenes/hunt/loadout.gd")
@@ -91,7 +93,7 @@ func _impact(b, h: Dictionary, v: Dictionary, damage: float, label: String, pure
 	if stun > 0:
 		if v.id == b.hero.id:
 			b.stop()
-			v.stun = maxf(v.stun,stun)
+			Core.extend_status(v, "stun", stun)
 		else: b.stun_enemy(v,stun)
 	if h.id != b.hero.id:
 		b.hostile_hit(h,damage,label,pure)

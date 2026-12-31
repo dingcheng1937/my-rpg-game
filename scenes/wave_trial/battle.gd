@@ -400,7 +400,7 @@ func cast(i: int, pos: Vector2) -> void:
 	if cooldowns[i] > 0:
 		message.emit("技能冷却中 · %.1f 秒" % cooldowns[i])
 		return
-	if hero.mp < cost(i):
+	if not Core.can_pay(hero, cost(i)):
 		message.emit("法力不足")
 		return
 	var victim := pick(pos, 38.0) if s.target == "enemy" else {}

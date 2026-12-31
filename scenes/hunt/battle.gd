@@ -391,7 +391,7 @@ func can_aim(i: int) -> bool:
 	if hero.cast_left > SKILL_BUFFER+EPS: return _reject("正在施法")
 	if hero.cd[i] > SKILL_BUFFER+EPS: return _reject("冷却还剩 %.1f 秒" % hero.cd[i])
 	var reserved := cost(SPELL_KEYS.find(hero.cast)) if hero.cast != "" else 0
-	if hero.mp < cost(i)+reserved: return _reject("法力不足")
+	if not Core.can_pay(hero, cost(i), reserved): return _reject("法力不足")
 	return true
 
 
@@ -629,7 +629,7 @@ func stun_enemy(u: Dictionary, seconds: float) -> void:
 	notice.emit(last_event)
 	cue.emit("interrupt",u.pos,u.pos,0.0)
 	_cancel(u)
-	u.stun = maxf(u.stun,seconds)
+	Core.extend_status(u, "stun", seconds)
 
 
 func _shoot(u: Dictionary, target: Dictionary, amount: float, speed: float) -> void:
@@ -691,9 +691,7 @@ func _update_groups(dt: float) -> void:
 		var returned := true
 		for u in group.members:
 			if u.hp <= 0: continue
-			var attack_left: float = u.timer
-			_tick_actor(u,dt)
-			u.timer = maxf(0.0,attack_left-dt*u.get("item_attack_speed",1.0))
+			_tick_actor(u, dt, u.get("item_attack_speed",1.0))
 			if group.active:
 				_active.append(u)
 				_attacker = u

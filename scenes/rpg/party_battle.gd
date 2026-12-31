@@ -129,7 +129,7 @@ func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int)
 		return h.potions > 0 and h.potion_left <= EPS and h.hp < h.max_hp
 	if action == "cast":
 		var price := Combat.price(h.build,h.build.slots[0],maxi(1,h.build.ranks[0]))
-		return h.cd[0] <= EPS and h.mp >= price and h.order != "cast" and not h.pos.is_equal_approx(point)
+		return h.cd[0] <= EPS and Core.can_pay(h, price) and h.order != "cast" and not h.pos.is_equal_approx(point)
 	if action == "attack":
 		var foe := enemy(victim)
 		return not foe.is_empty() and visible_at(foe.pos)
@@ -240,10 +240,9 @@ func _cast_member(h: Dictionary, dt: float) -> void:
 		if not Combat.face(h,h.pos.direction_to(h.goal),dt): return
 		Combat.begin(self,h,0,action,h.goal,-1)
 		h.cast = "q"
-	h.cast_left -= dt
-	if h.cast_left > EPS: return
+	if not Core.advance_cast(h, dt, EPS): return
 	var price := Combat.price(run,action,run.ranks[0])
-	if h.mp >= price and h.cd[0] <= EPS:
+	if Core.can_pay(h, price) and h.cd[0] <= EPS:
 		combat_core.release(h, h.cd, 0, price, row.cd[run.ranks[0]-1])
 		h.mana_spent += price
 		cue_actor = h

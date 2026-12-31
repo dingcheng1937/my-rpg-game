@@ -76,7 +76,7 @@ func use_skill(index: int) -> void:
 	
 	if not skill: return
 	if not selected_enemy: return
-	if curr_mana < skill.mana_cost: return
+	if not Core.can_pay(self, skill.mana_cost): return
 	
 	use_mana(skill.mana_cost)
 	var total_dmg = get_damage(skill.base_dmg)

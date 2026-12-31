@@ -295,7 +295,7 @@ func can_aim(i: int) -> bool:
 	if hero.cast!="": return _reject("正在施法")
 	if loadout.ranks[i]<=0: return _reject("技能尚未学习")
 	if hero.cd[i]>0: return _reject("冷却还剩 %.1f 秒" % hero.cd[i])
-	if hero.mp<cost(i): return _reject("法力不足")
+	if not Core.can_pay(hero, cost(i)): return _reject("法力不足")
 	return true
 
 func aim_error(i: int, point: Vector2, id: int) -> String:
@@ -360,8 +360,7 @@ func _hero_step(dt: float) -> void:
 				_cancel(hero)
 				return
 			hero.aim = victim.pos
-		hero.cast_left -= dt
-		if hero.cast_left <= EPS: _release(SPELL_KEYS.find(hero.cast))
+		if Core.advance_cast(hero, dt, EPS): _release(SPELL_KEYS.find(hero.cast))
 		return
 	if moving:
 		_walk(hero,destination,loadout.stats.speed * Skills.SCALE,dt)
@@ -445,7 +444,7 @@ func stun_enemy(u: Dictionary, seconds: float) -> void:
 		notice.emit(last_event)
 		cue.emit("interrupt",u.pos,u.pos,0.0)
 	_cancel(u)
-	u.stun = maxf(u.stun,seconds)
+	Core.extend_status(u, "stun", seconds)
 
 func _patient(healer: Dictionary) -> Dictionary:
 	var patient := {}
@@ -489,8 +488,7 @@ func _threat_step(u: Dictionary, dt: float) -> void:
 	if u.cast!="slam":
 		u.aim = victim.pos
 		u.dir = u.pos.direction_to(u.aim)
-	u.cast_left -= dt
-	if u.cast_left>EPS: return
+	if not Core.advance_cast(u, dt, EPS): return
 	match u.cast:
 		"heal":
 			var amount: float = minf(victim.max_hp-victim.hp,u.spell_power)
@@ -601,8 +599,8 @@ func _hurt(amount: float, source: String, spell: bool) -> void:
 	last_event = "%s造成 %d 点伤害" % [source,roundi(amount)]
 	cue.emit("hurt",hero.pos,hero.pos,amount)
 
-func _tick_actor(u: Dictionary, dt: float) -> void:
-	Core.tick_status(u, "timer", dt)
+func _tick_actor(u: Dictionary, dt: float, attack_speed := 1.0) -> void:
+	Core.tick_status(u, "timer", dt * attack_speed)
 	Core.tick_status(u, "stun", dt)
 	Core.tick_status(u, "flash", dt)
 	Core.tick_status(u, "recovery", dt)

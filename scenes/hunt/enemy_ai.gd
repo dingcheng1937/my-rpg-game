@@ -217,8 +217,7 @@ static func _rush(b, u: Dictionary, dt: float) -> void:
 		_finish(b,u,0.95,true)
 		return
 	if not u.rushing:
-		u.cast_left -= dt
-		if u.cast_left > b.EPS: return
+		if not Core.advance_cast(u, dt, b.EPS): return
 		u.rushing = true
 		u.cast_time = u.pos.distance_to(u.aim) / 640.0
 		u.cast_left = u.cast_time
@@ -249,8 +248,7 @@ static func advance(b, u: Dictionary, dt: float) -> void:
 	elif u.cast == "snipe" and u.cast_left > SHOT_LOCK:
 		if u.pos != hero: u.dir = u.pos.direction_to(hero)
 		u.aim = lane_end(b,u.pos,u.dir,SHOT_RANGE,0.0)
-	u.cast_left -= dt
-	if u.cast_left > b.EPS: return
+	if not Core.advance_cast(u, dt, b.EPS): return
 	var power: float = u.spell_power
 	if u.cast == "curse" and u.get("veteran",false): power += VETERAN_RUNE_BONUS
 	var damage: float = power * u.get("threat_scale",1.0)

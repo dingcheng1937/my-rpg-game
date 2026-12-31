@@ -647,7 +647,7 @@ func cast_error(u: Dictionary, slot: int) -> String:
 	if u.stun > 0: return "眩晕中，暂时无法施法"
 	var cd: float = (cooldowns if u.team == 0 else rival_cooldowns)[slot]
 	if cd > 0: return "技能冷却中 · %.1f 秒" % cd
-	if u.mp < cost_for(u,slot): return "法力不足，回到己方基地补给"
+	if not Core.can_pay(u, cost_for(u,slot)): return "法力不足，回到己方基地补给"
 	return ""
 
 
@@ -710,10 +710,10 @@ func _casting(u: Dictionary, dt: float) -> bool:
 		u.cast_upgrade = u.scepter
 		if s.target == "ground" and visible_to(0,u):
 			cue.emit("seal_aim" if u.team == 0 else "enemy_seal_aim",u.cast_pos,Vector2.ZERO,s.radius)
-	Core.tick_status(u, "cast_left", dt)
+	var ready := Core.advance_cast(u, dt, 0.00001, true)
 	u.cast_progress = 1.0 - u.cast_left / s.windup
-	if u.cast_left > 0.00001: return true
-	if u.mp < cost_for(u,i) or (s.target == "enemy" and u.cast_upgrade != u.scepter):
+	if not ready: return true
+	if not Core.can_pay(u, cost_for(u,i)) or (s.target == "enemy" and u.cast_upgrade != u.scepter):
 		_cancel_cast(u)
 		return true
 	var aim: Vector2 = from + u.dir * s.reach if s.target == "facing" else u.cast_pos
@@ -800,7 +800,7 @@ func blade_angle(i: int, count: int) -> float:
 
 
 func _stun(u: Dictionary, duration: float) -> void:
-	u.stun = maxf(u.stun,duration)
+	Core.extend_status(u, "stun", duration)
 	u.windup = -1.0
 	u.swing_left = 0.0
 	if u.kind == "hero":

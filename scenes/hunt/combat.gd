@@ -72,15 +72,14 @@ static func cast_step(b, u: Dictionary, dt: float) -> bool:
 	if u.stun>0 or u.get("item_silence",0.0)>0 or (run.free_build and run.slots[slot]!=action):
 		b._cancel(u)
 		return false
-	Core.tick_status(u, "cast_left", dt)
-	if u.cast_left>EPS: return false
+	if not Core.advance_cast(u, dt, EPS, true): return false
 	var rank: int = run.ranks[slot]
 	if rank<=0:
 		b._cancel(u)
 		return false
 	var cost: int = b.cost(slot) if player else price(run,action,rank)
 	var blocked: bool = action==B.THUNDER and (u.was_scepter!=run.stats.scepter or (not run.stats.scepter and victim.get("immune",0.0)>0))
-	if u.mp<cost or blocked or (player and b._mobility_spell(slot) and u.get("item_root",0.0)>0):
+	if not Core.can_pay(u, cost) or blocked or (player and b._mobility_spell(slot) and u.get("item_root",0.0)>0):
 		b._cancel(u)
 		return false
 	b.combat_core.release(u, u.cd, slot, cost, run.skill_rows[action].cd[rank-1])

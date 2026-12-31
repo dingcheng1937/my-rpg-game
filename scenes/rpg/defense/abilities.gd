@@ -103,7 +103,7 @@ func _valid_ability(h: Dictionary, point: Vector2) -> bool:
 	if h.hero_id == Profiles.GUARD:
 		return fire_pos.distance_to(point) <= POST_RANGE and point.is_equal_approx(_outside(point,fire_pos))
 	var action: int = h.build.slots[1]
-	if h.mp < Combat.price(h.build,action,1): return false
+	if not Core.can_pay(h, Combat.price(h.build,action,1)): return false
 	if h.pos.distance_to(point) > Combat.reach(h.build,action)+0.001: return false
 	if action == Book.VAULT:
 		return h.get("item_root",0.0) <= 0 and not point.is_equal_approx(h.pos) and point.is_equal_approx(_outside(point,h.pos))
@@ -155,8 +155,7 @@ func _cast_member(h: Dictionary, dt: float) -> void:
 		if not Combat.face(h,h.pos.direction_to(h.goal),dt): return
 		Combat.begin(self,h,1,action,h.goal,-1)
 		h.cast = "w"
-	h.cast_left -= dt
-	if h.cast_left > EPS: return
+	if not Core.advance_cast(h, dt, EPS): return
 	var price := Combat.price(h.build,action,1)
 	combat_core.release(h, h.cd, 1, price, h.build.skill_rows[action].cd[0])
 	h.mana_spent += price
