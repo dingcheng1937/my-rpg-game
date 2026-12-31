@@ -150,7 +150,7 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 			h.target_id = -1
 	elif action == "potion":
 		var heal := minf(h.max_hp-h.hp,h.max_hp*0.35)
-		h.hp += heal
+		Core.restore(h, heal)
 		h.potions -= 1
 		h.potions_used += 1
 		h.potion_left = POTION_CD
@@ -244,9 +244,8 @@ func _cast_member(h: Dictionary, dt: float) -> void:
 	if h.cast_left > EPS: return
 	var price := Combat.price(run,action,run.ranks[0])
 	if h.mp >= price and h.cd[0] <= EPS:
-		h.mp -= price
+		combat_core.release(h, h.cd, 0, price, row.cd[run.ranks[0]-1])
 		h.mana_spent += price
-		h.cd[0] = row.cd[run.ranks[0]-1]
 		cue_actor = h
 		cue.emit("cast_q",h.pos,h.aim,0.0)
 		magic.release(View.new(self,h),h,action,{})
@@ -262,10 +261,8 @@ func _attack(source: Dictionary, victim: Dictionary, dt: float) -> void:
 	var ally := source.has("party_index")
 	var stats: Dictionary = source.build.stats if ally else source
 	var point: float = maxf(dt,stats.attack_point)
-	source.windup = maxf(0,source.windup)+dt/point
-	if source.windup < 1.0-EPS: return
-	source.windup = -1.0
-	source.timer = (ceili(stats.period/dt-EPS)-ceili(point/dt-EPS)+1)*dt
+	# Party attacks historically round with EPS (1e-5), not the solo 1e-6.
+	if not Core.attack(source, dt, point, stats.period, 1.0-EPS, true, 1.0, EPS): return
 	source.released_at = clock
 	var profile: Dictionary = source.build.profile.roll if ally else source.roll
 	var amount := Combat.damage(roll,profile,stats.dmg)
@@ -315,9 +312,9 @@ func strike(source: Dictionary, victim: Dictionary, amount: float, kind: String)
 func wound(victim: Dictionary, amount: float, label: String, spell: bool) -> void:
 	if victim.hp<=0: return
 	var stats: Dictionary = victim.build.stats
-	var taken: float = amount*(1.0-stats.resistance) if spell else amount/(1.0+0.06*stats.armor)
-	taken = minf(taken,victim.hp)
-	victim.hp -= taken
+	var taken := combat_core.damage(victim, amount,
+		Core.Mitigation.RESISTANCE if spell else Core.Mitigation.ARMOR,
+		stats.resistance if spell else stats.armor)
 	victim.taken += taken
 	victim.flash = 0.16
 	damage_taken[label] = damage_taken.get(label,0.0)+taken

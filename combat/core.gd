@@ -78,11 +78,11 @@ static func windup(actor: Dictionary, progress: float, threshold := 1.0) -> bool
 
 
 static func attack(actor: Dictionary, dt: float, point: float, period: float,
-		threshold: float, quantized := false, speed := 1.0) -> bool:
+		threshold: float, quantized := false, speed := 1.0, tick_epsilon := TICK_EPS) -> bool:
 	if not windup(actor, dt * speed / point, threshold): return false
 	if quantized:
-		var cycle := ceili(period / dt - TICK_EPS)
-		actor.timer = (cycle - ceili(point / dt - TICK_EPS) + 1) * dt
+		var cycle := ceili(period / dt - tick_epsilon)
+		actor.timer = (cycle - ceili(point / dt - tick_epsilon) + 1) * dt
 	else:
 		actor.timer = period - point
 	return true
