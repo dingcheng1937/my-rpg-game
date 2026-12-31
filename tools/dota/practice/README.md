@@ -31,3 +31,14 @@ python tools/dota/practice/build.py --all
 日志记录从施法开始到技能生效事件的间隔、事件前后的魔法值、靶子每次实际受伤和累计伤害。场上所有来源的伤害都计入累计，按来源名和序号区分。持续施法、召唤物、第二段技能有各自的事件。重置站位不会清除所有持续状态，需从完全空白状态比较时重新进图。
 
 [技能次序](../../../data/dota/catalog/hero-skills-683d.json) 按学习面板排列，并与地图原始 `uhab` 集合交叉检查。对照表保留两种版本原始排列。地穴刺客的 `A1H5` 在 6.83d 中为法力燃烧，影魔以影压作为技能组名。
+
+## 核对 Godot 名册
+
+运行 Godot 只需要已生成的[名册](../../../scenes/hero_lab/roster_data.gd)。更新原图、加点顺序或技能表后，在同一台构建机执行 `python tools/dota/practice/catalog.py`。它从原图读取技能键位和英雄别名，通过 YDWE 的单位与技能基础表补齐继承的数值，按地图脚本处理变体精灵入场扣除的 2,000 生命。学习对象与实际施法对象不同时分别记录。该数据不包含人物模型和原图脚本。
+
+```powershell
+python tools/dota/practice/catalog.py --check
+godot --headless --path . --script res://scenes/hero_lab/tests/test_book.gd
+```
+
+名册测试检查所有英雄每级可学技能、技能消耗表长度、阵营和搜索索引，并用原图面板抽查。面板按整点属性计算，神杖提供全属性各 10 点、生命 200 和魔法 150。实战中的临时效果和换形由各自的战斗逻辑计算。
