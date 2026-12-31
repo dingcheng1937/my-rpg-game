@@ -551,8 +551,12 @@ func _fireflies() -> void:
 			if brightness < 0.15: continue
 			var p := Vector2(ix*108+45*sin(phase)+11*cos(phase+_time),
 					iy*104+56*cos(phase*1.7)+6*sin(phase+_time*0.7)).round()
-			draw_circle(p,6,Color(GOLD,brightness*0.15))
-			draw_rect(Rect2(p,Vector2(3,3)),Color("fffab6",brightness*0.9))
+			_firefly(p,brightness)
+
+
+func _firefly(p: Vector2, brightness: float) -> void:
+	draw_circle(p,6,Color(GOLD,brightness*0.15))
+	draw_rect(Rect2(p,Vector2(3,3)),Color("fffab6",brightness*0.9))
 
 
 func _ground_markers() -> void:
@@ -643,14 +647,18 @@ func _chest(chest: Dictionary, near: bool) -> void:
 		_text(box.get_center(),"Lv.%d 宝箱" % chest.level,tint,14)
 
 
+const LABEL_ROWS := [0,-21,21,-42,42,-63,63,-84,84,110,140]
+const LABEL_COLUMNS := [0,20,-20,44,-44,64,-64,88,-88,109,-109,136,-136,164,-164,198,-198]
+
+
 func _place_label(home: Rect2) -> Rect2:
 	var safe := _view.grow(-5)
 	var best := home
 	best.position = home.position.clamp(safe.position,safe.end-home.size)
 	var score := INF
-	for dy in [0,-21,21,-42,42,-63,63,-84,84,110,140]:
+	for dy in LABEL_ROWS:
 		if dy*dy*2 >= score: continue
-		for dx in [0,20,-20,44,-44,64,-64,88,-88,109,-109,136,-136,164,-164,198,-198]:
+		for dx in LABEL_COLUMNS:
 			var test := Rect2(home.position + Vector2(dx,dy),home.size)
 			test.position = test.position.clamp(safe.position,safe.end-test.size).round()
 			# Prefer a label beside its owner over one above another actor.

@@ -2,7 +2,12 @@ extends "res://scenes/rpg/tactics/tactics_field.gd"
 ## The cursor always describes the currently selected caster, but particles
 ## are keyed to the actual source of a released spell.
 const PING_TIME := 0.35
+const Markers = preload("res://scenes/rpg/survival/markers.gd")
 var marks: Array[Dictionary] = []
+var _diamond := Markers.diamond()
+var _mote := Markers.mote(GOLD)
+var _rings := {}
+var _offsets: Array[Vector2] = []
 
 
 # Changing the departure roster only replaces the actors. Reuse this
@@ -17,6 +22,54 @@ class SurvivalFloor extends RangeFloor:
 
 func _make_terrain() -> Terrain:
 	return SurvivalFloor.new()
+
+
+func _firefly(p: Vector2, brightness: float) -> void:
+	draw_texture(_mote,p-Vector2(6,6),Color(1,1,1,brightness))
+
+
+func _gem(p: Vector2, r: float, color: Color) -> void:
+	draw_texture_rect(_diamond,Rect2(p-Vector2.ONE*r,Vector2.ONE*(2*r)),false,color)
+
+
+func _ring(p: Vector2, radius: float, tint: Color, depth := 0.4) -> void:
+	# Keep a bounded set of foot rings. Animated skill ranges stay dynamic.
+	if radius!=roundf(radius) or radius>60 or depth not in [0.4,0.45]:
+		super(p,radius,tint,depth)
+		return
+	var dim := Vector2(radius,radius*depth)
+	if not _rings.has(dim):
+		var loop := PackedVector2Array()
+		for i in 49: loop.append((Vector2.from_angle(i*TAU/48)*dim).round())
+		_rings[dim] = loop
+	draw_set_transform(p)
+	draw_polyline(_rings[dim],Color(tint,0.14),10.0)
+	draw_polyline(_rings[dim],Color(DARK,0.85),5.0)
+	draw_polyline(_rings[dim],tint,2.0)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _place_label(home: Rect2) -> Rect2:
+	# Test the shared label grid in ascending cost order. Near a screen edge
+	# use the full search, which considers clamped positions as well.
+	if _offsets.is_empty():
+		for y in LABEL_ROWS:
+			for x in LABEL_COLUMNS: _offsets.append(Vector2(x,y))
+		_offsets.sort_custom(func(a,c): return a.x*a.x+2*a.y*a.y<c.x*c.x+2*c.y*c.y)
+	var safe := _view.grow(-5)
+	var anchor := home.position.round()
+	for offset in _offsets:
+		var rect := Rect2(anchor+offset,home.size)
+		if not safe.encloses(rect): continue
+		var free := true
+		for avoid in _occupied:
+			if rect.intersects(avoid):
+				free = false
+				break
+		if free:
+			_occupied.append(rect)
+			return rect
+	return super(home)
 
 
 func bind(battle) -> void:

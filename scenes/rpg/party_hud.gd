@@ -277,6 +277,14 @@ func _map_pos(area: Rect2, world: Vector2) -> Vector2:
 	return (MAP.position + (world-area.position) / area.size * MAP.size).round()
 
 
+func _map_sight(_battle, area: Rect2) -> Rect2:
+	return area
+
+
+func _map_obstacle(p: Vector2, tint: Color) -> void:
+	draw_circle(p, 2, tint)
+
+
 func _map(b) -> void:
 	var area := map_region(b)
 	_plate(MAP.grow(5), INK, GOLD if _hover(MAP) else BRASS)
@@ -286,7 +294,7 @@ func _map(b) -> void:
 		draw_rect(Rect2(MAP.position + Vector2(0, 24 * (i + 1)), Vector2(140,1)), Color("ffffff0b"))
 	for tree in b.obstacles:
 		if area.has_point(tree.pos):
-			draw_circle(_map_pos(area,tree.pos), 2, Color("4d6b4d") if tree.kind == "tree" else Color("52656a"))
+			_map_obstacle(_map_pos(area,tree.pos), Color("4d6b4d") if tree.kind == "tree" else Color("52656a"))
 	if b.mode != "practice":
 		var fog: Texture2D = b.exploration.fog()
 		var scale_factor: Vector2 = fog.get_size() / b.WORLD_SIZE
@@ -296,8 +304,9 @@ func _map(b) -> void:
 	if cam.has_area():
 		draw_rect(cam, Color("ffffff1c"))
 		draw_rect(cam, IVORY, false, 1)
+	var sight := _map_sight(b,area)
 	for enemy in b.enemies:
-		if enemy.hp > 0 and area.has_point(enemy.pos) and b.visible_at(enemy.pos):
+		if enemy.hp > 0 and sight.has_point(enemy.pos) and b.visible_at(enemy.pos):
 			_gem(_map_pos(area,enemy.pos), 3, RED)
 	for u in b.party:
 		if u.hp > 0: draw_circle(_map_pos(area,u.pos), 2, MINT)

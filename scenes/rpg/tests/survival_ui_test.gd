@@ -29,7 +29,7 @@ func _initialize() -> void:
 	await process_frame
 	path = "user://survival-ui-%d.cfg" % Time.get_ticks_usec()
 	_spawn()
-	for test in [_entry,_tactical,_camera,_targeting,_travel,_opening,_sockets,_aim_items,_forge,_outcome]:
+	for test in [_entry,_tactical,_camera,_sight,_targeting,_travel,_opening,_sockets,_aim_items,_forge,_outcome]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -214,6 +214,33 @@ func _camera() -> bool:
 	game.cursor = Vector2(0,250)
 	game._process(0.04)
 	_check(game.field.position==old and b.clock==0,"dialog locks camera and orders")
+	return true
+
+
+func _sight() -> bool:
+	var b = game.battle
+	var area: Rect2 = game.hud.map_region(b)
+	var bounds: Rect2 = game.hud._map_sight(b,area)
+	_check(not bounds.has_point(b.SPAWN+Vector2(1350,0)),"distant camps can be skipped")
+	b.party[0].pos = b.SPAWN-Vector2(1200,0)
+	var copy: Dictionary = b.add_companion(b.current(),"illusion",50,15)
+	copy.pos = b.SPAWN+Vector2(1200,0)
+	var ward := {"item":200,"pos":b.SPAWN+Vector2(0,-1050),"until":b.clock+10}
+	b.current().supplies.wards.append(ward)
+	b._project_views()
+	bounds = game.hud._map_sight(b,area)
+	for p in [b.party[0].pos-Vector2(b.Exploration.SIGHT,0),copy.pos+Vector2(b.Exploration.SIGHT,0),ward.pos-Vector2(0,b.Exploration.WARD_SIGHT)]:
+		_check(bounds.has_point(p) and b.visible_at(p),"keep the last visible pixel for every kind of observer")
+	var unseen: Vector2 = b.SPAWN+Vector2(640,-740)
+	_check(bounds.has_point(unseen) and not b.visible_at(unseen),"the space between scouts stays hidden")
+	var f = game.field
+	f._view = Rect2(0,0,1280,540)
+	f._occupied.clear()
+	var home := Rect2(550,200,88,22)
+	var first: Rect2 = f._place_label(home)
+	var second: Rect2 = f._place_label(home)
+	var edge: Rect2 = f._place_label(Rect2(-11,-7,88,22))
+	_check(first==home and not second.intersects(first) and f._view.encloses(edge),"nearby tags never stack or spill off screen")
 	return true
 
 

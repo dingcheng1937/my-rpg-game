@@ -2,6 +2,8 @@ extends "res://scenes/rpg/party_hud.gd"
 const Items = preload("res://scenes/hunt/items.gd")
 const Book = preload("res://scenes/hunt/skill_book.gd")
 const GearArt = preload("res://scenes/hunt/gear_panel.gd")
+const Markers = preload("res://scenes/rpg/survival/markers.gd")
+var _diamond := Markers.diamond()
 const MAGIC := Color("93cfff")
 const AMBER := Color("ffae65")
 const PLUM := Color("cea3ff")
@@ -235,6 +237,25 @@ func _actions(b) -> void:
 func map_target(b, point: Vector2) -> Vector2:
 	if _map_pos(map_region(b),b.FIRE_POS).distance_to(point)<5.0: return b.FIRE_POS
 	return super(b,point)
+
+
+func _gem(p: Vector2, r: int, tint: Color) -> void:
+	draw_texture_rect(_diamond,Rect2(p-Vector2.ONE*r,Vector2.ONE*(2*r)),false,tint)
+
+
+func _map_obstacle(p: Vector2, tint: Color) -> void:
+	draw_rect(Rect2(p-Vector2.ONE*1.5,Vector2(3,3)),tint)
+
+
+func _map_sight(b, area: Rect2) -> Rect2:
+	# Reject distant camps before checking each enemy against every scout.
+	# Keep both edges inclusive for the exact radius test in visible_at.
+	var bounds := Rect2(b.hero.pos,Vector2.ZERO)
+	for u in b.command_units():
+		if u.hp>0: bounds = bounds.expand(u.pos)
+	for ward in b.supplies.wards:
+		if ward.item==200: bounds = bounds.expand(ward.pos)
+	return bounds.grow(maxf(b.Exploration.SIGHT,b.Exploration.WARD_SIGHT)+1.0).intersection(area)
 
 
 func _map(b) -> void:
