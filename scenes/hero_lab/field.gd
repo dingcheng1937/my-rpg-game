@@ -397,7 +397,7 @@ func _approach(dt: float) -> bool:
 	var diff: Vector2 = o.point - hero.pos
 	if o.reach > 0 and diff.length() > o.reach + EPS:
 		if has(hero, "缠绕"): return false
-		if dt > 0: hero.pos = hero.pos.move_toward(o.point, minf(diff.length() - o.reach, speed(hero) * dt))
+		if dt > 0: walk_step(hero,o.point,minf(diff.length() - o.reach, speed(hero) * dt))
 		hero.dir = diff.normalized()
 		return false
 	if diff.length() > EPS and (o.kind == "attack" or o.skill.target not in ["self", "facing", "ally"]):
@@ -452,6 +452,17 @@ func _release() -> void:
 
 func speed(u: Dictionary) -> float:
 	return clampf((u.base.speed + stat(u, "speed")) * (1.0 + stat(u, "move")), 100, 522)
+
+
+func walk_step(u: Dictionary, to: Vector2, distance_left: float) -> void:
+	var next: Vector2 = u.pos.move_toward(to,distance_left)
+	if state.has("wall") and state.wall.expires > clock:
+		var ab: Vector2 = state.wall.b-state.wall.a
+		var axis := ab.normalized()
+		var t: float = clampf((next-state.wall.a).dot(axis),0,ab.length())
+		var close: Vector2 = state.wall.a+axis*t
+		if next.distance_to(close)<52 and u.pos.distance_to(close)>next.distance_to(close): return
+	u.pos = next
 
 
 func attack_period(u: Dictionary) -> float:
@@ -514,7 +525,7 @@ func advance(frames: int) -> void:
 				if disabled(hero): continue
 				if walking and not has(hero, "缠绕"):
 					hero.dir = hero.pos.direction_to(move_to)
-					hero.pos = hero.pos.move_toward(move_to, speed(hero) * TICK)
+					walk_step(hero,move_to,speed(hero)*TICK)
 					if hero.pos.is_equal_approx(move_to): walking = false
 				if not action.is_empty() and _approach(TICK) and not action.is_empty() and clock + EPS >= action.release:
 					_release()
@@ -538,7 +549,7 @@ func _auto(u: Dictionary) -> void:
 	var reach: float = u.base.reach + stat(u, "reach")
 	if diff.length() > reach + EPS:
 		if not has(u, "缠绕") and not u.get("static", false):
-			u.pos = u.pos.move_toward(v.pos, speed(u) * TICK)
+			walk_step(u,v.pos,speed(u)*TICK)
 	elif clock >= u.ready:
 		u.ready = clock + attack_period(u)
 		strike(u, v)

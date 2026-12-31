@@ -9,6 +9,14 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"Otch": preload("res://scenes/hero_lab/kits/quake.gd"),
+	"Ucrl": preload("res://scenes/hero_lab/kits/quake.gd"),
+	"Ofar": preload("res://scenes/hero_lab/kits/quake.gd"),
+	"U00K": preload("res://scenes/hero_lab/kits/quake.gd"),
+	"UC11": preload("res://scenes/hero_lab/kits/quake.gd"),
+	"H06S": preload("res://scenes/hero_lab/kits/quake.gd"),
+	"O015": preload("res://scenes/hero_lab/kits/quake.gd"),
+	"UC91": preload("res://scenes/hero_lab/kits/quake.gd"),
 	"E005": preload("res://scenes/hero_lab/kits/archer.gd"),
 	"Usyl": preload("res://scenes/hero_lab/kits/archer.gd"),
 	"Nbrn": preload("res://scenes/hero_lab/kits/archer.gd"),

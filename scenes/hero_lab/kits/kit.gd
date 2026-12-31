@@ -265,3 +265,27 @@ static func arrows(f, source: Dictionary, main: Dictionary, range_max: float, li
 		projectile(f,source.pos,u,1000,GOLD,func(g,v): g.hit(v,power,"分裂攻击",1,source))
 		limit -= 1
 		if limit<=0: break
+
+
+static func cleave(f, center: Dictionary, radius: float, raw: float, name: String) -> void:
+	for u in f.around(center.pos,radius):
+		if u!=center: f.hit(u,raw,name,2)
+
+
+static func purge(u: Dictionary) -> void:
+	for key in u.buffs.keys():
+		var info: Dictionary = u.buffs[key].mods
+		if key in ["眩晕","冻结","缠绕","睡眠","沉默","变羊","缴械","减速","虚无"] or info.get("move",0)<0 or info.get("ias",0)<0 or info.get("armor",0)<0:
+			u.buffs.erase(key)
+
+
+static func roll_stun(f, v:Dictionary, chance:float, damage:float, duration:float, label:String, kind:=1) -> void:
+	if roll(f,chance):
+		f.hit(v,damage,label,kind)
+		f.disable(v,duration,"眩晕",true)
+
+
+static func timed_area(f, at:Vector2, delay:float, radius:float, tag:String, power:float,
+		stun:float, tint:Color, kind:=0) -> void:
+	f.fx("warn",at,at,radius,tint,delay)
+	f.after(delay,func(g): g.area(at,radius,power,tag,kind,stun,tint))
