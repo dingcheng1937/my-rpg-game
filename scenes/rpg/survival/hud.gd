@@ -18,6 +18,7 @@ const HOLD_POS := Rect2(670,75,82,36)
 const PLANNING := Rect2(763,75,202,36)
 const WARNING := Rect2(977,75,288,36)
 const TRAVEL := Rect2(1130,75,135,36)
+const THREAT_HINTS := {"heal":"治疗 · 打断","rush":"冲锋 · 侧移","snipe":"狙击 · 找掩体","curse":"魔爆 · 离圈","slam":"重击 · 离圈"}
 const COMMANDS := ["bag","forge","library","chest","potion","mana"]
 const TITLES := ["背包  B","商店  G","技能  K","开箱  F","D","T"]
 
@@ -45,6 +46,11 @@ func _companion_box(i: int) -> Rect2:
 	return Rect2(12+i*pitch,565,pitch-3,32)
 
 
+func _hunt_box(i: int) -> Rect2:
+	var offset := 1 if game.battle.incoming!=Vector2.ZERO else 0
+	return Rect2(977,75+(offset+i)*41,288,36)
+
+
 func action_at(p: Vector2) -> Array:
 	if PAUSE_RECT.has_point(p): return ["tactical_pause"]
 	if GUIDE.has_point(p): return ["help"]
@@ -56,8 +62,14 @@ func action_at(p: Vector2) -> Array:
 	if game.tactical_pause and PLANNING.has_point(p): return ["tactical_pause"]
 	if game.battle.incoming!=Vector2.ZERO and WARNING.has_point(p): return ["warning"]
 	if NEXT.has_point(p): return ["camp"]
-	if TRAVEL.has_point(p) and game.battle.incoming==Vector2.ZERO: return ["travel"]
 	var b = game.battle
+	if b.boss_count>0:
+		var n := 0
+		for g in b.squads:
+			if not g.boss or g.members.is_empty(): continue
+			if _hunt_box(n).has_point(p): return ["hunt",g.id]
+			n += 1
+	elif TRAVEL.has_point(p) and b.incoming==Vector2.ZERO: return ["travel"]
 	for i in b.party.size():
 		if _member(i,b.party.size()).has_point(p): return ["select",i]
 	for i in b.item_effects.summons.size():
@@ -257,6 +269,29 @@ func _bearing(origin: Vector2, point: Vector2) -> String:
 	return ["东","东南","南","西南","西","西北","北","东北"][posmod(roundi(angle*4/PI),8)]
 
 
+func _hunters(b) -> void:
+	var n := 0
+	for g in b.squads:
+		if not g.boss or g.members.is_empty(): continue
+		var box := _hunt_box(n)
+		var p := box.get_center()
+		n += 1
+		var lead: Dictionary = g.members.front()
+		var alive: bool = g.captain_id>0
+		var status := "首领  %d%%" % ceili(100.0*lead.hp/lead.max_hp) if alive else "残队"
+		var info := "%s  ·  %d 人" % [status,g.members.size()]
+		var casting := false
+		for u in g.members:
+			if u.cast not in THREAT_HINTS or not b.visible_at(u.pos): continue
+			info = "%s   %.1f 秒" % [THREAT_HINTS[u.cast],maxf(0,u.cast_left)]
+			casting = true
+			break
+		_plate(box,Color("351f25ed") if casting else Color(INK,0.91),GOLD if _hover(box) else (RED if casting else RIM))
+		_label("第 %d 队" % g.get("wave",n),p.x-100,p.y,14,RED,true)
+		_label(info,p.x+39,p.y,15,GOLD if casting else IVORY,true)
+		if alive: _bar(Rect2(box.position.x+8,box.end.y-5,box.size.x-16,3),lead.hp,lead.max_hp,RED,false)
+
+
 func _guide_strip(b) -> void:
 	var target := destination(b)
 	var title := "搜寻营地"
@@ -281,7 +316,8 @@ func _guide_strip(b) -> void:
 		_plate(WARNING,Color("351f25"),RED)
 		_label("追兵将从%s来袭    ·    %d 秒" % [_bearing(b.hero.pos,b.incoming),
 			ceili(b.next_boss_at-b.clock)],1121,93,16,RED,true)
-	else:
+	if b.boss_count>0: _hunters(b)
+	elif b.incoming==Vector2.ZERO:
 		var available: bool = not game.tactical_pause and b.can_speed_up()
 		_plate(TRAVEL,Color("30564b") if b.fast_travel else Color(INK,0.90),GOLD if _hover(TRAVEL) or b.fast_travel else RIM)
 		_label("快进 ×6    L" if b.fast_travel else "赶路快进  L",1197,93,15,GOLD if b.fast_travel else (MINT if available else RIM),true)
@@ -343,7 +379,10 @@ func _prompt(b) -> void:
 	if _hover(STOP): hint = "S 取消移动和未出手的攻击或施法    ·    随后恢复警戒"
 	if _hover(HOLD_POS): hint = "H 守住当前位置    ·    只攻击射程内的敌人"
 	if _hover(NEXT): hint = "点击查看目标    ·    空格回到主控"
-	if _hover(TRAVEL) and b.incoming==Vector2.ZERO: hint = "脱战可选 6 倍速    ·    遭遇敌人或收到预警时自动恢复"
+	if b.boss_count>0:
+		for i in b.boss_count:
+			if _hover(_hunt_box(i)): hint = "点击查看追兵  ·  首领倒下掉箱，清完随从可救一名阵亡队友"
+	elif _hover(TRAVEL) and b.incoming==Vector2.ZERO: hint = "脱战可选 6 倍速    ·    遭遇敌人或收到预警时自动恢复"
 	for i in (0 if b.hero.get("temporary",false) else 6):
 		if _hover(_socket(i)):
 			var id: int = l.slots[i]

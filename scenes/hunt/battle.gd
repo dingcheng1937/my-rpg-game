@@ -94,6 +94,10 @@ func _spawn(boss: bool, old := Vector2.ZERO) -> bool:
 	return true
 
 
+func _squad_focus() -> Vector2:
+	return hero.pos
+
+
 func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp := false) -> Dictionary:
 	_last_squad += 1
 	var chasing_hero := boss and not fixed_camp
@@ -107,10 +111,11 @@ func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp 
 	_by_squad[group.id] = group
 	var roles := Groups.formation(group,_rng) if lineup.is_empty() else lineup
 	var turn := _rng.randf_range(0.0,TAU)
-	if chasing_hero and roles == "BGHC":
+	var focus := _squad_focus()
+	if chasing_hero and roles.begins_with("BGHC"):
 		# Start the caster on a forward flank, within spell range before
 		# the guard can take the first team cast. Vary the approach side.
-		turn = p.direction_to(hero.pos).angle() - TAU*2/3 + (0.82 if turn < PI else -0.82)
+		turn = p.direction_to(focus).angle() - TAU*2/(roles.length()-1) + (0.82 if turn < PI else -0.82)
 	for j in roles.length():
 		var kind: String = Encounters.ROLE[roles[j]]
 		var pos := p
@@ -130,7 +135,7 @@ func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp 
 			u.veteran = chasing_hero and level >= EnemyAI.VETERAN_LEVEL
 			u.threat_scale = EnemyAI.VETERAN_THREAT_SCALE if u.veteran else EnemyAI.ELITE_THREAT_SCALE
 		if j == 0 and group.elite: EnemyAI.equip_captain(u)
-		u.dir = pos.direction_to(hero.pos)
+		u.dir = pos.direction_to(focus)
 		group.members.append(u)
 		enemies.append(u)
 		_by_id[u.id] = u

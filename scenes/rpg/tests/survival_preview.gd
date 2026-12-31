@@ -70,6 +70,24 @@ func _initialize() -> void:
 	b.clock = b.next_boss_at
 	game._process(0.1)
 	await _shot("arrived")
+	var hunt: Dictionary = b.squads.back()
+	var priest: Dictionary = hunt.members[2]
+	priest.pos = b.hero.pos+Vector2(175,-6)
+	hunt.members[0].pos = priest.pos+Vector2(110,72)
+	hunt.members[0].hp *= 0.48
+	priest.victim = b.hero.id
+	b.EnemyAI.begin(b.current(),priest,hunt,hunt.members[0],"heal")
+	game._render(0)
+	await _shot("healer")
+	b.actors[0].deal(hunt.members[0],99999,"pure")
+	b._sweep()
+	if priest.cast=="heal": b._advance_threat(priest,b.DT)
+	b.clock = b.next_boss_at
+	b._schedule()
+	game._render(0)
+	await _shot("remnant")
+	b.growth.pending.clear()
+	b.growth.choices.clear()
 	b.party[2].hp = 0
 	b._check_party()
 	b.rescues = 1

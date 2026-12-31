@@ -453,6 +453,11 @@ func _action(action: Array) -> void:
 		"warning":
 			_following = false
 			_pan(VIEW.get_center()-battle.incoming)
+		"hunt":
+			var g: Dictionary = battle._by_squad.get(action[1],{})
+			if not g.is_empty() and not g.members.is_empty():
+				_following = false
+				_pan(VIEW.get_center()-g.members.front().pos)
 		"stop","stance":
 			attack_aim = false
 			super(action)

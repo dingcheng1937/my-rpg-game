@@ -69,7 +69,7 @@ func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp 
 	var base := Groups.formation(basis,_rng)
 	var roles := base
 	if count>3:
-		roles += "GSG".left(count-3) if level>1 else "G".repeat(count-3)
+		roles += "GSG".left(count-3) if level>1 and not boss else "G".repeat(count-3)
 	elif not boss:
 		roles = base.left(maxi(1,base.length()+count-3))
 	# Keep all four opening boss roles even on a solo run.
@@ -179,7 +179,10 @@ func credit(member: Member, u: Dictionary, group: Dictionary) -> void:
 	kills += 1
 	if u.captain:
 		group.captain_id = -1
-		if group.boss: boss_kills += 1
+		if group.boss:
+			boss_kills += 1
+			if group.members.any(func(v): return v.hp>0):
+				notice.emit("首领已倒下，宝箱已落地  ·  清完随从才能救援")
 		else: captain_kills += 1
 		chests.append({"id":group.id,"pos":u.pos,"tier":group.tier,"level":u.level,
 			"squad_id":group.id,"boss":group.boss})
@@ -242,15 +245,34 @@ func _check_party() -> void:
 		_reward_count = 0
 
 
-func _location(boss: bool, old: Vector2) -> Vector2:
-	# Tie the spawn roll to a stable living roster, never to UI selection.
+func _squad_focus() -> Vector2:
+	# Even the caster's flank and the initial facing must be independent
+	# of portrait selection. Initial camps are made before heroes exist.
 	var living := _living()
-	var anchor := living[hunts % living.size()]
-	var context := {"hero":anchor,"squads":squads,"obstacles":obstacles}
+	return SPAWN if living.is_empty() else living[hunts%living.size()].pos
+
+
+func _outside_sight(p: Vector2, boss: bool) -> bool:
+	# Reject the entire escort ring, including the small fog refresh margin.
+	var radius := 88.0 if boss else 72.0
+	var limit := maxf(620.0 if boss else 0.0,Exploration.SIGHT+radius+6.0)
+	for h in command_units():
+		if h.hp>0 and h.pos.distance_to(p)<=limit: return false
+	# Read the owners directly. A ward can be placed immediately before
+	# this tick, before the next render projection merges the observers.
+	for a in actors:
+		for ward in a.supplies.wards:
+			if ward.item==200 and ward.until>clock and ward.pos.distance_to(p)<=Exploration.WARD_SIGHT+radius:
+				return false
+	return true
+
+
+func _location(boss: bool, old: Vector2) -> Vector2:
+	var context := {"hero":{"pos":_squad_focus()},"squads":squads,"obstacles":obstacles}
 	for attempt in 12:
 		var p := Groups.location(context,_rng,boss,old)
 		if p == Vector2.ZERO: continue
-		if Groups.spaced(p,living,620.0 if boss else 425.0): return p
+		if _outside_sight(p,boss): return p
 	return Vector2.ZERO
 
 
@@ -267,6 +289,7 @@ func _retire_hunt() -> void:
 		u.hp = 0.0
 		_by_id.erase(u.id)
 		enemies.erase(u)
+	_active = _active.filter(func(u): return u.squad_id!=oldest.id)
 	for i in range(bolts.size()-1,-1,-1):
 		var bolt := bolts[i]
 		if not bolt.friendly and bolt.attacker.squad_id == oldest.id: bolts.remove_at(i)
@@ -291,7 +314,7 @@ func _schedule() -> void:
 func _schedule_hunt() -> void:
 	# Reserve a real point before the deadline. Recheck after movement and
 	# camp respawns, keeping the old hunters alive if no safe site is left.
-	if incoming!=Vector2.ZERO and (not Groups.spaced(incoming,_living(),620.0)
+	if incoming!=Vector2.ZERO and (not _outside_sight(incoming,true)
 			or not Groups.spaced(incoming,squads,200.0,"home")
 			or not Groups.spaced(incoming,squads,185.0)):
 		incoming = Vector2.ZERO
@@ -306,6 +329,7 @@ func _schedule_hunt() -> void:
 	var group := _create_squad(incoming,Groups.level_for(self,_rng,true),true)
 	group.departure = clock
 	hunts += 1
+	group.wave = hunts
 	next_boss_at += BOSS_INTERVAL
 	incoming = Vector2.ZERO
 
@@ -340,13 +364,26 @@ func _victim(u: Dictionary) -> Dictionary:
 		var d: float = h.pos.distance_to(u.pos)
 		if h.get("temporary",false):
 			if u.boss and (d>ALERT_RANGE or is_blocked(u.pos,h.pos)): continue
-		elif not u.boss and (h.get("item_hidden",false) or actors[h.party_index].supplies.smoked(actors[h.party_index])): continue
+		elif _concealed(h): continue
 		if not u.boss and (d>Exploration.SIGHT or is_blocked(u.pos,h.pos)): continue
 		if u.get("victim",-1)==h.id: return h
 		if d < distance:
 			best = h
 			distance = d
+	if best.is_empty() and u.boss:
+		# If all heroes vanish the chase continues, without granting an
+		# attack or a targeted cast through smoke or invisibility.
+		for h in party:
+			if h.hp>0 and h.pos.distance_to(u.pos)<distance:
+				best = h
+				distance = h.pos.distance_to(u.pos)
 	return best
+
+
+func _concealed(h: Dictionary) -> bool:
+	if h.get("temporary",false): return false
+	var a := actors[h.party_index]
+	return h.get("item_hidden",false) or a.supplies.smoked(a)
 
 
 func _mob_step(u: Dictionary, dt: float) -> void:
@@ -362,7 +399,7 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 		return
 	u.victim = v.id
 	u.trail = v.pos
-	if is_blocked(u.pos,v.pos) or u.pos.distance_to(v.pos)>Exploration.SIGHT:
+	if _concealed(v) or is_blocked(u.pos,v.pos) or u.pos.distance_to(v.pos)>Exploration.SIGHT:
 		u.windup = -1.0
 		_walk(u,v.pos,u.speed,dt)
 		return
