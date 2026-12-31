@@ -23,7 +23,7 @@ func pulse(f) -> void:
 			f.buff(v,"自然秩序",0.25,{"armor":-v.armor*factor})
 		var where: Vector2 = spirit.pos if f.alive(spirit) else f.hero.pos
 		for u in f.around(where,275):
-			f.buff(u,"削弱魔抗",0.25,{"resist":-u.resist*factor})
+			f.buff(u,"削弱魔抗",0.25,{"base_resist_cut":factor})
 
 
 static func return_to_mark(f) -> void:

@@ -7,7 +7,7 @@ func start(f) -> void:
 	if n>0:
 		match f.code:
 			"Usyl": f.buff(f.hero,"瞄准",99999,{"reach":100*n})
-			"EC77": f.buff(f.hero,"腐蚀外表",99999,{"resist":0.75*(0.05+0.05*n)})
+			"EC77": f.buff(f.hero,"腐蚀外表",99999,{"resist":0.05+0.05*n})
 	pulse(f)
 
 

@@ -1,0 +1,35 @@
+{
+  "_comment": "Known intentional simplifications or 6.83d Open Ver 0.1 map quirks tracked by audit.py.",
+  "roster_overrides": {
+    "O00P:uhpm": "MorphlingUnitFix_OnEnterMap removes 2000 HP via I00E to normalize base HP to 150."
+  },
+  "runtime_overrides": {
+    "Nfir:slot0": "Shadowraze expands into three separate Z/X/C range slots (200/450/700).",
+    "Nfir:slot1": "Shadowraze medium slot occupies button 2.",
+    "Nfir:slot2": "Shadowraze far slot occupies button 3.",
+    "H004:A01P": "Scepter upgrades Laguna Blade range to 900 and adjusts mana cost.",
+    "H00U": "Invoker uses dynamic Q/W/E/R orbs and D/F invoked slots.",
+    "N01O": "Lone Druid swaps skills across True Form / Bear commands.",
+    "N016": "Troll Warlord toggles melee/ranged Whirling Axes.",
+    "H00K": "Techies adds Detonate sub-command.",
+    "N0M0": "Ember Spirit adds Activate Fire Remnant sub-command.",
+    "N0MU": "Earth Spirit adds Stone Remnant sub-command.",
+    "E02X": "Rubick dynamically populates borrowed spell slot.",
+    "O01F": "Io dynamically toggles Spirits In/Out and Break Tether.",
+    "N0MK": "Arc Warden switches control between main hero and Tempest Double.",
+    "H06S": "Kunkka swaps X Marks the Spot to Return while active.",
+    "Otch:A0DH": "6.83d Open Ver 0.1 EchoSlam_OnSpellEffect checks level == 2 twice.",
+    "O00P:A0KX": "Morph toggle uses 0 cooldown instead of base shift interval.",
+    "HC92:A0K9": "Blink Strike uses charge pool (40 mp, 0 cd) in 6.83d.",
+    "Hblm:A2XQ": "Spirit Form real cast cost (100) and cooldown (80/70/60) live in script.",
+    "Hmkg:A04W": "Multicast scales Fireblast mana cost and reduces cooldown.",
+    "Hmkg:A083": "Multicast reduces Bloodlust cooldown.",
+    "Usyl:A2ZO": "Shrapnel uses 3-charge pool (50 mp, 0 cd) in 6.83d.",
+    "H00S:A14O": "Ball Lightning startup mana is 15 + 7% max mana.",
+    "O00J:A1P8": "Charge of Darkness real cooldown is 12s in script.",
+    "E02H:A2XI": "Demonic Purge real cooldown is 50s in script.",
+    "UC76:A02M": "Witchcraft reduces Crypt Swarm mana cost and cooldown.",
+    "UC76:A0P6": "Witchcraft reduces Silence mana cost and cooldown.",
+    "U006:A2ZS": "Spin Web uses charge pool (50 mp, 0 cd) in 6.83d."
+  }
+}

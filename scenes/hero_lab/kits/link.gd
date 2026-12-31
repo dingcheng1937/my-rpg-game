@@ -16,7 +16,7 @@ func pulse(f) -> void:
 			f.refresh_commands()
 		if f.ranks[2] and f.alive(h):
 			for ally in f.around(h.pos,900,0):
-				f.buff(ally,"失效力场",0.3,{"resist":(1-ally.resist)*0.05*f.ranks[2]})
+				f.buff(ally,"失效力场",0.3,{"resist":0.05*f.ranks[2]})
 		return
 	if f.state.has("tether"):
 		var link: Dictionary = f.state.tether

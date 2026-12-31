@@ -38,6 +38,7 @@ var action := {}
 var events := []
 var history := []
 var visuals := []
+var sounds := []
 var clock := 0.0
 var ticks := 0
 var total := 0.0
@@ -118,6 +119,7 @@ func reset(gap := -1) -> void:
 	casts.clear()
 	history.clear()
 	visuals.clear()
+	sounds.clear()
 	state = {}
 	action = {}
 	cooldowns = {}
@@ -277,6 +279,15 @@ func note(line: String, color := NORMAL) -> void:
 	if history.size() > 60: history.pop_back()
 
 
+func cue(kind: String) -> void:
+	if owner_field:
+		var parent = owner_field.get_ref()
+		if parent: parent.cue(kind)
+		return
+	if sounds.size() < 8 and kind not in sounds:
+		sounds.append(kind)
+
+
 func fx(kind: String, a: Vector2, b: Vector2, radius := 0.0, tint := SPELL, duration := 0.4, label := "") -> void:
 	visuals.append({"kind":kind, "a":a, "b":b, "radius":radius, "tint":tint, "start":clock,
 		"duration":maxf(duration, TICK), "label":label})
@@ -285,7 +296,12 @@ func fx(kind: String, a: Vector2, b: Vector2, radius := 0.0, tint := SPELL, dura
 
 func floating(u: Dictionary, text: String, tint: Color) -> void:
 	var at: Vector2 = u.pos
-	fx("text", at, at, 0, tint, 0.95, text)
+	var slot: int = int(u.get("_float_slot", 0))
+	u._float_slot = (slot + 1) % 3
+	var side := -1 if u.team == 0 else 1
+	visuals.append({"kind":"text", "a":at, "b":at, "radius":float(slot), "tint":tint, "start":clock,
+		"duration":0.95, "label":text, "side":side})
+	if visuals.size() > 140: visuals.pop_front()
 
 
 func after(delay: float, perform: Callable) -> void:
@@ -300,9 +316,46 @@ func every(count: int, interval: float, perform: Callable, first := -1.0) -> voi
 		after((interval if first < 0.0 else first) + interval * i, perform)
 
 
-func buff(u: Dictionary, tag: String, duration: float, mods := {}) -> void:
+const UNDISPELLABLE := ["魔免","无敌","末日","决斗","冰晶爆轰","石化","支配死灵","炽魂",
+	"法术护盾","腐蚀外表","腐肉堆积","崎岖外表","长大！","幻象","幽冥守卫","自然秩序","削弱魔抗","失效力场"]
+const STRONG_DISPEL := ["眩晕","睡眠","冻结","变羊"]
+
+
+func buff(u: Dictionary, tag: String, duration: float, mods := {}, dispel := -1) -> void:
 	if not alive(u): return
-	u.buffs[tag] = {"until":clock + duration, "duration":duration, "mods":mods}
+	var level := dispel
+	if level < 0:
+		if tag in UNDISPELLABLE or duration > 9000.0: level = 0
+		elif tag in STRONG_DISPEL: level = 2
+		else: level = 1
+	u.buffs[tag] = {"until":clock + duration, "duration":duration, "mods":mods, "dispel":level}
+
+
+func _is_negative_buff(tag: String, entry: Dictionary) -> bool:
+	if tag in ["眩晕","变羊","吹起","睡眠","冻结","禁锢","沉默","缴械","缠绕","发芽","嘲讽","倒戈","束缚","虚无","减速","磁化","静默诅咒","遗言","魂之挽歌"]:
+		return true
+	var mods: Dictionary = entry.get("mods", {})
+	for key in ["move","ias","armor","dmg","attack","resist","mana"]:
+		if float(mods.get(key, 0.0)) < 0.0: return true
+	if float(mods.get("taken", 0.0)) > 0.0 or float(mods.get("magic_amp", 0.0)) > 0.0 or float(mods.get("miss", 0.0)) > 0.0:
+		return true
+	return false
+
+
+func purge(u: Dictionary, strong := false, negative_only := true) -> int:
+	if not alive(u): return 0
+	var cap := 2 if strong else 1
+	var removed := 0
+	for tag in u.buffs.keys():
+		var entry: Dictionary = u.buffs[tag]
+		if entry.until <= clock + EPS: continue
+		var lvl: int = int(entry.get("dispel", 1))
+		if lvl <= 0 or lvl > cap: continue
+		if negative_only and not _is_negative_buff(tag, entry): continue
+		if not negative_only and _is_negative_buff(tag, entry): continue
+		u.buffs.erase(tag)
+		removed += 1
+	return removed
 
 
 func has(u: Dictionary, tag: String) -> bool:
@@ -320,6 +373,7 @@ func stat(u: Dictionary, tag: String) -> float:
 func disable(v: Dictionary, duration: float, tag := "眩晕", pierce := false) -> void:
 	if duration <= 0 or not alive(v) or (has(v, "魔免") and not pierce) or has(v, "无敌"): return
 	buff(v, tag, duration)
+	cue("stun")
 	if v == hero and tag in ["眩晕", "变羊", "吹起", "睡眠"]: stop()
 
 
@@ -342,7 +396,9 @@ func heal(u: Dictionary, amount: float, mana := false) -> void:
 	var before: float = u.mp if mana else u.hp
 	Core.restore(u, amount, mana)
 	var restored: float = (u.mp if mana else u.hp) - before
-	if restored >= 1.0: floating(u, "+%d" % roundi(restored), SPELL if mana else HEAL)
+	if restored >= 1.0:
+		floating(u, "+%d" % roundi(restored), SPELL if mana else HEAL)
+		cue("heal")
 
 
 func armor(u: Dictionary) -> float:
@@ -350,7 +406,14 @@ func armor(u: Dictionary) -> float:
 
 
 func resistance(u: Dictionary) -> float:
-	return clampf(u.resist + stat(u,"resist"),-2.0,1.0)
+	var base_r: float = u.resist * maxf(0.0, 1.0 - clampf(stat(u, "base_resist_cut"), 0.0, 1.0))
+	var mult := 1.0 - base_r
+	for key in u.buffs:
+		var entry: Dictionary = u.buffs[key]
+		if entry.until <= clock + EPS: continue
+		if entry.mods.has("resist"):
+			mult *= (1.0 - float(entry.mods.resist))
+	return clampf(1.0 - mult, -2.0, 1.0)
 
 
 func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {}) -> float:
@@ -385,6 +448,7 @@ func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {})
 	var actual := core.damage(v, value)
 	var tint: Color = [SPELL, NORMAL, PURE, PRISM][kind]
 	floating(v, "−%.1f" % actual, tint)
+	cue("heavy" if actual >= 220.0 else "hit")
 	if v == dummy:
 		last_hit = actual
 		total += actual
@@ -558,6 +622,7 @@ func _release() -> void:
 	Secondary.announce(self,o)
 	note("%s   %.2f 秒   %d → %d 蓝" % [Secondary.prefix(self)+o.name, event.delay, roundi(before), roundi(hero.mp)])
 	fx("cast", hero.pos, hero.pos, 55, PRISM, 0.28)
+	cue("cast")
 	Kits.cast(self, o)
 	refresh_commands()
 

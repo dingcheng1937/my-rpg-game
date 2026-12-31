@@ -20,7 +20,7 @@ func pulse(f) -> void:
 		"H00Q":
 			if n:
 				var stacks := clampi(floori((100-floorf(h.hp*100/h.max_hp))/7.0),1,14)
-				f.buff(h,"狂战士之血",0.25,{"ias":stacks*(12+2*n),"resist":(1-h.resist)*stacks*(3+n)*0.01})
+				f.buff(h,"狂战士之血",0.25,{"ias":stacks*(12+2*n),"resist":stacks*(3+n)*0.01})
 		"Udre":
 			if n and (f.is_night()):
 				f.buff(h,"黑夜猎手",0.2,{"move":0.15+0.05*n,"ias":30+15*n})

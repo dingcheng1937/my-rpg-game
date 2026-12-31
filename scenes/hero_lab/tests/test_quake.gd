@@ -56,7 +56,7 @@ func run() -> void:
 	f.advance(180)
 	check(f.total==225,"eight avalanche ticks")
 	f.select("O015",16,false)
-	check(is_zero_approx(f.armor(f.dummy)) and is_zero_approx(f.dummy.resist+f.stat(f.dummy,"resist")),"natural order")
+	check(is_zero_approx(f.armor(f.dummy)) and is_zero_approx(f.resistance(f.dummy)),"natural order")
 	f.select("UC91",16,false)
 	f.cast(3)
 	f.advance(55)

@@ -381,9 +381,13 @@ func _effect(e: Dictionary) -> void:
 	var offset := Vector2(0,-32)
 	match e.kind:
 		"text":
-			var at := a + Vector2(53, -56 - 56*t)
-			panel(Rect2(at.x-36,at.y-14,72,26),Color(DARK,0.70*c.a))
-			center(Rect2(at.x-36,at.y-14,72,26),e.label,17,c,true)
+			var side := float(e.get("side", 1))
+			var slot := float(e.radius)
+			var at := a + Vector2(side * 96.0, -8.0 - slot * 22.0 - 32.0 * t)
+			at.x = clampf(at.x, 40.0, size.x - 40.0)
+			at.y = clampf(at.y, 20.0, size.y - 20.0)
+			panel(Rect2(at.x-36,at.y-13,72,24),Color(DARK,0.78*c.a))
+			center(Rect2(at.x-36,at.y-13,72,24),e.label,16,c,true)
 		"warn":
 			_ellipse(a,r,c,0.15)
 			_ellipse(a,r*t,c,0.12)

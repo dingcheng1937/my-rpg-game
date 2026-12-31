@@ -5,7 +5,7 @@ func start(f) -> void:
 	var n: int = f.ranks[2]
 	if not n: return
 	match f.code:
-		"Edem": f.buff(f.hero,"法术护盾",99999,{"resist":0.75*(0.18+0.08*n)})
+		"Edem": f.buff(f.hero,"法术护盾",99999,{"resist":0.18+0.08*n})
 		"Ewar": f.buff(f.hero,"模糊",99999,{"evade":0.1+n*0.1})
 		"Hjai":
 			for u in f.around(f.hero.pos,99999,0):

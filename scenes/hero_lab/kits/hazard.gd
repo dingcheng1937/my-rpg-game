@@ -61,7 +61,7 @@ static func cloak(f) -> void:
 	if not n: return
 	var layers: int = f.state.layers
 	f.buff(f.hero,"守墓人的斗篷",99999,{"armor":layers*[1,2,4,5][n-1],
-		"resist":(1-f.hero.resist)*layers*[0.03,0.06,0.12,0.16][n-1]})
+		"resist":layers*[0.03,0.06,0.12,0.16][n-1]})
 
 
 static func soul_count(f) -> void:

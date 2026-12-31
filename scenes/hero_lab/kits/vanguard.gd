@@ -3,7 +3,7 @@ extends "res://scenes/hero_lab/kits/kit.gd"
 
 func start(f) -> void:
 	if f.code=="U00F" and f.ranks[2]:
-		f.buff(f.hero,"腐肉堆积",99999,{"resist":0.75*(0.04+0.02*f.ranks[2])})
+		f.buff(f.hero,"腐肉堆积",99999,{"resist":0.04+0.02*f.ranks[2]})
 
 
 func commands(f,s: Array) -> void:

@@ -8,6 +8,13 @@ const Detail := preload("res://scenes/hero_lab/detail.gd")
 const Samples := preload("res://scenes/hero_lab/samples.gd")
 const Symbols := preload("res://scenes/hero_lab/symbols.gd")
 const Art := preload("res://scenes/frontline/opening_art.gd")
+const SFX := {
+	"cast": preload("res://Audio/Sounds/Magic & Skill/Magic1.wav"),
+	"hit": preload("res://Audio/Sounds/Hit & Impact/Hit2.wav"),
+	"heavy": preload("res://Audio/Sounds/Hit & Impact/Impact3.wav"),
+	"stun": preload("res://Audio/Sounds/Hit & Impact/Impact3.wav"),
+	"heal": preload("res://Audio/Sounds/Magic & Skill/Heal.wav"),
+}
 const FIELD := Rect2(304, 161, 960, 278)
 const ROWS := 11
 const PROFILES := [1, 6, 16, 25]
@@ -30,6 +37,9 @@ var toast_time := 0.0
 var selected_tab := "heroes"
 var shortcut := -1
 var pending := false
+var muted := false
+var sfx_players: Array[AudioStreamPlayer] = []
+var sfx_next := 0
 
 
 func _ready() -> void:
@@ -70,7 +80,24 @@ func _ready() -> void:
 	modal.size = Vector2(1280,720)
 	modal.hide()
 	add_child(modal)
+	for i in 4:
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -10.0
+		add_child(p)
+		sfx_players.append(p)
 	set_process_input(true)
+
+
+func _drain_sounds() -> void:
+	if field.sounds.is_empty(): return
+	if not muted and DisplayServer.get_name() != "headless":
+		for kind in field.sounds:
+			if not SFX.has(kind): continue
+			var p := sfx_players[sfx_next]
+			sfx_next = (sfx_next + 1) % sfx_players.size()
+			p.stream = SFX[kind]
+			p.play()
+	field.sounds.clear()
 
 
 func _process(dt: float) -> void:
@@ -79,6 +106,7 @@ func _process(dt: float) -> void:
 		var steps := floori(accumulator / field.TICK)
 		accumulator -= steps * field.TICK
 		field.advance(steps)
+		_drain_sounds()
 	toast_time = maxf(0,toast_time - dt)
 	stage.hovered = shortcut
 	stage.queue_redraw()
@@ -183,6 +211,7 @@ func _key(code: Key) -> void:
 		KEY_F2: open_panel("samples")
 		KEY_F3: open_panel("target_cast")
 		KEY_F5: _action("reset")
+		KEY_F8: _action("mute")
 		KEY_TAB: _action("distance", DISTANCES[(DISTANCES.find(field.distance)+1)%3])
 		KEY_SPACE: _action("pause")
 		KEY_ESCAPE:
@@ -297,6 +326,7 @@ func _action(action: String, value = 0) -> void:
 				accumulator = 0
 			else: reset_field()
 		"classic": classic = not classic
+		"mute": muted = not muted
 		"skill": activate(value)
 		"panel": open_panel(value)
 		"launch": launch_map()
@@ -345,7 +375,8 @@ func _draw() -> void:
 	diamond(Vector2(39,30),9,GOLD)
 	draw_line(Vector2(39,12),Vector2(39,48),GOLD,2)
 	write(75,40,"城镇训练场",25,WHITE,152,HORIZONTAL_ALIGNMENT_LEFT,true)
-	write(243,38,"DOTA 1     /     6.83d",16,GOLD)
+	write(236,38,"DOTA 1 · 6.83d",15,GOLD)
+	button(Rect2(374,15,30,30),"静" if muted else "音","mute",0,not muted,13)
 	button(Rect2(413,13,132,34),"对照样例   F2","panel","samples",field.state.has("trial"),15)
 	button(Rect2(555,13,138,34),"靶子施法   F3","panel","target_cast",field.opponent!=null,15)
 	button(Rect2(703,13,110,34), "经典键位" if classic else "Q W E R", "classic",0,classic)
