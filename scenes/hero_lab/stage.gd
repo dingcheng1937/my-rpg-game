@@ -329,13 +329,13 @@ func _actor(u: Dictionary, major: bool) -> void:
 	if game.has(u, "魔免") or game.has(u, "无敌"):
 		draw_arc(px-Vector2(0,scale_px*0.4),scale_px*0.55,0,TAU,54,GOLD if major else Color(GOLD,0.44),2 if major else 1,true)
 	if major:
-		var name0: String = CLASSIC.get(u.code, u.name)
+		var name0: String = CLASSIC.get(u.code, u.name) if u.player else u.name
 		var badge := _badge(u)
 		var x := badge.position.x
 		var y := badge.position.y
 		panel(Rect2(x,y,172,51),Color(DARK,0.87), Color(HAIR,0.86))
-		write(x+8,y+18, name0, 14, WHITE, 108)
-		write(x+113,y+18,"Lv. %d" % u.level,13,GOLD,51,HORIZONTAL_ALIGNMENT_RIGHT)
+		write(x+8,y+18, name0, 14, WHITE, 114)
+		write(x+118,y+18,("Lv. %d" % u.level) if u.player else u.kind,13,GOLD,46,HORIZONTAL_ALIGNMENT_RIGHT)
 		for i in 2:
 			var bar := Rect2(x+8,y+24+10*i,156,7)
 			panel(bar, DARK)

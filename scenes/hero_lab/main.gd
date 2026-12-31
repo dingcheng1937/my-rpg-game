@@ -5,6 +5,9 @@ const Field := preload("res://scenes/hero_lab/field.gd")
 const Stage := preload("res://scenes/hero_lab/stage.gd")
 const Reference := preload("res://scenes/hero_lab/reference.gd")
 const Detail := preload("res://scenes/hero_lab/detail.gd")
+const Enemies := preload("res://scenes/hero_lab/enemies.gd")
+const RogueRun := preload("res://scenes/hero_lab/rogue/run.gd")
+const RogueUI := preload("res://scenes/hero_lab/rogue/rogue_ui.gd")
 const Samples := preload("res://scenes/hero_lab/samples.gd")
 const Symbols := preload("res://scenes/hero_lab/symbols.gd")
 const Art := preload("res://scenes/frontline/opening_art.gd")
@@ -23,6 +26,9 @@ var field := Field.new()
 var reference := Reference.new()
 var stage := Stage.new()
 var modal := Detail.new()
+var rogue_run
+var rogue_ui := RogueUI.new()
+var rogue_mode := false
 var search_box := LineEdit.new()
 var filtered := Book.search()
 var offset := 0
@@ -79,6 +85,12 @@ func _ready() -> void:
 	modal.app = self
 	modal.size = Vector2(1280,720)
 	modal.hide()
+	rogue_run = RogueRun.new(field)
+	rogue_ui.app = self
+	rogue_ui.run = rogue_run
+	rogue_ui.size = Vector2(1280, 720)
+	rogue_ui.hide()
+	add_child(rogue_ui)
 	add_child(modal)
 	for i in 4:
 		var p := AudioStreamPlayer.new()
@@ -105,12 +117,52 @@ func _process(dt: float) -> void:
 		accumulator += minf(0.25,dt)
 		var steps := floori(accumulator / field.TICK)
 		accumulator -= steps * field.TICK
-		field.advance(steps)
+		if rogue_mode:
+			if rogue_run.phase == "combat":
+				rogue_run.step(steps)
+		else:
+			field.advance(steps)
 		_drain_sounds()
 	toast_time = maxf(0,toast_time - dt)
+	search_box.visible = not rogue_mode
+	stage.visible = (not rogue_mode) or (rogue_run.phase == "combat")
+	rogue_ui.visible = rogue_mode
 	stage.hovered = shortcut
-	stage.queue_redraw()
+	if stage.visible: stage.queue_redraw()
+	if rogue_ui.visible: rogue_ui.queue_redraw()
 	if modal.visible: modal.queue_redraw()
+	queue_redraw()
+
+
+func set_rogue_mode(enabled: bool) -> void:
+	if rogue_mode == enabled: return
+	rogue_mode = enabled
+	search_box.release_focus()
+	stage.aim = Vector2.INF
+	accumulator = 0.0
+	if rogue_mode:
+		if rogue_run.phase == "draft":
+			rogue_run.prepare_draft(rogue_run.seed_value)
+		notify("已进入 6.83d 肉鸽试炼 · 按 F7 返回训练场", 2.5)
+	else:
+		field.reset()
+		notify("已返回城镇训练场", 2.0)
+	queue_redraw()
+
+
+func inspect_rogue_in_lab() -> void:
+	var snap: Dictionary = rogue_run.export_lab_snapshot()
+	rogue_mode = false
+	field.target_code = snap.target_code
+	field.scepter = snap.scepter
+	field.hero_items = snap.items.duplicate()
+	field.select(snap.code, int(snap.level), bool(snap.manual))
+	if snap.manual:
+		field.ranks = snap.ranks.duplicate()
+		field.bonus = int(snap.bonus)
+		field.reset()
+	stage.aim = Vector2.INF
+	notify("已载入 %s（%s）配置 · 可直接试招或点右上角进原图复核" % [Book.HEROES[snap.code].name, snap.stage_name], 4.5)
 	queue_redraw()
 
 
@@ -214,7 +266,11 @@ func _key(code: Key) -> void:
 		KEY_F3: open_panel("target_cast")
 		KEY_F5: _action("reset")
 		KEY_F6: open_panel("gear")
+		KEY_F7: set_rogue_mode(not rogue_mode)
 		KEY_F8: _action("mute")
+		KEY_QUOTELEFT:
+			if rogue_mode and rogue_run.phase == "combat":
+				if not rogue_run.drink_bottle(): notify("魔瓶已空", 1.5)
 		KEY_TAB: _action("distance", DISTANCES[(DISTANCES.find(field.distance)+1)%3])
 		KEY_SPACE: _action("pause")
 		KEY_ESCAPE:
@@ -245,8 +301,8 @@ func _input(event: InputEvent) -> void:
 		if event.shift_pressed and event.keycode>=KEY_1 and event.keycode<=KEY_6 and not modal.visible:
 			cast_foe(event.keycode-KEY_1)
 		elif event.alt_pressed and event.keycode>=KEY_1 and event.keycode<=KEY_6 and not modal.visible:
-			if not field.use_item(event.keycode-KEY_1, stage.aim, stage.locked):
-				notify(field.message, 1.8)
+			var used: bool = rogue_run.use_item(event.keycode-KEY_1, stage.aim, stage.locked) if rogue_mode else field.use_item(event.keycode-KEY_1, stage.aim, stage.locked)
+			if not used: notify(field.message, 1.8)
 		else: _key(event.keycode)
 		get_viewport().set_input_as_handled()
 		return
@@ -269,14 +325,22 @@ func _input(event: InputEvent) -> void:
 	if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if mouse.x < 293: _action("page", -3 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 3)
 		return
-	if search_box.get_rect().has_point(mouse): return
+	if rogue_mode and rogue_ui.visible:
+		if left and rogue_ui.click(mouse): return
+		if rogue_run.phase != "combat" and mouse.y >= 60: return
+	if not rogue_mode and search_box.get_rect().has_point(mouse): return
 	search_box.release_focus()
-	if FIELD.has_point(mouse):
+	if stage.visible and FIELD.has_point(mouse):
 		var point := stage.world(mouse-FIELD.position)
 		if left:
 			notify(stage.mark(mouse-FIELD.position),1.5)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			Samples.cancel(field)
+			if rogue_mode:
+				var foe := field.nearest(point, 1, 95.0)
+				if field.alive(foe):
+					field.attack(foe.pos, foe)
+					return
 			field.move(point)
 		return
 	if left:
@@ -338,6 +402,10 @@ func _action(action: String, value = 0) -> void:
 			else: reset_field()
 		"classic": classic = not classic
 		"mute": muted = not muted
+		"mode_lab": set_rogue_mode(false)
+		"mode_rogue": set_rogue_mode(true)
+		"bottle":
+			if not rogue_run.drink_bottle(): notify("魔瓶已空", 1.5)
 		"skill": activate(value)
 		"panel": open_panel(value)
 		"launch": launch_map()
@@ -385,21 +453,38 @@ func _draw() -> void:
 	diamond(Vector2(39,30),17,PANEL)
 	diamond(Vector2(39,30),9,GOLD)
 	draw_line(Vector2(39,12),Vector2(39,48),GOLD,2)
-	write(75,40,"城镇训练场",25,WHITE,152,HORIZONTAL_ALIGNMENT_LEFT,true)
-	write(236,38,"DOTA 1 · 6.83d",15,GOLD)
-	button(Rect2(374,15,30,30),"静" if muted else "音","mute",0,not muted,13)
-	button(Rect2(413,13,132,34),"对照样例   F2","panel","samples",field.state.has("trial"),15)
-	button(Rect2(555,13,138,34),"靶子施法   F3","panel","target_cast",field.opponent!=null,15)
-	button(Rect2(703,13,110,34), "经典键位" if classic else "Q W E R", "classic",0,classic)
-	button(Rect2(823,13,78,34), "日志", "panel", "log")
-	button(Rect2(911,13,102,34), "操作说明", "panel", "help")
-	button(Rect2(1023,13,76,34), "继续" if field.paused else "暂停","pause",0,field.paused)
+	write(70,40,"6.83d 城镇训练场",22,WHITE,250,HORIZONTAL_ALIGNMENT_LEFT,true)
+	button(Rect2(326,13,74,34),"训练场","mode_lab",0,not rogue_mode,14)
+	button(Rect2(406,13,92,34),"肉鸽   F7","mode_rogue",0,rogue_mode,14)
+	button(Rect2(506,15,30,30),"静" if muted else "音","mute",0,not muted,13)
+	button(Rect2(544,13,96,34),"样例   F2","panel","samples",field.state.has("trial"),14)
+	button(Rect2(648,13,96,34),"靶子   F3","panel","target_cast",field.opponent!=null,14)
+	button(Rect2(752,13,98,34), "经典键位" if classic else "Q W E R", "classic",0,classic,14)
+	button(Rect2(858,13,70,34), "日志", "panel", "log",false,14)
+	button(Rect2(936,13,72,34), "说明", "panel", "help",false,14)
+	button(Rect2(1016,13,82,34), "继续" if field.paused else "暂停","pause",0,field.paused,14)
 	button(Rect2(1109,10,155,40), "原图实测  ↗" if reference.available() else "原图说明", "panel", "reference", false,16,true)
-	_roster()
-	_profile()
-	_controls()
-	_cards()
-	_summary()
+	if not rogue_mode:
+		_roster()
+		_profile()
+		_controls()
+		_cards()
+		_summary()
+	elif rogue_run.phase == "combat":
+		_profile()
+		_rogue_controls()
+		_cards()
+		_summary()
+
+
+func _rogue_controls() -> void:
+	var foes := Enemies.living_enemies(field).size()
+	write(306, 472, "第 %d / 8 关 · 剩余敌人 %d" % [rogue_run.stage + 1, foes], 15, GOLD, 230)
+	button(Rect2(542, 447, 134, 36), "魔瓶 %d/2   ~" % rogue_run.bottle, "bottle", 0, rogue_run.bottle > 0, 14)
+	button(Rect2(686, 447, 102, 36), "普攻   A", "attack", 0, false, 14)
+	button(Rect2(798, 447, 102, 36), "停止   S", "cancel", 0, false, 14)
+	button(Rect2(910, 447, 126, 36), "暂停 / 继续", "pause", 0, field.paused, 14)
+	button(Rect2(1046, 447, 218, 36), "切回训练场复核本关", "mode_lab", 0, false, 14)
 
 
 func _roster() -> void:
@@ -453,13 +538,17 @@ func _profile() -> void:
 	var name_width := mini(235, entry.name.length()*24 + 18)
 	write(366,111,entry.name,24,WHITE,name_width,HORIZONTAL_ALIGNMENT_LEFT,true)
 	write(366+name_width,109,entry.title,15,color,686-366-name_width)
-	button(Rect2(704,86,34,32),"−","level",maxi(1,field.level-1),false,19)
-	center(Rect2(738,86,68,32),"Lv. %d" % field.level,16,GOLD,true)
-	button(Rect2(806,86,34,32),"+","level",mini(25,field.level+1),false,18)
-	for i in PROFILES.size():
-		button(Rect2(853+42*i,86,38,32),str(PROFILES[i]),"level",PROFILES[i],PROFILES[i]==field.level,14)
-	button(Rect2(1030,86,103,32),"手动加点" if field.manual else "自动加点","panel","learn",field.manual,14)
-	button(Rect2(1143,86,106,32),"神杖已装备" if field.scepter else "装备神杖","staff",0,field.scepter,14)
+	if rogue_mode:
+		write(704,109,"Lv. %d   ·   %d 金   ·   %s" % [rogue_run.level, rogue_run.gold, rogue_run.EncounterData.STAGES[rogue_run.stage].name], 15, GOLD, 430, HORIZONTAL_ALIGNMENT_RIGHT)
+		button(Rect2(1143,86,106,32),"技能加点","panel","learn",field.manual,14)
+	else:
+		button(Rect2(704,86,34,32),"−","level",maxi(1,field.level-1),false,19)
+		center(Rect2(738,86,68,32),"Lv. %d" % field.level,16,GOLD,true)
+		button(Rect2(806,86,34,32),"+","level",mini(25,field.level+1),false,18)
+		for i in PROFILES.size():
+			button(Rect2(853+42*i,86,38,32),str(PROFILES[i]),"level",PROFILES[i],PROFILES[i]==field.level,14)
+		button(Rect2(1030,86,103,32),"手动加点" if field.manual else "自动加点","panel","learn",field.manual,14)
+		button(Rect2(1143,86,106,32),"神杖已装备" if field.scepter else "装备神杖","staff",0,field.scepter,14)
 	var low := roundi(field.attack_damage(hero,base.low))
 	var high := roundi(field.attack_damage(hero,base.high))
 	var items := [["力量",str(base.str),ACCENT["力量"]],["敏捷",str(base.agi),ACCENT["敏捷"]],

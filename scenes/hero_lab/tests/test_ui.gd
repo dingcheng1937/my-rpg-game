@@ -295,7 +295,22 @@ func run() -> void:
 	var start_id: String = lab.field.code
 	lab._key(KEY_F4)
 	check(lab.field.code == start_id and current_scene == lab, "no old mode shortcut")
-	print("UI: selection, inputs, targets, levels, all hero cards, map dialog, failures=",failures)
+	# Roguelike Trial UI flow: enter draft, launch hero, fight, reward, buy, and export back to Lab
+	lab._key(KEY_F7)
+	check(lab.rogue_mode and lab.rogue_run.phase == "draft", "enter rogue draft via F7")
+	await snapshot("rogue_draft")
+	lab.rogue_run.start_run("H004", 683)
+	await snapshot("rogue_combat")
+	for foe in lab.Enemies.living_enemies(lab.field):
+		lab.field.hit(foe, 99999.0, "清关测试", 3)
+	lab.rogue_run.step(1)
+	check(lab.rogue_run.phase == "reward", "rogue clears stage into reward UI")
+	await snapshot("rogue_reward")
+	check(lab.rogue_run.claim_reward(0), "claim reward in UI")
+	check(lab.rogue_run.buy_item("boots"), "buy boots in reward shop")
+	lab.inspect_rogue_in_lab()
+	check(not lab.rogue_mode and lab.field.code == "H004" and "boots" in lab.field.hero_items, "export rogue state back to training lab")
+	print("UI: selection, inputs, targets, levels, all hero cards, map dialog, rogue flow, failures=",failures)
 	lab.queue_free()
 	await process_frame
 	quit(1 if failures else 0)
