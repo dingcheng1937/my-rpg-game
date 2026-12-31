@@ -14,6 +14,11 @@ const GUIDE := Rect2(1150,12,112,38)
 const NEXT := Rect2(15,75,230,36)
 const HOME := Rect2(250,75,114,36)
 const ALLY := Rect2(370,75,110,36)
+const MARCH := Rect2(490,75,88,36)
+const STOP := Rect2(583,75,82,36)
+const HOLD_POS := Rect2(670,75,82,36)
+const PLANNING := Rect2(763,75,202,36)
+const WARNING := Rect2(977,75,288,36)
 const TRAVEL := Rect2(1130,75,135,36)
 const COMMANDS := ["bag","forge","library","chest","potion","mana"]
 const TITLES := ["背包  B","合成  G","技能  K","开箱  F","D","T"]
@@ -36,6 +41,11 @@ func action_at(p: Vector2) -> Array:
 	if GUIDE.has_point(p): return ["help"]
 	if HOME.has_point(p): return ["focus"]
 	if ALLY.has_point(p): return ["team"]
+	if MARCH.has_point(p): return ["attack_aim"]
+	if STOP.has_point(p): return ["stop"]
+	if HOLD_POS.has_point(p): return ["stance"]
+	if game.tactical_pause and PLANNING.has_point(p): return ["tactical_pause"]
+	if game.battle.incoming!=Vector2.ZERO and WARNING.has_point(p): return ["warning"]
 	if NEXT.has_point(p): return ["camp"]
 	if TRAVEL.has_point(p) and game.battle.incoming==Vector2.ZERO: return ["travel"]
 	for i in 3:
@@ -113,6 +123,15 @@ func _top(b) -> void:
 func _portrait_role(h: Dictionary, active: bool) -> String:
 	if active: return "主控"
 	return "已选" if h.party_index in game.selected else "单独"
+
+
+func _status(u: Dictionary) -> String:
+	if u.hp>0 and u.stun<=0:
+		if u.order=="channel": return "引导中"
+		if u.order=="idle" and u.hold: return "守位"
+		if u.order=="attack_move" and u.target_id>0: return "沿途迎敌"
+		if u.windup>0: return "起手"
+	return super(u)
 
 
 func _portrait(h: Dictionary, r: Rect2, active: bool, compact: bool) -> void:
@@ -219,11 +238,17 @@ func _guide_strip(b) -> void:
 	_label(title,130,93,15,RED if target.get("boss",false) else GOLD,true)
 	_label("回中  空格",307,93,14,MIST,true)
 	_label("全选  Ctrl A",425,93,14,MINT,true)
+	for box: Rect2 in [MARCH,STOP,HOLD_POS]:
+		var active: bool = (box == MARCH and game.attack_aim) or (box == HOLD_POS and b.hero.hold)
+		var color := RED if box == MARCH else MIST
+		_plate(box,Color("39292b") if active else Color(INK,0.9),color if active or _hover(box) else RIM)
+		var caption := "攻击  A" if box==MARCH else ("收手  S" if box==STOP else "守位  H")
+		_label(caption,box.get_center().x,93,14,color,true)
 	if game.tactical_pause:
-		_plate(Rect2(509,74,262,40),INK,GOLD)
-		_label("战术暂停    ·    Shift 追加指令",640,94,16,GOLD,true)
+		_plate(PLANNING,INK,GOLD)
+		_label("暂停布令  ·  Shift 追加",864,93,15,GOLD,true)
 	if b.incoming != Vector2.ZERO:
-		_plate(Rect2(977,75,288,36),Color("351f25"),RED)
+		_plate(WARNING,Color("351f25"),RED)
 		_label("追兵将从%s来袭    ·    %d 秒" % [_bearing(b.hero.pos,b.incoming),
 			ceili(b.next_boss_at-b.clock)],1121,93,16,RED,true)
 	else:
@@ -253,7 +278,9 @@ func _prompt(b) -> void:
 	_guide_strip(b)
 	var hint: String = game.toast
 	var l = b.loadout
-	if game.aim_slot>=0:
+	if game.attack_aim:
+		hint = "攻击    ·    左键点地沿途迎敌，点敌锁定    ·    右键取消"
+	elif game.aim_slot>=0:
 		var i: int = game.aim_slot
 		var title: String = Book.ALL[l.slots[i]].name if i<4 else Items.title(l.gear[i-4])
 		var target: String = Book.ALL[l.slots[i]].target if i<4 else Items.target(l.gear[i-4])
@@ -264,7 +291,10 @@ func _prompt(b) -> void:
 	elif not b.nearest_chest().is_empty() and hint.is_empty(): hint = "F  开启附近宝箱    ·    任选一件战利品"
 	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    按 P 同时执行"
 	elif hint.is_empty() and b.kills == 0: hint = "右键移动或集火    ·    Tab 切换主控    ·    Q 施法"
-	if _hover(MAP): hint = "左键查看  ·  右键前往       营地为铜点，宝箱为金色，追兵为红色"
+	if _hover(MAP): hint = "左键确认攻击移动    ·    右键取消" if game.attack_aim else "左键拖动查看  ·  右键前往       铜点营地  ·  金色宝箱  ·  红色追兵"
+	if _hover(MARCH): hint = "A 后左键点地    ·    沿途遇敌就打，清完继续前进"
+	if _hover(STOP): hint = "S 取消移动和未出手的攻击或施法    ·    随后恢复警戒"
+	if _hover(HOLD_POS): hint = "H 守住当前位置    ·    只攻击射程内的敌人"
 	if _hover(NEXT): hint = "点击查看目标    ·    空格回到主控"
 	if _hover(TRAVEL) and b.incoming==Vector2.ZERO: hint = "脱战可选 6 倍速    ·    遭遇敌人或收到预警时自动恢复"
 	for i in 6:

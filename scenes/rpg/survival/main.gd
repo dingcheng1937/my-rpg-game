@@ -9,6 +9,17 @@ const Book = Survival.Book
 const Items = Survival.Items
 const CAST_KEYS := [KEY_Q,KEY_W,KEY_E,KEY_R]
 const USE_KEYS := [KEY_Z,KEY_X,KEY_C,KEY_V,KEY_N,KEY_M]
+const DOUBLE_TAP_MS := 330
+const EDGE_WIDTH := 14.0
+const EDGE_SPEED := 850.0
+const ORDER_CLICK = preload("res://Audio/Sounds/Menu/Move2.wav")
+var attack_aim := false
+var _last_select := -1
+var _last_tap := 0
+var _map_drag := false
+var _pointer_in_window := true
+var _pan_fraction := Vector2.ZERO
+var _clicked_at := -100
 var gear := Gear.new()
 var panel := ""
 var chosen := -1
@@ -74,12 +85,19 @@ func start_run(_mode: String, _size: int) -> void:
 	newly_unlocked = false
 	_shift = false
 	_ctrl = false
+	_map_drag = false
+	_last_select = -1
+	attack_aim = false
+	_pan_fraction = Vector2.ZERO
 	super("survival",3)
 	# Tactics installs its ordinary queue after constructing the scene.
-	_queue = Survival.Orders.new()
+	var orders := Survival.Orders.new()
+	orders.accepted.connect(_acknowledge)
+	_queue = orders
 	battle.command_queue = _queue
 	_choose([0,1,2])
 	_focus()
+	_following = false
 	toast = ""
 	_render(0.0)
 
@@ -89,16 +107,82 @@ func _focus() -> void:
 	_following = true
 
 
+func _acknowledge(h: Dictionary, action: String, point: Vector2, target: int) -> void:
+	field.confirm(h,action,point,target)
+	var now := Time.get_ticks_msec()
+	if _muted or now-_clicked_at < 85: return
+	_clicked_at = now
+	for voice in _voices:
+		if voice.playing: continue
+		voice.stream = ORDER_CLICK
+		voice.volume_db = -26
+		voice.play()
+		return
+
+
+func _play(kind: String, p: Vector2, to: Vector2, amount: float) -> void:
+	if kind == "swing": kind = "arc"
+	elif kind.begins_with("cast_"): kind = "bolt"
+	super(kind,p,to,amount)
+
+
+func _choose(indices: Array, extend := false) -> void:
+	var previous: int = battle.hero.id
+	super(indices,extend)
+	if previous != battle.hero.id: _following = false
+	attack_aim = false
+
+
+func _cycle(backwards: bool) -> void:
+	_following = false
+	attack_aim = false
+	super(backwards)
+
+
+func _hot_select(key: Key, indices: Array) -> void:
+	var now := Time.get_ticks_msec()
+	var center := key == _last_select and now-_last_tap <= DOUBLE_TAP_MS
+	_choose(indices)
+	if center and battle.hero.party_index in indices:
+		_focus()
+		_following = false
+	_last_select = -1 if center else int(key)
+	_last_tap = now
+
+
+func _edge_scroll(dt: float) -> void:
+	if _dragging or _map_drag or not _pointer_in_window or box_start != Vector2.INF: return
+	var size := Vector2(VIEW.size.x,720)
+	if not Rect2(Vector2.ZERO,size).has_point(cursor) or Hud.MAP.has_point(cursor): return
+	var inset := Vector2.ONE*EDGE_WIDTH
+	var velocity := (cursor.clamp(inset,size-inset)-cursor)/EDGE_WIDTH
+	if velocity.is_zero_approx():
+		_pan_fraction = Vector2.ZERO
+		return
+	if not hud.action_at(cursor).is_empty(): return
+	_following = false
+	var delta := velocity.limit_length()*EDGE_SPEED*minf(dt,0.05)+_pan_fraction
+	_pan_fraction = delta-delta.round()
+	_pan(field.position+delta.round())
+
+
 func _render(simulated: float) -> void:
 	super(simulated)
 	field.item_slot = aim_slot-4 if aim_slot >= 4 else -1
 	if field.item_slot >= 0: field.aim_slot = -1
+	if not hud.action_at(cursor).is_empty():
+		field.aim_slot = -1
+		field.item_slot = -1
+		field.hover_id = -1
 
 
 func _show(kind: String) -> void:
 	battle.fast_travel = false
 	panel = kind
 	aim_slot = -1
+	attack_aim = false
+	_map_drag = false
+	_last_select = -1
 	chosen = -1
 	learner = -1
 	box_start = Vector2.INF
@@ -130,6 +214,8 @@ func _process(dt: float) -> void:
 	if not panel.is_empty() or gear.visible:
 		hud.queue_redraw()
 		return
+	_edge_scroll(dt)
+	field.tick_feedback(dt)
 	super(dt)
 	_check_events()
 
@@ -242,6 +328,7 @@ func _personal(action: String, point: Vector2, target := -1, append := false) ->
 
 
 func _prime(slot: int) -> void:
+	attack_aim = false
 	if aim_slot == slot:
 		aim_slot = -1
 		return
@@ -286,6 +373,13 @@ func _action(action: Array) -> void:
 		"bag","forge","chest": _open_gear(action[0])
 		"prime": _prime(action[1])
 		"team": _choose([0,1,2])
+		"attack_aim": _keyboard(KEY_A)
+		"warning":
+			_following = false
+			_pan(VIEW.get_center()-battle.incoming)
+		"stop","stance":
+			attack_aim = false
+			super(action)
 		"potion","mana": _personal(action[0],battle.hero.pos,-1,_shift)
 		"camp":
 			var goal: Dictionary = hud.destination(battle)
@@ -327,13 +421,26 @@ func _keyboard(key: Key) -> void:
 		_menu_key(key)
 		return
 	if battle.blocked(): return
+	if key != _last_select and key not in [KEY_SHIFT,KEY_CTRL]: _last_select = -1
 	if key == KEY_ESCAPE:
-		if aim_slot >= 0: aim_slot = -1
+		if attack_aim: attack_aim = false
+		elif aim_slot >= 0: aim_slot = -1
 		else: _show("help")
+	elif key == KEY_A:
+		if _ctrl: _action(["team"])
+		else:
+			aim_slot = -1
+			box_start = Vector2.INF
+			attack_aim = true
 	elif key in CAST_KEYS: _prime(CAST_KEYS.find(key))
 	elif key in USE_KEYS: _prime(USE_KEYS.find(key)+4)
-	elif key >= KEY_F1 and key <= KEY_F3: _choose([int(key)-KEY_F1])
-	elif key >= KEY_1 and key <= KEY_9: _control_group(key-KEY_1+1,_ctrl)
+	elif key >= KEY_F1 and key <= KEY_F6:
+		var i := int(key)-KEY_F1
+		if i < battle.party.size() and battle.party[i].hp > 0: _hot_select(key,[i])
+	elif key >= KEY_1 and key <= KEY_9:
+		var number := int(key)-KEY_1+1
+		if _ctrl or not groups.has(number): _control_group(number,_ctrl)
+		else: _hot_select(key,groups[number])
 	else:
 		match key:
 			KEY_F: _open_gear("chest")
@@ -343,7 +450,7 @@ func _keyboard(key: Key) -> void:
 			KEY_L: _action(["travel"])
 			KEY_D: _action(["potion"])
 			KEY_T: _action(["mana"])
-			KEY_SPACE,KEY_P,KEY_TAB,KEY_A,KEY_H,KEY_S: super(key)
+			KEY_SPACE,KEY_P,KEY_TAB,KEY_H,KEY_S: super(key)
 
 
 func _input(event: InputEvent) -> void:
@@ -352,15 +459,44 @@ func _input(event: InputEvent) -> void:
 		gear.handle_input(event)
 		return
 	if event is InputEventMouse:
+		_pointer_in_window = true
 		cursor = event.position
 		if not panel.is_empty():
 			if event is InputEventMouseButton and event.pressed:
 				if event.button_index == MOUSE_BUTTON_LEFT: _action(hud.action_at(cursor))
 				elif event.button_index == MOUSE_BUTTON_RIGHT: _back()
 			return
+		if _map_drag:
+			if event is InputEventMouseMotion:
+				_pan(VIEW.get_center()-hud.map_target(battle,cursor))
+				return
+			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+				_map_drag = false
+				if not event.pressed: return
 		if event is InputEventMouseButton and event.pressed:
+			_last_select = -1
 			var left: bool = event.button_index == MOUSE_BUTTON_LEFT
-			if (left and Hud.MAP.has_point(cursor)) or (event.button_index == MOUSE_BUTTON_MIDDLE and VIEW.has_point(cursor)):
+			var right: bool = event.button_index == MOUSE_BUTTON_RIGHT
+			if right and (attack_aim or aim_slot>=0):
+				aim_slot = -1
+				attack_aim = false
+				return
+			# Top-strip buttons overlap the world. Consume their clicks before
+			# translating the same point into a spell or movement order.
+			var action: Array = hud.action_at(cursor)
+			if not action.is_empty():
+				if left: super(event)
+				return
+			if _dragging: return
+			var on_map := Hud.MAP.has_point(cursor)
+			if left and attack_aim and (VIEW.has_point(cursor) or on_map):
+				var point: Vector2 = hud.map_target(battle,cursor) if on_map else cursor-field.position
+				var target: int = -1 if on_map else battle.pick(point)
+				attack_aim = false
+				_issue("attack_move" if target<0 else "attack",point,target,_shift or event.shift_pressed)
+				return
+			if left and on_map: _map_drag = true
+			if (left and on_map) or (event.button_index == MOUSE_BUTTON_MIDDLE and VIEW.has_point(cursor)):
 				_following = false
 			if left and aim_slot >= 0 and VIEW.has_point(cursor):
 				var point := cursor-field.position
@@ -377,8 +513,16 @@ func _input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_MOUSE_EXIT: _pointer_in_window = false
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and battle != null:
 		_dragging = false
+		_map_drag = false
+		_pointer_in_window = false
+		_shift = false
+		_ctrl = false
+		attack_aim = false
+		aim_slot = -1
+		box_start = Vector2.INF
 		if panel.is_empty() and not gear.visible and not battle.blocked() and not tactical_pause:
 			aim_slot = -1
 			_action(["tactical_pause"])

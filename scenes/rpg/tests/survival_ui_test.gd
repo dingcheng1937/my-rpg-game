@@ -29,7 +29,7 @@ func _initialize() -> void:
 	await process_frame
 	path = "user://survival-ui-%d.cfg" % Time.get_ticks_usec()
 	_spawn()
-	for test in [_entry,_tactical,_travel,_opening,_sockets,_forge,_outcome]:
+	for test in [_entry,_tactical,_camera,_targeting,_travel,_opening,_sockets,_forge,_outcome]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -122,6 +122,97 @@ func _tactical() -> bool:
 	game._process(0.5)
 	_check(b.clock>0.45 and b.party[1].mp<b.party[1].max_mp and b.party[2].mp==b.party[2].max_mp,"cast paid by archer")
 	_check(b.party[0].orders>0 and b.party[2].orders>0,"formation resumes")
+	return true
+
+
+func _camera() -> bool:
+	game.start_run("survival",3)
+	_key(KEY_ENTER)
+	_key(KEY_P)
+	var b = game.battle
+	var origin: Vector2 = game.field.position
+	_check(not game._following,"free camera from departure")
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(1279,310)
+	game._input(motion)
+	game._process(0.04)
+	_check(game.field.position.x<origin.x and b.clock==0,"edge scroll during planning")
+	var old: Vector2 = game.field.position
+	motion.position = Vector2(711,300)
+	game._input(motion)
+	_key(KEY_F3)
+	game._process(0.04)
+	_check(b.hero==b.party[2] and game.field.position==old,"first tap leaves the camera alone")
+	_key(KEY_F3)
+	_check(b.hero.pos+game.field.position==game.VIEW.get_center() and not game._following,"double tap centers once")
+	_key(KEY_SPACE)
+	_key(KEY_F2)
+	old = game.field.position
+	game._process(0.04)
+	_check(game.field.position==old and not game._following,"selection releases explicit following")
+	var mid := InputEventMouseButton.new()
+	mid.button_index = MOUSE_BUTTON_MIDDLE
+	mid.position = motion.position
+	mid.pressed = true
+	game._input(mid)
+	motion.relative = Vector2(50,-12)
+	game._input(motion)
+	mid.pressed = false
+	game._input(mid)
+	_check(game.field.position==old+motion.relative and not game._dragging,"middle drag")
+	var map: Rect2 = game.hud.MAP
+	_click(map)
+	_check(game.field.position==origin,"map click centers without an order")
+	_click(map.get_center()+Vector2(22,0),true)
+	_check(game.plans_for(1).size()==1 and game.plans_for(1)[0].point.x>b.hero.pos.x,"map right click translates to a world command")
+	_key(KEY_ESCAPE)
+	old = game.field.position
+	game.cursor = Vector2(0,250)
+	game._process(0.04)
+	_check(game.field.position==old and b.clock==0,"dialog locks camera and orders")
+	return true
+
+
+func _targeting() -> bool:
+	game.start_run("survival",3)
+	_key(KEY_ENTER)
+	var b = game.battle
+	var h: Dictionary = b.hero
+	var point := Vector2(878,380)
+	_key(KEY_F1)
+	_key(KEY_A)
+	_check(game.attack_aim and b.order_log.is_empty(),"A waits for confirmation")
+	_click(point,true)
+	_check(not game.attack_aim and b.order_log.is_empty(),"right click aborts without moving")
+	_key(KEY_A)
+	_key(KEY_ESCAPE)
+	_check(not game.attack_aim and game.panel=="","escape only clears targeting")
+	_click(game.hud.MARCH)
+	_click(point)
+	_check(h.order=="attack_move" and h.goal==point-game.field.position and game.selected==[0],"attack ground has no selection side effect")
+	_check(game.field.marks.size()==1 and game.field.marks[0].point==h.goal and b.clock==0,"immediate visible marker before any combat tick")
+	var foe: Dictionary = b.enemies[0]
+	_key(KEY_A)
+	_click(foe.pos+game.field.position+Vector2.UP*20)
+	_check(h.order=="attack" and h.target_id==foe.id and not game.attack_aim,"A on unit locks that enemy")
+	_key(KEY_H)
+	_check(h.hold and h.order=="idle" and h.target_id<0,"H holds")
+	_click(game.hud.STOP)
+	_check(not h.hold and h.stopped,"stop button cancels hold")
+	var count: int = b.order_log.size()
+	_key(KEY_Q)
+	_click(game.hud.NEXT)
+	_click(game.hud.HOME,true)
+	_click(game.hud.HOME,true)
+	_check(game.aim_slot<0 and count==b.order_log.size(),"HUD cannot leak casts or right clicks")
+	_click(game.hud.HOME)
+	_key(KEY_P)
+	_key(KEY_A)
+	_click(point)
+	_click(point+Vector2.DOWN*42,true,true)
+	_check(game.plans_for(0).size()==2 and game.plans_for(0)[0].action=="attack_move","queue march and withdrawal")
+	game._process(0.5)
+	_check(game.field.marks.is_empty() and b.clock==0 and h.stopped,"marker fades on wall time without advancing queued actions")
 	return true
 
 

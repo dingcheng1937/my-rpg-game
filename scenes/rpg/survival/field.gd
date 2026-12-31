@@ -1,6 +1,63 @@
 extends "res://scenes/rpg/tactics/tactics_field.gd"
 ## The cursor always describes the currently selected caster, but particles
 ## are keyed to the actual source of a released spell.
+const PING_TIME := 0.35
+var marks: Array[Dictionary] = []
+
+
+func bind(battle) -> void:
+	marks.clear()
+	super(battle)
+
+
+func confirm(unit: Dictionary, action: String, point: Vector2, target: int) -> void:
+	var tint := FRIEND
+	if action in ["stop","stance","guard","potion","mana"]: point = unit.pos
+	elif action in ["attack","attack_move"]: tint = HOSTILE
+	elif action != "move": tint = AQUA
+	if marks.size() >= 18: marks.pop_front()
+	marks.append({"point":point,"tint":tint,"target":target,"left":PING_TIME})
+	queue_redraw()
+
+
+func tick_feedback(dt: float) -> void:
+	for mark in marks: mark.left -= dt
+	while not marks.is_empty() and marks.front().left <= 0: marks.pop_front()
+
+
+func _reticle(at: Vector2, radius: float, tint: Color) -> void:
+	for axis in [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
+		var tip: Vector2 = at+axis*radius
+		for side in [-1,1]:
+			var base: Vector2 = tip+axis.rotated(side*0.65)*8
+			draw_line(tip,base,Color(DARK,tint.a),5,true)
+			draw_line(tip,base,tint,2,true)
+
+
+func _draw() -> void:
+	super()
+	if b == null: return
+	for mark in marks:
+		var target: Dictionary = b.enemy(mark.target)
+		var locked: bool = not target.is_empty() and b.visible_at(target.pos)
+		var at: Vector2 = target.pos-Vector2(0,24) if locked else mark.point
+		if not _view.has_point(at): continue
+		var life: float = mark.left/PING_TIME
+		_reticle(at,(27 if locked else 3)+18*life*life,Color(mark.tint,minf(life*3,1)))
+	var game = get_parent()
+	if game.attack_aim and _view.has_point(aim_point) and game.hud.action_at(game.cursor).is_empty():
+		_reticle(aim_point,7,HOSTILE)
+
+
+func _base(u: Dictionary) -> void:
+	super(u)
+	if u.id>0 or u.party_index not in get_parent().selected: return
+	# The facing pip stays attached to the feet throughout a turn.
+	var d := Vector2(u.dir.x,u.dir.y*0.47)
+	var tip: Vector2 = _ground_pos(u)+d*39
+	var tint := SELECTED if u.id==b.hero.id else FRIEND
+	_gem(tip,5,DARK)
+	_gem(tip,3,tint)
 
 
 func _on_cue(kind: String, pos: Vector2, to: Vector2, value: float) -> void:

@@ -1,6 +1,7 @@
 extends "res://scenes/rpg/tactics/command_queue.gd"
 ## Store physical item identity as well as slot. Swapping two identical
 ## items while paused must not silently spend the other item's charges.
+signal accepted(unit: Dictionary, action: String, point: Vector2, target: int)
 
 
 func issue(b, h: Dictionary, order: Dictionary, append: bool, frozen: bool) -> bool:
@@ -15,7 +16,9 @@ func issue(b, h: Dictionary, order: Dictionary, append: bool, frozen: bool) -> b
 		var slot := 0 if saved.action=="cast" else int(saved.action.get_slice("_",1))
 		if slot<0 or slot>=4 or h.build.slots[slot]<0: return false
 		saved.skill = h.build.slots[slot]
-	return super(b,h,saved,append,frozen)
+	if not super(b,h,saved,append,frozen): return false
+	accepted.emit(h,saved.action,saved.point,saved.target)
+	return true
 
 
 func _run(b, h: Dictionary, order: Dictionary) -> bool:
