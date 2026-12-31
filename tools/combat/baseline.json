@@ -1,0 +1,62 @@
+{
+  "scenes/adventure/tests/playthrough_test.gd": [
+    752,
+    "461d19478bd05a67f4025a8c4ddcc48344417b083c58f7ddf70d457728c929d3"
+  ],
+  "scenes/arena_trial/tests/combat_test.gd": [
+    3042,
+    "7a3a402722cbc02a88673ec52888d27d4fac6fe40a5e4ab111cc2e56cac36770"
+  ],
+  "scenes/frontline/tests/battle_test.gd": [
+    9077,
+    "adfcdbb6eff8536cb1f7fed9eab6a4abacf0472a9f2d4db9488f57dc72dd0016"
+  ],
+  "scenes/frontline/tests/first_wave_test.gd": [
+    1449,
+    "14d31005f712e15eb9f877acd824dc4bddee08995f5da11378e9c94aa792573c"
+  ],
+  "scenes/hunt/classic/tests/mechanics.gd": [
+    28,
+    "ba216037333185246b9d532d8bc4e109aa89edbe6cbd8eb67f6cf26f0bd663d4"
+  ],
+  "scenes/hunt/tests/battle_test.gd": [
+    681,
+    "e0e98494b6cd873a5b3cb5708773e7e3d308f501caf39dcd17512e72d21b522a"
+  ],
+  "scenes/rpg/tests/defense_route_test.gd": [
+    3914,
+    "8ead7385cdecbe2693b74a5c5c8c171cb2d13271cda238e4801c62ca0c4ab3a4"
+  ],
+  "scenes/rpg/tests/hunt_party_test.gd": [
+    86,
+    "425276b0b1021cada676ba118be06a9b6c2b49858031d2b998603ce8ce135485"
+  ],
+  "scenes/rpg/tests/journey_route_test.gd": [
+    140,
+    "34b6c2c83c46ad5326b189a1b68d7a0720c0d200f5ee311168d91333647352c9"
+  ],
+  "scenes/rpg/tests/party_test.gd": [
+    74,
+    "79ece22e54af8e76a9133ea21e2cb4be1c05df1b514c306c68745bbe3ab06140"
+  ],
+  "scenes/rpg/tests/survival_endurance_test.gd": [
+    3913,
+    "4afca145bb2a4b91b9974de18adac9671691327621a89957b66e7dffff07dc41"
+  ],
+  "scenes/rpg/tests/survival_route_test.gd": [
+    2061,
+    "7adb7fe5726b9d9508c630efd29f464abd2570f5053053c3cfa4548cbbf63bac"
+  ],
+  "scenes/wave_trial/tests/balance.gd": [
+    5052,
+    "e4f6422797436f991e406f117fe354abf7204105092055df0df69aa9de8d3ca3"
+  ],
+  "scenes/wave_trial/tests/check.gd": [
+    427,
+    "5a82d0928b8a8dbcc33fce41aa24d968694d9a06c0121131fe4b9b5741e5bff6"
+  ],
+  "tools/combat/town_test.gd": [
+    2,
+    "c1f5a5f40db7dc5358eb19db2e5db1037fe28dc294145fea77f99a9dc8faee55"
+  ]
+}
