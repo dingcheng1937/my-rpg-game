@@ -20,6 +20,7 @@ var fast_travel := false
 var loot_roll := RandomNumberGenerator.new()
 var _opening_seal := false
 var _next_unit := MAX_MEMBERS
+var roster: Array[int] = []
 
 
 class TeamBuild extends Build:
@@ -29,12 +30,14 @@ class TeamBuild extends Build:
 		return text
 
 
-func _init(seed_value := -1, opening_seal := false) -> void:
+func _init(seed_value := -1, opening_seal := false, size := 3, roles := []) -> void:
+	for i in clampi(size,1,MAX_MEMBERS):
+		roster.append(roles[i] if i<roles.size() and roles[i] in ROLES else ROLES[i%ROLES.size()])
 	seed_used = randi() if seed_value < 0 else seed_value
 	_opening_seal = opening_seal
 	growth = Growth.new(seed_used)
 	loot_roll.seed = seed_used ^ 0x4C4F4F54
-	super("survival",3,seed_used)
+	super("survival",roster.size(),seed_used)
 	command_queue = Orders.new()
 	objective = {}
 	for h in party:
@@ -45,9 +48,9 @@ func _init(seed_value := -1, opening_seal := false) -> void:
 
 func _build(index: int, seed_value: int):
 	var run := TeamBuild.new()
-	run.start_build(ROLES[index],seed_value)
+	run.start_build(roster[index],seed_value)
 	if index > 0: run.stash = party[0].build.stash
-	if index == 2 and _opening_seal:
+	if roster[index] == 0 and _opening_seal:
 		run.slots[0] = Book.SEAL
 		run.known = {Book.SEAL:1}
 		run.sync_skills()
@@ -55,6 +58,42 @@ func _build(index: int, seed_value: int):
 	run.claim(18,3)
 	if index == 0: run.claim(48)
 	return run
+
+
+func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp := false) -> Dictionary:
+	var count := roster.size()
+	if count==3 or not lineup.is_empty(): return super(p,level,boss,lineup,fixed_camp)
+	# Roll the original camp exactly once. Scale from departure strength,
+	# never current selection, losses, rescues or temporary units.
+	var basis := {"boss":boss,"fixed_camp":fixed_camp,"level":level,"tier":Groups.tier_for(level,boss)}
+	var base := Groups.formation(basis,_rng)
+	var roles := base
+	if count>3:
+		roles += "GSG".left(count-3) if level>1 else "G".repeat(count-3)
+	elif not boss:
+		roles = base.left(maxi(1,base.length()+count-3))
+	# Keep all four opening boss roles even on a solo run.
+	var group := super(p,level,boss,roles,fixed_camp)
+	var hp_scale: float = ([0.44,0.73,1.0,1.15,1.3,1.45] if boss else [0.8,0.93,1.0,1.04,1.08,1.12])[count-1]
+	var attack_scale: float = ([0.46,0.73,1.0,1.0,1.0,1.0] if boss else [0.65,0.85,1.0,1.0,1.0,1.0])[count-1]
+	for u: Dictionary in group.members:
+		u.max_hp = roundf(u.max_hp*hp_scale)
+		u.hp = u.max_hp
+		u.dmg *= attack_scale
+		u.spell_power *= attack_scale
+	# Normalize ordinary camp rewards, including the opening 230 XP / 56
+	# gold. Splitting the last remainder avoids rounding extra team income.
+	if not boss:
+		var xp := 105+17*level+(base.length()-1)*(45+9*level)
+		var gold := 32+2*mini(10,level)+(base.length()-1)*(10+mini(10,level))
+		var left: int = group.members.size()
+		for u: Dictionary in group.members:
+			u.camp_xp = floori(xp/float(left))
+			u.camp_gold = floori(gold/float(left))
+			xp -= u.camp_xp
+			gold -= u.camp_gold
+			left -= 1
+	return group
 
 
 func current() -> Member:

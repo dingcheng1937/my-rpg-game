@@ -13,12 +13,24 @@ const CANCEL := Rect2(439,406,183,43)
 const ACCEPT := Rect2(658,406,183,43)
 
 
+func _size_button(i: int) -> Rect2:
+	return Rect2(146+46*i,205,41,33)
+
+
+func _role_button(i: int) -> Rect2:
+	var count: int = game.battle.party.size()
+	var pitch := minf(120,floorf(378.0/count))
+	return Rect2(266+pitch*(i-count/2.0)+2,250,pitch-4,88)
+
+
 func _card(i: int) -> Rect2:
 	return Rect2(165+323*i,171,304,285)
 
 
 func _recipient(i: int) -> Rect2:
-	return Rect2(165+323*i,475,304,89)
+	var count: int = game.battle.party.size()
+	var pitch := floorf(969.0/maxi(3,count))
+	return Rect2(640+pitch*(i-count/2.0)+6,475,pitch-12,89)
 
 
 func _replace(i: int, count: int) -> Rect2:
@@ -26,11 +38,14 @@ func _replace(i: int, count: int) -> Rect2:
 
 
 func _rescue(i: int) -> Rect2:
-	return Rect2(272+i*250,295,235,133)
+	var count: int = game.battle.party.size()
+	var pitch := floorf(750.0/maxi(3,count))
+	return Rect2(640+pitch*(i-count/2.0)+6,295,pitch-12,133)
 
 
 func _reader(i: int) -> Rect2:
-	return Rect2(193+i*188,155,178,43)
+	var pitch := floorf(564.0/maxi(3,game.battle.party.size()))
+	return Rect2(193+i*pitch,155,pitch-10,43)
 
 
 func _book(i: int) -> Rect2:
@@ -48,6 +63,10 @@ func action_at(p: Vector2) -> Array:
 		"start":
 			if BEGIN.has_point(p): return ["begin"]
 			if ALT.has_point(p) and game.unlocked: return ["seal"]
+			for i in b.MAX_MEMBERS:
+				if _size_button(i).has_point(p): return ["size",i+1]
+			for i in b.party.size():
+				if _role_button(i).has_point(p): return ["role",i]
 		"help":
 			if CONTINUE.has_point(p): return ["back"]
 			if ABANDON.has_point(p): return ["abandon"]
@@ -60,7 +79,7 @@ func action_at(p: Vector2) -> Array:
 		"result":
 			if AGAIN.has_point(p): return ["reset"]
 		"rescue":
-			for i in 3:
+			for i in b.party.size():
 				if _rescue(i).has_point(p): return ["rescue",i]
 		"draft":
 			if game.learner>=0:
@@ -72,11 +91,11 @@ func action_at(p: Vector2) -> Array:
 				for i in b.growth.choices.size():
 					if _card(i).has_point(p): return ["card",b.growth.choices[i]]
 				if game.chosen>=0:
-					for i in 3:
+					for i in b.party.size():
 						if _recipient(i).has_point(p): return ["learn",i]
 		"library":
 			if CLOSE_BOOK.has_point(p): return ["close"]
-			for i in 3:
+			for i in b.party.size():
 				if _reader(i).has_point(p): return ["reader",i]
 			var known: Array = b.loadout.library_actions()
 			for i in known.size():
@@ -135,28 +154,42 @@ func _primary(r: Rect2, caption: String) -> void:
 
 
 func _start(b) -> void:
-	_frame(Rect2(56,100,420,464))
-	_trim(Vector2(266,144),254)
-	_plate(Rect2(188,126,156,36),SLATE,SLATE)
-	_label("三人小队  ·  生存",266,144,16,GOLD,true)
-	_label("无 尽 追 猎",266,197,40,IVORY,true)
-	for i in 3:
+	_frame(Rect2(56,86,420,490))
+	_trim(Vector2(266,122),254)
+	_plate(Rect2(188,104,156,36),SLATE,SLATE)
+	_label("小队战术  ·  生存",266,122,16,GOLD,true)
+	_label("无 尽 追 猎",266,165,36,IVORY,true)
+	_label("人数",114,221,16,IVORY,true)
+	var count: int = b.party.size()
+	for i in b.MAX_MEMBERS:
+		_button(_size_button(i),str(i+1),true,i==count-1)
+	var hint := "点击头像或按对应 F 键切换职业"
+	for i in count:
 		var h: Dictionary = b.party[i]
-		var x := 150+i*116
-		_plate(Rect2(x-35,241,70,70),INK,BRASS)
-		_face(h,Rect2(x-32,244,64,64))
+		var r := _role_button(i)
+		var x := r.get_center().x
+		var side := minf(58,r.size.x-4)
+		var face := Rect2(x-side/2,252,side,side)
+		var over := r.has_point(game.cursor)
+		_plate(face.grow(2),WASH if over else INK,GOLD if over else BRASS)
+		_face(h,face.grow(-2))
 		var id: int = h.build.slots[0]
-		draw_rect(Rect2(x+12,287,29,29),GOLD)
-		draw_texture_rect(Book.ALL[id].icon,Rect2(x+14,289,25,25),false)
-		_label(h.name.right(2)+" · "+Book.ALL[id].name,x,334,14,MINT,true)
-	_label("清营升级，选一招交给任意队员。",266,372,17,IVORY)
-	_label("每三分钟追兵抵达，活得越久越好。",266,397,17,IVORY)
-	if game.unlocked:
+		var badge := Rect2(face.end-Vector2(21,21),Vector2(23,23))
+		draw_rect(badge,GOLD)
+		draw_texture_rect(Book.ALL[id].icon,badge.grow(-1),false)
+		var caption: String = h.name.right(2)
+		if count<=3: caption += " · "+Book.ALL[id].name
+		_label(caption,x,326,14,GOLD if over else MINT,true)
+		if over: hint = "F%d  %s   ·   %s   ·   点击换职业" % [i+1,h.name,Book.ALL[id].name]
+	_label(hint,266,353,14,GOLD)
+	_label("清营赚钱，买装备，迎战追来的首领。",266,383,17,IVORY)
+	_label("每三分钟来一队，全队阵亡时结算。",266,405,15,MIST)
+	if game.unlocked and 0 in b.roster:
 		_button(ALT,"Tab  术士开局  ·  "+("烬光阵" if game.seal else "炎潮")+"    切换")
 	else:
 		_label("右键下令    ·    P 暂停    ·    Esc 帮助",266,436,15,MIST)
 	_primary(BEGIN,"出发     Enter")
-	_label("最佳生存   "+(_duration(game.best) if game.best>0 else "尚无记录"),266,542,13,GOLD)
+	_label("最佳生存   "+(_duration(game.best) if game.best>0 else "尚无记录"),266,548,13,GOLD)
 
 
 func _tint(id: int) -> Color:
@@ -208,7 +241,7 @@ func _draft(b) -> void:
 		_label("全队共享一次选择    ·    按 1 / 2 / 3 选牌",640,577,18,GOLD,true)
 	else:
 		var id: int = game.chosen
-		for i in 3:
+		for i in b.party.size():
 			var h: Dictionary = b.party[i]
 			var r := _recipient(i)
 			var x := r.get_center().x+33
@@ -219,10 +252,15 @@ func _draft(b) -> void:
 				text = "阵亡" if h.hp<=0 else ("已满级" if not need else "需要队伍 Lv.%d" % need)
 			elif g.suggested(h,id)<0: text += "  ·  替换"
 			_plate(r,WASH if rank else INK,GOLD if rank and r.has_point(game.cursor) else RIM)
+			if b.party.size()>3:
+				_face(h,Rect2(x-88,484,36,36))
+				_label("%d  %s" % [i+1,h.name.right(2)],x-11,503,16,IVORY if rank else MIST,true)
+				_label(text.replace("  ·  "," "),x-33,541,14,MINT if rank else RED,true)
+				continue
 			_face(h,Rect2(r.position+Vector2(11,13),Vector2(62,62)))
 			_label("%d   %s" % [i+1,h.name],x,503,18,IVORY if rank else MIST,true)
 			_label(text,x,536,16,MINT if rank else RED,true)
-		_label("按 1 / 2 / 3 确认学习者    ·    右键或 Esc 取消选中",640,595,16,GOLD)
+		_label("按队员编号确认学习者    ·    右键或 Esc 取消选中",640,595,16,GOLD)
 	if g.pending.size()>1: _label("本次升级还可选 %d 次" % g.pending.size(),640,627,14,MIST)
 
 
@@ -250,9 +288,9 @@ func _library(b) -> void:
 	_label("小队技能库",270,115,26,IVORY,true)
 	_label("每人四个主动位、两个被动位",606,115,16,MIST)
 	_button(CLOSE_BOOK,"返回  K")
-	for i in 3:
+	for i in b.party.size():
 		var h: Dictionary = b.party[i]
-		_button(_reader(i),"%d  %s" % [i+1,h.name],h.hp>0,h.id==b.hero.id)
+		_button(_reader(i),"%d  %s" % [i+1,h.name.right(2) if b.party.size()>3 else h.name],h.hp>0,h.id==b.hero.id)
 	var l = b.loadout
 	var known: Array = l.library_actions()
 	var preview: int = game.chosen if game.chosen>=0 else known.front()
@@ -327,13 +365,13 @@ func _confirm_reset() -> void:
 func _revive(b) -> void:
 	_frame(Rect2(229,134,822,413))
 	_heading("救援队员","已消灭整支追兵。选择一名阵亡队员，半血回到%s身边。" % b.hero.name,204)
-	for i in 3:
+	for i in b.party.size():
 		var h: Dictionary = b.party[i]
 		var r := _rescue(i)
 		var p := r.get_center()
 		_plate(r,WASH if h.dead else INK,GOLD if h.dead else RIM)
 		_face(h,Rect2(p-Vector2(33,55),Vector2(66,66)))
-		_label("%d   %s" % [i+1,h.name],p.x,p.y+28,17,IVORY,true)
+		_label("%d   %s" % [i+1,h.name.right(2) if b.party.size()>4 else h.name],p.x,p.y+28,17,IVORY,true)
 		_label("救回" if h.dead else "存活",p.x,p.y+51,15,GOLD if h.dead else RIM,true)
 	_label("点击队员或按对应数字    ·    可救援 %d 人" % b.rescues,640,478,16,MIST)
 
@@ -341,9 +379,12 @@ func _revive(b) -> void:
 func _report(b) -> void:
 	_frame(Rect2(135,50,1010,621))
 	_heading("小队全灭","生存  %s      ·      斩杀 %d 名首领      ·      击杀 %d      ·      清剿 %d 队追兵" % [_time(b),b.boss_kills,b.kills,b.defeated_hunts],105)
-	for i in 3:
+	for i in b.party.size():
 		var h: Dictionary = b.party[i]
-		var y := 175+107*i
+		if b.party.size()>3:
+			_compact_report(h,i)
+			continue
+		var y: int = 175+107*i+53*(3-b.party.size())
 		_plate(Rect2(185,y,910,97),INK,RIM)
 		_face(h,Rect2(199,y+11,75,75))
 		_label(h.name,346,y+31,19,IVORY,true)
@@ -368,3 +409,25 @@ func _report(b) -> void:
 	_label("%s  %s    ·    种子 %d" % [record,_duration(game.best),b.seed_used],640,516,19,GOLD,true)
 	_primary(AGAIN,"再来一局    Enter")
 	_label("已解锁  ·  术士可用烬光阵开局" if game.newly_unlocked else "只保留最佳生存时间和已解锁的开局技能",640,635,15,MINT)
+
+
+func _compact_report(h: Dictionary, i: int) -> void:
+	var x := 172+474*(i%2)
+	var y := 175+107*floori(i/2.0)
+	_plate(Rect2(x,y,462,97),INK,RIM)
+	_face(h,Rect2(x+10,y+17,62,62))
+	_label("%d  %s  Lv.%d" % [i+1,h.name.right(2),h.build.level],x+142,y+21,16,IVORY,true)
+	_label("伤害  %d" % h.dealt,x+142,y+50,15,AMBER)
+	_label("承伤  %d" % h.taken,x+142,y+75,15,MIST)
+	for j in 6:
+		var id: int = h.build.slots[j]
+		var item: int = h.build.gear[j]
+		var icon := Rect2(x+222+j*39,y+11,33,33)
+		_plate(icon,SLATE,RIM)
+		if id>=0:
+			draw_texture_rect(Book.ALL[id].icon,icon.grow(-1),false)
+			draw_rect(Rect2(icon.end-Vector2(13,14),Vector2(14,15)),INK)
+			_label(str(h.build.learned_rank(id)),icon.end.x-6,icon.end.y-7,12,GOLD,true)
+		icon.position.y += 41
+		_plate(icon,SLATE,RIM)
+		if item>=0: draw_texture_rect(Items.icon(item),icon.grow(-1),false)

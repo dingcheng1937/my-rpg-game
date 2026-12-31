@@ -1,5 +1,5 @@
 extends "res://scenes/rpg/tactics/tactics.gd"
-## The three heroes share a clock. Menus capture every input while the clock
+## All heroes share a clock. Menus capture every input while the clock
 ## is stopped. Player-issued tactical pause still allows planning orders.
 const Survival = preload("res://scenes/rpg/survival/battle.gd")
 const SurvivalHud = preload("res://scenes/rpg/survival/dialogs.gd")
@@ -24,6 +24,7 @@ var panel := ""
 var chosen := -1
 var learner := -1
 var seed_override := -1
+var departure_roles: Array[int] = []
 var record_path := "user://ember_survival_records.cfg"
 var best := 0
 var unlocked := false
@@ -85,15 +86,31 @@ func _save_controls() -> void:
 		bindings.message = "设置仅本次生效，未能保存到本机"
 
 
-func _new_battle(_mode: String, _size: int):
-	return Survival.new(seed_override,unlocked and seal)
+func _new_battle(_mode: String, size: int):
+	return Survival.new(seed_override,unlocked and seal,size,departure_roles)
+
+
+func _preview_party(size: int, change := -1) -> void:
+	if panel!="start" or size<1 or size>Survival.MAX_MEMBERS: return
+	if change>=0 and change<battle.party.size():
+		var role: int = Survival.ROLES.find(departure_roles[change])
+		departure_roles[change] = Survival.ROLES[(role+1)%Survival.ROLES.size()]
+	elif size==battle.party.size(): return
+	# Changing a slot is a preview of the same run, not a map reroll.
+	var previous := seed_override
+	seed_override = battle.seed_used
+	start_run("survival",size)
+	seed_override = previous
 
 
 func _opening_hint(_mode: String) -> String:
 	return "全队已选中    ·    右键集火第一营的守卫"
 
 
-func start_run(_mode: String, _size: int) -> void:
+func start_run(_mode: String, size: int) -> void:
+	while departure_roles.size()<Survival.MAX_MEMBERS:
+		departure_roles.append(Survival.ROLES[departure_roles.size()%Survival.ROLES.size()])
+	initial_size = clampi(size,1,Survival.MAX_MEMBERS)
 	panel = "start"
 	chosen = -1
 	learner = -1
@@ -105,13 +122,13 @@ func start_run(_mode: String, _size: int) -> void:
 	_last_select = -1
 	attack_aim = false
 	_pan_fraction = Vector2.ZERO
-	super("survival",3)
+	super("survival",initial_size)
 	# Tactics installs its ordinary queue after constructing the scene.
 	var orders := Survival.Orders.new()
 	orders.accepted.connect(_acknowledge)
 	_queue = orders
 	battle.command_queue = _queue
-	_choose([0,1,2])
+	_choose(range(battle.party.size()))
 	_focus()
 	_following = false
 	toast = ""
@@ -266,7 +283,7 @@ func _close_gear() -> void:
 
 
 func _learn(index: int, slot := -1) -> void:
-	if chosen < 0 or index < 0 or index >= 3: return
+	if chosen < 0 or index < 0 or index >= battle.party.size(): return
 	var h: Dictionary = battle.party[index]
 	var choice = battle.growth
 	if choice.rank_after(h,chosen) == 0: return
@@ -307,18 +324,22 @@ func _back() -> void:
 func _menu_action(action: Array) -> void:
 	match action[0]:
 		"back": _back()
+		"size": _preview_party(action[1])
+		"role": _preview_party(initial_size,action[1])
 		"seal":
-			if not unlocked: return
+			if not unlocked or 0 not in battle.roster: return
 			seal = not seal
-			var mage = battle.party[2].build
-			mage.slots[0] = Book.SEAL if seal else Book.WAVE
-			mage.known = {mage.slots[0]:1}
-			mage.sync_skills()
-			battle.actors[2].skill_changed()
+			for i in battle.roster.size():
+				if battle.roster[i]!=0: continue
+				var mage = battle.party[i].build
+				mage.slots[0] = Book.SEAL if seal else Book.WAVE
+				mage.known = {mage.slots[0]:1}
+				mage.sync_skills()
+				battle.actors[i].skill_changed()
 		"begin":
 			_show("")
 			_notify(_opening_hint("survival"))
-		"reset": start_run("survival",3)
+		"reset": start_run("survival",initial_size)
 		"abandon": _show("abandon")
 		"sound":
 			_muted = not _muted
@@ -455,20 +476,22 @@ func _menu_key(key: Key) -> void:
 		"start":
 			if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]: _action(["begin"])
 			elif key == KEY_TAB: _action(["seal"])
+			elif n>=0 and n<Survival.MAX_MEMBERS: _action(["size",n+1])
+			elif key>=KEY_F1 and key<KEY_F1+battle.party.size(): _action(["role",int(key)-KEY_F1])
 		"result":
 			if key in [KEY_ENTER,KEY_KP_ENTER]: _action(["reset"])
 		"rescue":
-			if n >= 0 and n < 3: _action(["rescue",n])
+			if n >= 0 and n < battle.party.size(): _action(["rescue",n])
 		"draft":
 			if learner >= 0:
 				var slots: Array = battle.growth.sockets(chosen)
 				if n >= 0 and n < slots.size(): _action(["replace",slots[n]])
-			elif n >= 0 and n < 3:
+			elif n >= 0:
 				if chosen >= 0: _action(["learn",n])
 				elif n < battle.growth.choices.size(): _action(["card",battle.growth.choices[n]])
 		"library":
 			if key == KEY_K: _show("")
-			elif n >= 0 and n < 3: _action(["reader",n])
+			elif n >= 0 and n < battle.party.size(): _action(["reader",n])
 			elif key in bindings.codes.slice(0,4): _swap(bindings.codes.find(key))
 
 

@@ -22,8 +22,9 @@ const COMMANDS := ["bag","forge","library","chest","potion","mana"]
 const TITLES := ["背包  B","合成  G","技能  K","开箱  F","D","T"]
 
 
-func _member(i: int, _count: int) -> Rect2:
-	return Rect2(12+i*160,615,154,94)
+func _member(i: int, count: int) -> Rect2:
+	var pitch := floorf(480.0/maxi(3,count))
+	return Rect2(12+i*pitch,615,pitch-6,94)
 
 
 func _socket(i: int, item := false) -> Rect2:
@@ -56,9 +57,9 @@ func action_at(p: Vector2) -> Array:
 	if game.battle.incoming!=Vector2.ZERO and WARNING.has_point(p): return ["warning"]
 	if NEXT.has_point(p): return ["camp"]
 	if TRAVEL.has_point(p) and game.battle.incoming==Vector2.ZERO: return ["travel"]
-	for i in 3:
-		if _member(i,3).has_point(p): return ["select",i]
 	var b = game.battle
+	for i in b.party.size():
+		if _member(i,b.party.size()).has_point(p): return ["select",i]
 	for i in b.item_effects.summons.size():
 		if _companion_box(i).has_point(p): return ["select",b.item_effects.summons[i].party_index]
 	if b.hero.get("temporary",false):
@@ -158,8 +159,9 @@ func _portrait(h: Dictionary, r: Rect2, active: bool, compact: bool) -> void:
 		draw_rect(r.grow(-1),MINT,false,1)
 	var count: int = game.plans_for(h.party_index).size()
 	if count:
-		draw_rect(Rect2(p+Vector2(30,3),Vector2(27,20)),INK)
-		_label("+%d" % count,p.x+44,p.y+13,12,GOLD,true)
+		var start := r.end.x-29 if compact else p.x+30
+		draw_rect(Rect2(start,p.y+3,27,20),INK)
+		_label("+%d" % count,start+14,p.y+13,12,GOLD,true)
 
 
 func _socket_art(r: Rect2, icon: Texture2D, key: String, tint: Color, cd: float, active: bool, num := "") -> void:
@@ -378,7 +380,8 @@ func _draw() -> void:
 	_top(b)
 	draw_rect(Rect2(0,604,1280,116),SLATE)
 	draw_rect(Rect2(0,604,1280,2),BRASS)
-	for i in 3: _portrait(b.party[i],_member(i,3),i==b.hero.party_index,false)
+	var count: int = b.party.size()
+	for i in count: _portrait(b.party[i],_member(i,count),i==b.hero.party_index,count>3)
 	_actions(b)
 	_map(b)
 	if game.panel.is_empty() and not game.gear.visible: _prompt(b)

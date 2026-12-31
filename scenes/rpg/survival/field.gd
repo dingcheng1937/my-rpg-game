@@ -5,6 +5,20 @@ const PING_TIME := 0.35
 var marks: Array[Dictionary] = []
 
 
+# Changing the departure roster only replaces the actors. Reuse this
+# field's baked woodland until the per-run obstacle layout changes.
+class SurvivalFloor extends RangeFloor:
+	var _layout: Array = []
+	func generate(world: Vector2, obstacles: Array) -> void:
+		if _ground and _size==Vector2i(world*0.5) and _layout==obstacles: return
+		_layout = obstacles.duplicate(true)
+		super(world,obstacles)
+
+
+func _make_terrain() -> Terrain:
+	return SurvivalFloor.new()
+
+
 func bind(battle) -> void:
 	marks.clear()
 	super(battle)

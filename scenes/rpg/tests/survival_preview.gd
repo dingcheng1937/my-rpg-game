@@ -89,6 +89,35 @@ func _initialize() -> void:
 	game._choose([b.item_effects.summons[2].party_index])
 	game._render(0)
 	await _shot("scout")
+	game.start_run("survival",1)
+	await _shot("solo")
+	game.unlocked = true
+	game._keyboard(KEY_6)
+	game._keyboard(KEY_TAB)
+	await _shot("six")
+	game._keyboard(KEY_ENTER)
+	game._keyboard(KEY_F6)
+	b = game.battle
+	game._process(b.DT)
+	await _shot("six-battle")
+	game._keyboard(KEY_K)
+	await _shot("six-library")
+	game._keyboard(KEY_K)
+	b.growth.pending.append(2)
+	b.growth.deal(b.party)
+	game._check_events()
+	game._keyboard(KEY_1)
+	await _shot("six-learn")
+	game._keyboard(KEY_6)
+	b.party[5].hp = 0
+	b._check_party()
+	b.rescues = 1
+	game._check_events()
+	await _shot("six-rescue")
+	game._keyboard(KEY_6)
+	for h in b.party: h.hp = 0
+	game._process(0.05)
+	await _shot("six-report")
 	game.queue_free()
 	await process_frame
 	quit(1 if failed else 0)
