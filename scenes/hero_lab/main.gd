@@ -172,6 +172,8 @@ func activate(i: int) -> void:
 func _key(code: Key) -> void:
 	if modal.visible:
 		if code in [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_TAB]: modal.hide()
+		elif modal.view=="log" and code in [KEY_PAGEUP,KEY_PAGEDOWN]:
+			modal.browse(-1 if code==KEY_PAGEUP else 1)
 		return
 	if search_box.has_focus():
 		if code == KEY_ESCAPE: search_box.release_focus()
@@ -225,6 +227,8 @@ func _input(event: InputEvent) -> void:
 	var left: bool = event.button_index == MOUSE_BUTTON_LEFT
 	if modal.visible:
 		if left: modal.click(mouse)
+		elif modal.view=="log" and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			modal.browse(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
 		get_viewport().set_input_as_handled()
 		return
 	if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -509,7 +513,7 @@ func _summary() -> void:
 		verdict = Samples.result(field)
 		info = "%s   ·   %s%s   ·   %s" % [c.title,mode,Samples.expectation(c),verdict]
 	write(439,646,info,15,GREEN if verdict=="与样例一致" else WHITE,532)
-	var sub := "靶子  %s   ·   护甲 %.2f   ·   魔抗 %d%%" % [field.dummy.name,field.armor(field.dummy),roundi(field.dummy.resist*100)]
+	var sub := "靶子  %s   ·   护甲 %.2f   ·   魔抗 %d%%" % [field.dummy.name,field.armor(field.dummy),roundi(field.resistance(field.dummy)*100)]
 	if field.state.has("last"):
 		var e: Dictionary = field.state.last
 		sub = "%s    出手 %.3f 秒    耗蓝 %d    命中 %d 次" % [e.name,e.delay,e.cost,field.hits]

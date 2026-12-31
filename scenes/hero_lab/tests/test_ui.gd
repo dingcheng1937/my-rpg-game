@@ -185,6 +185,7 @@ func run() -> void:
 	click(Vector2(930,300))
 	lab.field.advance(100)
 	check(lab.field.dummy.pos==tree and tree not in lab.field.state.trees,"F3 chain follows selected tree")
+	check("准备出手" not in lab.field.message and "伐木锯链" in lab.field.message,"opponent status after release")
 	await snapshot("chain")
 	lab.field.target_code = "Nbbc"
 	lab.reset_field()
@@ -236,8 +237,29 @@ func run() -> void:
 	lab._key(KEY_F1)
 	await snapshot("help")
 	lab._key(KEY_ESCAPE)
+	lab.field.target_code = "H004"
+	lab.reset_field()
+	lab.cast_foe(3)
+	lab.field.advance(60)
+	lab._key(KEY_1)
+	lab.field.advance(80)
 	lab.open_panel("log")
 	await snapshot("history")
+	check(lab.field.received==337.5 and lab.field.total>0,"log separates incoming and target damage")
+	lab._key(KEY_ESCAPE)
+	for i in 70: lab.field.note("日志 "+str(i))
+	lab.open_panel("log")
+	await process_frame
+	await process_frame
+	click(Vector2(969,580))
+	check(lab.modal.log_page==1,"page through older records")
+	for i in 7: lab._key(KEY_PAGEDOWN)
+	check(lab.modal.log_page==5 and lab.field.history.size()==60,"bounded log pages")
+	lab._key(KEY_PAGEUP)
+	check(lab.modal.log_page==4,"newer records")
+	lab._key(KEY_ESCAPE)
+	lab.open_panel("log")
+	check(lab.modal.log_page==0,"reopen recent events")
 	lab._key(KEY_ESCAPE)
 	for id in lab.Book.HEROES:
 		lab.select(id)

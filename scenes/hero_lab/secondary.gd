@@ -52,13 +52,19 @@ static func tick(field,side) -> void:
 	flip(side)
 
 
+static func prefix(side) -> String:
+	if side.reversed: return "靶子 · "
+	if not side.owner_field: return ""
+	return "靶子窃取 · " if side.owner_field.get_ref().reversed else "窃取 · "
+
+
 static func issue(field,side,index:int,point:Vector2,selected:={}) -> bool:
 	if field.paused: return field.fail("训练已暂停")
 	flip(side)
 	var ok: bool = side.cast(index,point,selected)
 	flip(side)
 	if not ok: return field.fail(side.message)
-	field.message = ("靶子 · " if side.reversed else "窃取 · ")+side.message
+	if not side.action.is_empty(): field.message = prefix(side)+side.message
 	return true
 
 

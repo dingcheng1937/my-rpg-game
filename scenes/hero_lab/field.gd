@@ -43,6 +43,7 @@ var ticks := 0
 var total := 0.0
 var hits := 0
 var last_hit := 0.0
+var received := 0.0
 var message := ""
 var move_to := Vector2.ZERO
 var walking := false
@@ -123,6 +124,7 @@ func reset(gap := -1) -> void:
 	hits = 0
 	last_hit = 0.0
 	total = 0.0
+	received = 0.0
 	paused = false
 	walking = false
 	message = ""
@@ -258,6 +260,10 @@ func gap() -> float:
 
 func note(line: String, color := NORMAL) -> void:
 	message = line
+	if owner_field:
+		var parent = owner_field.get_ref()
+		if parent: parent.note(line,color)
+		return
 	history.push_front({"when":clock, "text":line, "tint":color})
 	if history.size() > 60: history.pop_back()
 
@@ -334,6 +340,10 @@ func armor(u: Dictionary) -> float:
 	return u.armor + stat(u, "armor") + Kits.armor(self, u)
 
 
+func resistance(u: Dictionary) -> float:
+	return clampf(u.resist + stat(u,"resist"),-2.0,1.0)
+
+
 func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {}) -> float:
 	if amount <= 0 or not alive(v): return 0.0
 	if owner_field:
@@ -350,7 +360,7 @@ func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {})
 	var source: Dictionary = hero if attacker.is_empty() else attacker
 	var value := amount
 	if kind == 0:
-		var reduction := clampf(v.resist + stat(v, "resist"), -2.0, 1.0)
+		var reduction := resistance(v)
 		value *= (1.0 - reduction) * maxf(0, 1.0 + stat(v, "magic_amp"))
 	elif kind == 1:
 		value *= Core.armor_multiplier(armor(v))
@@ -371,6 +381,9 @@ func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {})
 		total += actual
 		hits += 1
 		note("%s   %s  %.2f" % [label, TYPES[kind], actual], tint)
+	elif v == hero:
+		received += actual
+		note("自身受伤 · %s   %s  %.2f" % [label,TYPES[kind],actual],PURE)
 	Kits.on_hit(self, v, actual, source, kind, label)
 	if opponent: Secondary.on_hit(self,v,actual,source,kind,label)
 	if not alive(v):
@@ -533,7 +546,7 @@ func _release() -> void:
 		state.trial.spent += event.cost
 		state.trial.orders.append(Kits.RAZES.find(o.id) if o.id in Kits.RAZES else o.slot)
 	Secondary.announce(self,o)
-	note("%s   %.2f 秒   %d → %d 蓝" % [("靶子 · " if reversed else "")+o.name, event.delay, roundi(before), roundi(hero.mp)])
+	note("%s   %.2f 秒   %d → %d 蓝" % [Secondary.prefix(self)+o.name, event.delay, roundi(before), roundi(hero.mp)])
 	fx("cast", hero.pos, hero.pos, 55, PRISM, 0.28)
 	Kits.cast(self, o)
 	refresh_commands()

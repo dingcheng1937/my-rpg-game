@@ -7,6 +7,7 @@ var view := ""
 var target_preview
 var app
 var actions := []
+var log_page := 0
 
 
 func _ready() -> void:
@@ -16,9 +17,15 @@ func _ready() -> void:
 
 func show_view(which: String) -> void:
 	view = which
+	log_page = 0
 	target_preview = app.Field.new(app.field.target_code,10) if which=="target_cast" and not app.field.opponent else null
 	actions.clear()
 	show()
+	queue_redraw()
+
+
+func browse(direction:int) -> void:
+	log_page = clampi(log_page+direction,0,maxi(0,ceili(app.field.history.size()/10.0)-1))
 	queue_redraw()
 
 
@@ -31,6 +38,7 @@ func click(point: Vector2) -> void:
 		if not b.r.has_point(point): continue
 		match b.action:
 			"close": hide()
+			"browse": browse(b.value)
 			"launch": app.launch_map()
 			"demo", "practice": app.sample(b.value,b.action=="demo")
 			"foe":
@@ -189,12 +197,18 @@ func _draw() -> void:
 		"log":
 			if f.history.is_empty():
 				center(Rect2(260,300,760,80),"尚无记录，试着施放技能或普通攻击。",18,MUTED)
-			for i in mini(10,f.history.size()):
-				var row: Dictionary = f.history[i]
+			var first := log_page*10
+			for i in mini(10,f.history.size()-first):
+				var row: Dictionary = f.history[first+i]
 				var y := 205+i*36
 				write(272,y,"%7.3f 秒" % row.when,14,MUTED)
 				write(407,y,row.text,16,row.tint,583)
-			write(268,587,"最近 10 条       靶子命中 %d 次       累计伤害  %.2f" % [f.hits,f.total],17,GOLD)
+			write(268,587,"主靶命中 %d 次     主靶受伤 %.2f     自身受伤 %.2f" % [f.hits,f.total,f.received],16,GOLD,500)
+			if f.history.size()>10:
+				var pages := ceili(f.history.size()/10.0)
+				if log_page>0: btn(Rect2(782,560,72,38),"较新","browse",-1)
+				center(Rect2(854,560,85,38),"%d / %d" % [log_page+1,pages],15,MUTED)
+				if log_page<pages-1: btn(Rect2(939,560,72,38),"较早","browse",1)
 
 
 func _lines(items: Array, start_y := 189, height := 51, indent := 137) -> void:
