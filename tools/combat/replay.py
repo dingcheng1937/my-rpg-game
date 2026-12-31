@@ -20,7 +20,7 @@ CASES = [
     "rpg/tests/defense_route_test", "rpg/tests/survival_route_test",
     "rpg/tests/survival_endurance_test",
 ]
-ENTRIES = ("town/town wave_trial/main frontline/main frontline/first_wave arena_trial/main "
+ENTRIES = ("hero_lab/main town/town wave_trial/main frontline/main frontline/first_wave arena_trial/main "
            "hunt/main hunt/classic adventure/main adventure/maps/starfall adventure/maps/dusk "
            "rpg/main rpg/hunt_party rpg/tactics/tactics rpg/tactics/journey "
            "rpg/tactics/defense rpg/survival/survival").split()
@@ -95,6 +95,8 @@ def main():
         cases += ["scenes/hunt/classic/tests/" + name + ".gd" for name in
                   ("abilities", "compatibility", "controls", "launch", "sidestep", "survival")]
         cases += ["scenes/wave_trial/tests/data.gd", "scenes/wave_trial/tests/ui.gd"]
+        cases += [path.relative_to(project).as_posix() for path in
+                  sorted((project / "scenes/hero_lab/tests").glob("test_*.gd"))]
     cases += ["tools/combat/town_test.gd"]
     if (project / "tools/combat/core_test.gd").exists() and args.full:
         cases += ["tools/combat/core_test.gd", "tools/combat/integration_test.gd"]

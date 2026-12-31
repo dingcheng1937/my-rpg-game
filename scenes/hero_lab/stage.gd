@@ -1,0 +1,225 @@
+extends "res://scenes/hero_lab/paint.gd"
+
+const Arena := preload("res://scenes/frontline/arena.gd")
+const Art := preload("res://scenes/frontline/opening_art.gd")
+const Book := preload("res://scenes/hero_lab/book.gd")
+const PIXELS := {"Nfir":"wind_hunter", "H004":"ninja_mage", "H000":"khan"}
+const CLASSIC := {"Nfir":"影魔", "H004":"火女", "H000":"半人马酋长"}
+var opening := true
+var arena := Arena.new()
+var game
+var reference
+var focus := Vector2.ZERO
+var zoom := 0.54
+var aim := Vector2.INF
+var hovered := -1
+var proposed := false
+
+
+func _ready() -> void:
+	setup_font()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
+	arena.position = Vector2((size.x - 1280) / 2, size.y * 0.595 - 404)
+	arena.show_behind_parent = true
+	arena.modulate = Color("c3cec8")
+	add_child(arena)
+
+
+func screen(p: Vector2) -> Vector2:
+	return ((p - focus) * zoom * Vector2(1, 0.68) + size * Vector2(0.5, 0.60)).round()
+
+
+func world(p: Vector2) -> Vector2:
+	return (p - size * Vector2(0.5, 0.60)) / zoom / Vector2(1, 0.68) + focus
+
+
+func _draw() -> void:
+	if game == null: return
+	var left: Vector2 = game.hero.pos
+	var right: Vector2 = game.dummy.pos
+	focus = (left + right) * 0.5
+	zoom = minf(0.58, minf(670.0 / maxf(1, absf(right.x-left.x)), 180.0 / maxf(1, absf(right.y-left.y))))
+	arena.modulate = Color("808fb3") if game.night else Color("c3cec8")
+	var a := screen(left)
+	var b := screen(right)
+	for i in 18:
+		var shade := Color(DARK, 0.58 * (1.0-i/18.0) * (1.0-i/18.0))
+		draw_rect(Rect2(0, i*3, size.x, 3), shade)
+		draw_rect(Rect2(0, size.y-i*3-3, size.x, 3), shade)
+	if a.distance_to(b) > 110:
+		var delta := a.direction_to(b)
+		var u := a + delta * 32 + Vector2(0, 64)
+		var v := b - delta * 32 + Vector2(0, 64)
+		draw_dashed_line(u, v, Color(WHITE, 0.68), 1.5, 5)
+		for at in [u, v]:
+			diamond(at, 4, GOLD)
+		var where := (u+v)*0.5
+		panel(Rect2(where.x-29, where.y-12, 58, 24), Color(DARK, 0.86))
+		center(Rect2(where.x-29, where.y-12, 58, 24), str(roundi(game.gap())), 14, GOLD)
+	if aim.is_finite():
+		var marker := screen(aim)
+		draw_arc(marker, 11, 0, TAU, 36, GOLD, 2, true)
+		draw_circle(marker, 2, GOLD)
+	if game.walking:
+		var marker := screen(game.move_to)
+		draw_arc(marker, 10, 0, TAU, 20, GREEN, 2)
+		diamond(marker, 3, GREEN)
+	if hovered >= 0 and hovered < game.casts.size():
+		var s: Dictionary = game.casts[hovered]
+		if s.has("offset"):
+			_ellipse(screen(left + game.hero.dir * s.offset), 275 * zoom, GOLD, 0.12)
+		elif s.reach > 0:
+			_ellipse(a, s.reach * zoom, GREEN, 0.04)
+	for effect in game.visuals:
+		if effect.kind in ["warn","wave","ring","cast"]: _effect(effect)
+	for unit in game.units:
+		if unit == game.hero or unit == game.dummy: continue
+		_actor(unit, false)
+	_actor(game.dummy, true)
+	_actor(game.hero, true)
+	for slug in game.state.flights:
+		draw_circle(screen(slug.pos), 5.0, Color("d996ff"))
+	for effect in game.visuals:
+		if effect.kind not in ["warn","wave","ring","cast"]: _effect(effect)
+	if game.paused:
+		panel(Rect2(0,0,size.x,size.y), Color(DARK,0.48))
+		center(Rect2(0,0,size.x,size.y), "已暂停     空格继续", 22, WHITE, true)
+	if proposed:
+		var card := Rect2(size.x * 0.5 - 127, 15, 254, 31)
+		panel(card, Color(DARK, 0.86))
+		center(card, "查看面板   ·   完整技能请进原图", 15, GOLD)
+	draw_rect(Rect2(Vector2.ZERO,size).grow(-0.5), HAIR, false, 1)
+
+
+func _ellipse(at: Vector2, radius: float, tint: Color, alpha: float) -> void:
+	draw_set_transform(at, 0, Vector2(1,0.68))
+	draw_circle(Vector2.ZERO, radius, Color(tint, alpha))
+	draw_arc(Vector2.ZERO, radius, 0, TAU, 64, Color(tint,0.72), 1.5, true)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _actor(u: Dictionary, major: bool) -> void:
+	var at := screen(u.pos)
+	var accent := GREEN if u.team == 0 else RED
+	var scale_px := 88 if major else 52
+	var tint := Color.WHITE if game.alive(u) else Color("9a9a9a80")
+	var bob := sin(game.clock * 3.0 + u.team * 1.7) * 2
+	var px := at + Vector2(0,bob)
+	var casting: bool = u == game.hero and not game.action.is_empty() and game.action.has("release")
+	var attack_pose := false
+	for effect in game.visuals:
+		if game.clock - effect.start < 0.22 and effect.a == u.pos:
+			attack_pose = true
+			break
+	var pose := ""
+	if casting: pose = "cast"
+	elif attack_pose: pose = "out"
+	elif u == game.hero and game.walking: pose = "left" if game.ticks % 18 < 9 else "right"
+	draw_set_transform(at, 0, Vector2(1,0.42))
+	draw_circle(Vector2.ZERO, scale_px*0.42, Color("07131296"))
+	draw_arc(Vector2.ZERO, scale_px*0.42, 0, TAU, 45, accent, 3, true)
+	draw_set_transform(Vector2.ZERO)
+	if not u.player or PIXELS.has(u.code):
+		var key: String = PIXELS[u.code] if u.player else "outrunner"
+		if key in ["khan","outrunner"] and pose in ["cast","out"]: pose = ""
+		var tex := Art.sprite(key, pose)
+		draw_picture(tex, Rect2(px.x-scale_px/2,px.y-scale_px+5,scale_px,scale_px), tint, u.dir.x < 0)
+	else:
+		var shade: Color = ACCENT[Book.HEROES[u.code].attribute]
+		var badge := px - Vector2(0,scale_px*0.46)
+		diamond(badge, scale_px*0.50, DARK)
+		diamond(badge, scale_px*0.465, shade)
+		diamond(badge, scale_px*0.445, shade.darkened(0.7))
+		if reference.icons.has(u.code):
+			draw_picture(reference.icons[u.code],Rect2(badge.x-22,badge.y-22,44,44),tint)
+		else:
+			center(Rect2(badge.x-25,badge.y-24,50,48),u.name.left(1),28,shade,true)
+	if not game.alive(u):
+		center(Rect2(px.x-48,px.y-60,96,28),"已倒下",16,RED,true)
+		return
+	if game.has(u, "魔免") or game.has(u, "无敌"):
+		draw_arc(px - Vector2(0,35), 49, 0, TAU, 54, GOLD, 2, true)
+	if major:
+		var name0: String = CLASSIC.get(u.code, u.name)
+		var side := -1 if u == game.hero else 1
+		if game.hero.pos.x > game.dummy.pos.x: side *= -1
+		var badge_x := size.x / 2 + side * maxf(100, absf(at.x - size.x / 2))
+		var x := clampf(badge_x-86, 4, size.x-176)
+		var y := maxf(6, at.y-151)
+		panel(Rect2(x,y,172,51),Color(DARK,0.87), Color(HAIR,0.86))
+		write(x+8,y+18, name0, 14, WHITE, 108)
+		write(x+113,y+18,"Lv. %d" % u.level,13,GOLD,51,HORIZONTAL_ALIGNMENT_RIGHT)
+		for i in 2:
+			var bar := Rect2(x+8,y+24+10*i,156,7)
+			panel(bar, DARK)
+			bar.size.x *= clampf(u.hp/u.max_hp if i == 0 else u.mp/maxf(1,u.max_mp), 0, 1)
+			draw_rect(bar, accent if i == 0 else Color("5cb8fa"))
+		var values := "%d / %d" % [ceili(u.hp), roundi(u.max_hp)] if u.team == 1 else "%d 生命    %d 魔法" % [ceili(u.hp), floori(u.mp)]
+		var band := Rect2(x+13, y+50, 146, 21)
+		panel(band, Color(DARK,0.80))
+		center(band, values, 12, WHITE)
+		if casting:
+			var full := Rect2(at.x-64,at.y+12,128,6)
+			panel(full,DARK)
+			full.size.x *= clampf((game.clock-game.action.at)/maxf(0.01,game.action.delay),0,1)
+			draw_rect(full,GOLD)
+		var status := []
+		for tag in u.buffs:
+			if not game.has(u, tag): continue
+			var remaining: float = u.buffs[tag].until - game.clock
+			var suffix := " %.1f" % remaining if remaining < 99 else ""
+			if tag == "炽魂": suffix = " ×%d" % int(game.stat(u,"stacks")) + suffix
+			if tag == "支配死灵": suffix = " ×%d" % game.state.souls
+			status.append(tag + suffix)
+		if not status.is_empty():
+			var strip := Rect2(x-8, at.y+22, 188, 22)
+			panel(strip, Color(DARK,0.82))
+			center(strip, "  ".join(status.slice(-2)), 13, GOLD)
+	else:
+		panel(Rect2(at.x-24,at.y-53,48,4),DARK)
+		draw_rect(Rect2(at.x-24,at.y-53,48*u.hp/u.max_hp,4),accent)
+
+
+func _effect(e: Dictionary) -> void:
+	var a := screen(e.a)
+	var b := screen(e.b)
+	var t := clampf((game.clock - e.start) / e.duration, 0, 1)
+	var c := Color(e.tint, 1.0-t*t)
+	var r: float = e.radius * zoom
+	var offset := Vector2(0,-32)
+	match e.kind:
+		"text":
+			var at := a + Vector2(53, -56 - 56*t)
+			panel(Rect2(at.x-36,at.y-14,72,26),Color(DARK,0.70*c.a))
+			center(Rect2(at.x-36,at.y-14,72,26),e.label,17,c,true)
+		"warn":
+			_ellipse(a,r,c,0.15)
+			_ellipse(a,r*t,c,0.12)
+		"ring", "cast":
+			_ellipse(a,r*(0.22 + 0.78*sqrt(t)),c,0.17*c.a)
+			for i in 14:
+				var axis := Vector2.from_angle(i*TAU/14.0)
+				var p := a + axis * r * sqrt(t) * Vector2(1,0.68)
+				draw_line(p, p-Vector2(0,(13+i%4*10)*(1-t)), c, 3.0, true)
+		"wave":
+			var pos := a.lerp(b,t)
+			draw_line(a,pos,Color(c,0.33*c.a),7,true)
+			for i in 9:
+				var pt := pos + Vector2.from_angle((b-a).angle()+PI/2) * (i-4)*r*0.12
+				draw_circle(pt,4+sin(i+game.clock*8)*2,c)
+				draw_circle(pt-Vector2(1,1),2.0,WHITE)
+		"bolt":
+			var start := a+offset
+			for i in range(1,13):
+				var pos := a.lerp(b,i/12.0) + offset
+				if i < 12: pos.y += sin((game.ticks/3 + i*43.7)*16.3)*13
+				draw_line(start,pos,Color(c,0.28*c.a),11,true)
+				draw_line(start,pos,c,5,true)
+				draw_line(start,pos,Color(WHITE,c.a),2,true)
+				start=pos
+		"shot", "slash":
+			var pos := a.lerp(b,t)+offset
+			draw_line(a.lerp(b,maxf(0,t-0.22))+offset,pos,c,4,true)
+			draw_circle(pos,6,c)
+			draw_circle(pos,3,WHITE)

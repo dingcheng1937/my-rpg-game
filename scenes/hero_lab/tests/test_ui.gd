@@ -1,0 +1,120 @@
+extends SceneTree
+
+const Lab := preload("res://scenes/hero_lab/main.tscn")
+var failures := 0
+var capture := false
+var lab
+var folder := "res://build/hero-lab-dev/"
+
+
+func check(ok: bool, label: String) -> void:
+	if ok: return
+	printerr("FAIL ", label)
+	failures += 1
+
+
+func _init() -> void:
+	call_deferred("run")
+
+
+func snapshot(label: String) -> void:
+	await process_frame
+	await process_frame
+	if not capture: return
+	await RenderingServer.frame_post_draw
+	var file := ProjectSettings.globalize_path(folder.path_join(label+".png"))
+	check(root.get_texture().get_image().save_png(file) == OK, file)
+
+
+func click(point: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = point
+	event.pressed = true
+	lab._input(event)
+
+
+func run() -> void:
+	capture = "--capture" in OS.get_cmdline_user_args()
+	if capture:
+		root.mode = Window.MODE_WINDOWED
+		root.size = Vector2i(1280,720)
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+		await process_frame
+	lab = Lab.instantiate()
+	root.add_child(lab)
+	current_scene = lab
+	await snapshot("entry")
+	check(lab.filtered.size() == 112 and lab.field.code == "Nfir", "default roster")
+	lab._key(KEY_X)
+	lab.field.advance(42)
+	check(lab.field.total == 243.75, "raze keyboard")
+	await snapshot("raze")
+	lab._action("distance",200)
+	lab._action("souls")
+	await snapshot("close")
+	lab._action("distance",450)
+	lab.search_box.text = "火女"
+	lab.filter_roster()
+	click(Vector2(906,105))
+	check(lab.field.code == "H004" and lab.field.level == 6, "search hero and preset")
+	click(Vector2(1150,535))
+	lab.field.advance(44)
+	check(lab.field.total == 337.5, "skill button")
+	await snapshot("lina")
+	click(Vector2(1198,104))
+	lab._key(KEY_G)
+	lab.field.advance(28)
+	check(lab.field.scepter and lab.field.total == 450.0, "classic hotkey scepter")
+	await snapshot("staff")
+	lab._key(KEY_F5)
+	lab._action("classic")
+	lab._key(KEY_R)
+	lab.field.advance(28)
+	check(lab.field.total == 450.0, "modern key")
+	lab.open_panel("skills")
+	await snapshot("details")
+	lab._key(KEY_ESCAPE)
+	lab.open_panel("reference")
+	await snapshot("map")
+	lab._key(KEY_ESCAPE)
+	lab.open_panel("learn")
+	await snapshot("learn")
+	click(Vector2(468,204))
+	await process_frame
+	await process_frame
+	click(Vector2(933,270))
+	check(lab.field.manual and lab.field.ranks == [1,0,0,0], "learn by mouse")
+	lab._key(KEY_ESCAPE)
+	lab._action("tab", "target")
+	lab.search_box.text = "剑圣"
+	lab.filter_roster()
+	check(lab.field.code == "H004" and lab.field.target_code == "Nbbc", "target selection")
+	lab._action("tab","heroes")
+	lab.field.manual = false
+	lab._action("level",25)
+	lab.select("H00U")
+	lab._action("toggle","pack")
+	await snapshot("invoker")
+	lab._action("toggle","pack")
+	lab._action("tab","heroes")
+	lab.select("H004")
+	lab._key(KEY_F1)
+	await snapshot("help")
+	lab._key(KEY_ESCAPE)
+	lab.open_panel("log")
+	await snapshot("history")
+	lab._key(KEY_ESCAPE)
+	for id in lab.Book.HEROES:
+		lab.select(id)
+		check(lab.field.casts.size() >= 4, id + " buttons")
+		for i in 4:
+			check(lab.field.casts[i].label.length()>0, id + " names")
+		await process_frame
+	var start_id: String = lab.field.code
+	lab._key(KEY_F4)
+	check(lab.field.code == start_id and current_scene == lab, "no old mode shortcut")
+	print("UI: selection, inputs, targets, levels, all hero cards, map dialog, failures=",failures)
+	lab.queue_free()
+	await process_frame
+	quit(1 if failures else 0)

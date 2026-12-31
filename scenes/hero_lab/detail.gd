@@ -1,0 +1,154 @@
+extends "res://scenes/hero_lab/paint.gd"
+
+const Book := preload("res://scenes/hero_lab/book.gd")
+const BOX := Rect2(235, 100, 810, 520)
+const LABELS := {"help":"训练场操作", "reference":"6.83d 原图实测", "log":"本轮战斗日志", "learn":"技能加点", "skills":"英雄技能"}
+var view := ""
+var app
+var actions := []
+
+
+func _ready() -> void:
+	setup_font()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func show_view(which: String) -> void:
+	view = which
+	actions.clear()
+	show()
+	queue_redraw()
+
+
+func click(point: Vector2) -> void:
+	if not BOX.has_point(point):
+		hide()
+		return
+	var f = app.field
+	for b in actions:
+		if not b.r.has_point(point): continue
+		match b.action:
+			"close": hide()
+			"launch": app.launch_map()
+			"auto", "manual":
+				f.select(f.code, f.level, b.action == "manual")
+				app.stage.aim = Vector2.INF
+			"learn":
+				if f.learn(b.value):
+					app.stage.aim = Vector2.INF
+			"rebuild": f.select(f.code, f.level, true)
+			"page": show_view(b.value)
+		queue_redraw()
+		return
+
+
+func btn(r: Rect2, text: String, action: String, value = 0, active := false) -> void:
+	var hover := r.has_point(app.mouse)
+	panel(r,Color("285048") if active else PLATE,GREEN if active else (WASH if hover else HAIR))
+	center(r.grow(-3),text,16,GREEN if active else WHITE)
+	actions.append({"r":r,"action":action,"value":value})
+
+
+func _draw() -> void:
+	if not visible or app == null: return
+	actions.clear()
+	panel(Rect2(0,0,1280,720),Color("04090fce"))
+	panel(BOX,PANEL,Color("617a80"))
+	panel(Rect2(235,100,810,3),GOLD)
+	write(267,145,LABELS[view],24,WHITE,451,HORIZONTAL_ALIGNMENT_LEFT,true)
+	btn(Rect2(925,117,93,37),"关闭   Esc","close")
+	draw_line(Vector2(266,169),Vector2(1015,169),HAIR)
+	var f = app.field
+	var h: Dictionary = Book.HEROES[f.code]
+	match view:
+		"help":
+			_lines([
+				["搜索与选择","按 / 搜索中文、英文、别名、技能或编号。滚轮翻页，方向键选人。"],
+				["站位","右键移动，左键指定技能落点，Esc 恢复瞄准靶子。Tab 切换站距。"],
+				["施放","点击技能、按对应字母或按 1–6。可在顶部切换经典与 QWER 键位。"],
+				["取消与重试","A 普攻一次，S 停止，空格暂停。F5 重置血蓝、站位和战斗记录。"],
+				["技能加点","选择自动或手动加点。手动加点在面板中完成，修改后重置训练。"],
+				["实测范围","训练场记录靶子受到的伤害。群体模式增加两名敌兵和一名受伤友军。"],
+				["原图对照","右上角可用本机 Warcraft III 运行单人练习，测试完整技能与原始模型。"],
+			])
+			write(267,579,"切换英雄、等级、距离、靶子或训练条件会重新开始当前练习。",16,GOLD)
+		"reference":
+			var local: bool = app.reference.available()
+			write(268,210,"%s   ·   Lv. %d   ·   %s" % [h.name, f.level, "手动加点" if f.manual else "自动加点"],21,GOLD)
+			if local:
+				write(268,244,"将在本机打开 Warcraft III 单人练习副本。加载完成后按任意键。",16,WHITE)
+			else:
+				write(268,244,"本机未找到对照工具。可使用工具目录下的 practice/build.py 构建。",16,RED)
+			var keys := []
+			for skill in h.skills:
+				keys.append("%s %s" % [skill.name,"被动" if skill.key == "" else skill.key])
+			write(268,277,"      ".join(keys),16,BLUE,731)
+			_lines([
+				["-near   -lab   -far","单人聊天框调整距离至 200、450、700，同时恢复血蓝、刷新冷却。"],
+				["-auto   -home","开启对靶子普攻，或返回泉水购买物品。"],
+				["-scepter   -souls","获得神杖，或给学过支配死灵的影魔补满或清空魂数。"],
+			],310,49,177)
+			write(268,492,"原图单独运行。只传递英雄、等级和加点方式，手动方案请进图后分配。",15,MUTED,730)
+			write(268,518,"固定使用半人马靶。换英雄前请退出客户端。",15,MUTED)
+			if local: btn(Rect2(775,544,241,48),"启动单人练习   ↗","launch",0,true)
+			else: btn(Rect2(775,544,241,48),"回到训练场","close")
+		"learn":
+			btn(Rect2(267,187,142,39),"自动加点","auto",0,not f.manual)
+			btn(Rect2(419,187,142,39),"手动加点","manual",0,f.manual)
+			write(675,214,"Lv. %d       剩余点数   %d" % [f.level,f.free_points()],17,GOLD,332,HORIZONTAL_ALIGNMENT_RIGHT)
+			for i in 5:
+				var y := 250+i*55
+				var skill: Dictionary = h.skills[i] if i<4 else {}
+				var rank: int = f.ranks[i] if i<4 else f.bonus
+				var maximum: int = skill.mp.size() if i<4 else 10
+				var need := Book.need(skill,rank) if i<4 else (1 if rank<10 and f.code != "H00U" else 0)
+				if i==4 and f.code=="H00U": continue
+				write(275,y+26,skill.name if i<4 else "属性附加  +2",17,WHITE)
+				for j in maximum:
+					panel(Rect2(488+j*18,y+14,14,10), GOLD if j<rank else HAIR)
+				var hint := "已满级" if need==0 else ("需 %d 级" % need if need>f.level else "可学习")
+				if not f.manual: hint = "自动" if i<4 else "保留点数"
+				write(731,y+26,hint,15,MUTED)
+				if f.manual and need > 0 and need<=f.level and f.free_points()>0:
+					btn(Rect2(907,y,96,38),"+ 1", "learn",i,true)
+			btn(Rect2(267,542,152,45),"重置为未加点","rebuild")
+			btn(Rect2(861,542,151,45),"完成","close",0,true)
+		"skills":
+			write(267,205,"%s   ·   %s   ·   %s" % [h.name,h.title,f.code],19,GOLD,720)
+			for i in 4:
+				var skill: Dictionary = h.skills[i]
+				var y := 224+80*i
+				panel(Rect2(267,y,743,72),PLATE)
+				write(279,y+26,skill.name,17,WHITE,158)
+				write(279,y+54,skill.id + "   " + (skill.key if skill.key else "被动"),14,MUTED)
+				write(454,y+25,"耗蓝   " + series(skill.mp),15,BLUE,250)
+				write(724,y+25,"冷却   " + series(skill.cd) + " 秒",15,GREEN,276)
+				var line := "每级施法距离   " + series(skill.reach) if skill.reach.max()>0 else "学习等级   %d 级起，每 %d 级提升一次" % [skill.min_level,skill.step]
+				if f.code == "Nfir":
+					line = ["Z / X / C，前方 200、450、700，三段影压独立冷却。","击杀英雄获得 12 魂，小兵 1 魂。每魂 +2 攻击。","900 范围内护甲降低 3 / 4 / 5 / 6 点。","每两魂释放一道伤害波，单道伤害 80 / 120 / 160。"][i]
+				elif f.casts[i].tip != "": line = f.casts[i].tip
+				write(454,y+54,line,14,MUTED,540)
+			write(268,582,"技能表按原图学习顺序排列。神杖与形态变化以实际技能栏为准。",15,MUTED,548)
+			btn(Rect2(872,553,136,42),"调整加点","page","learn")
+		"log":
+			if f.history.is_empty():
+				center(Rect2(260,300,760,80),"尚无记录，试着施放技能或普通攻击。",18,MUTED)
+			for i in mini(10,f.history.size()):
+				var row: Dictionary = f.history[i]
+				var y := 205+i*36
+				write(272,y,"%7.3f 秒" % row.when,14,MUTED)
+				write(407,y,row.text,16,row.tint,583)
+			write(268,587,"最近 10 条       靶子命中 %d 次       累计伤害  %.2f" % [f.hits,f.total],17,GOLD)
+
+
+func _lines(items: Array, start_y := 189, height := 51, indent := 137) -> void:
+	for i in items.size():
+		var y := start_y + height*i
+		write(268,y+22,items[i][0],16,GREEN,indent-10)
+		write(268+indent,y+22,items[i][1],16,WHITE,740-indent)
+
+
+func series(data: Array) -> String:
+	var values := []
+	for value in data: values.append(str(float(value)).trim_suffix(".0"))
+	return " / ".join(values)

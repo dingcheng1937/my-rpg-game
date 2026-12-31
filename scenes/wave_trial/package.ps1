@@ -1,9 +1,10 @@
-# Run with: pwsh -File .\scenes\wave_trial\package.ps1 [-Frontline | -FirstWave | -Arena | -Hunt | -ClassicHunt | -GuardArt [-GuardRevision 2]]
+# Run with: pwsh -File .\scenes\wave_trial\package.ps1 [-HeroLab | -Frontline | -FirstWave | -Arena | -Hunt | -ClassicHunt | -GuardArt [-GuardRevision 2]]
 [CmdletBinding()]
 param(
     [string] $Godot = 'D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe',
     [switch] $Frontline,
     [switch] $FirstWave,
+    [switch] $HeroLab,
     [switch] $Arena,
     [switch] $Hunt,
     [switch] $ClassicHunt,
@@ -14,7 +15,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
-if (([int]$Arena.IsPresent + [int]$Frontline.IsPresent + [int]$Hunt.IsPresent + [int]$FirstWave.IsPresent + [int]$ClassicHunt.IsPresent + [int]$GuardArt.IsPresent) -gt 1) { throw 'Choose only one scene per build.' }
+if (([int]$Arena.IsPresent + [int]$Frontline.IsPresent + [int]$Hunt.IsPresent + [int]$FirstWave.IsPresent + [int]$ClassicHunt.IsPresent + [int]$GuardArt.IsPresent + [int]$HeroLab.IsPresent) -gt 1) { throw 'Choose only one scene per build.' }
 if ($PSBoundParameters.ContainsKey('GuardRevision') -and !$GuardArt) { throw '-GuardRevision requires -GuardArt.' }
 $scene = if ($Hunt) { 'scenes/hunt/main.tscn' } elseif ($Arena) { 'scenes/arena_trial/main.tscn' } elseif ($Frontline) { 'scenes/frontline/main.tscn' } else { 'scenes/wave_trial/main.tscn' }
 $build = Join-Path $root 'build'
@@ -22,6 +23,10 @@ $release = if ($Hunt) { 'EmberHunt-v4' } elseif ($Arena) { 'EmberOath-v2' } else
 if ($FirstWave) {
     $scene = 'scenes/frontline/first_wave.tscn'
     $release = 'FirstWave-683d'
+}
+if ($HeroLab) {
+    $scene = 'scenes/hero_lab/main.tscn'
+    $release = 'HeroLab-683d'
 }
 if ($ClassicHunt) {
     $scene = 'scenes/hunt/classic.tscn'
@@ -52,12 +57,16 @@ $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 while ($pending.Count -gt 0) {
     $relative = $pending.Dequeue()
     if (-not $seen.Add($relative)) { continue }
+    if ($HeroLab -and $relative -match '^scenes/' -and $relative -cne $scene -and
+        $relative -cnotmatch '^scenes/(hero_lab/([a-z0-9_]+|kits/[a-z0-9_]+)|frontline/(abilities|hero_data|lane_data|arena|opening_art))\.gd$') {
+        throw "Unexpected hero lab scene or script: $relative"
+    }
     if ($GuardArt -and (($relative.EndsWith('.tscn') -and $relative -cne $scene) -or
         $relative -match '^scenes/hunt/classic/|(^|/)(tests?/|test_|[^/]+_test\.gd$)')) {
         throw "Unexpected scene or test in the guard build: $relative"
     }
     if ($relative -match '(^|/)\.\.?(?:/|$)|[\\:]' -or
-        $relative -cnotmatch '^(combat/core\.gd|scenes/frontline/first_wave\.tscn|scenes/hunt/classic(\.tscn|/[A-Za-z0-9_]+\.gd)|scenes/(wave_trial|frontline|arena_trial|hunt)/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
+        $relative -cnotmatch '^(combat/core\.gd|scenes/hero_lab/(main\.tscn|(?:kits/)?[a-z0-9_]+\.gd)|scenes/frontline/first_wave\.tscn|scenes/hunt/classic(\.tscn|/[A-Za-z0-9_]+\.gd)|scenes/(wave_trial|frontline|arena_trial|hunt)/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
         throw "Unexpected resource in the demo: $relative"
     }
     $source = Join-Path $root $relative
