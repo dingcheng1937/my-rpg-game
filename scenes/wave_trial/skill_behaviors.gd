@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## Active skills use the same release/tick interface regardless of their Q/W/E/R slot.
 ## Instant effects need no tick. Passives run from the attack hook before the damage roll.
 static var registry := {
@@ -144,5 +146,5 @@ static func _tick_buff(b, e: Dictionary, _dt: float) -> void:
 
 static func _release_heal(b, e: Dictionary, _p: Dictionary) -> void:
 	var before: float = b.hero.hp
-	b.hero.hp = minf(b.hero.max_hp, before + e.dmg)
+	Core.restore(b.hero, e.dmg)
 	b.cue.emit(e.fx, e.pos, Vector2.ZERO, b.hero.hp - before)

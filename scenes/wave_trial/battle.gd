@@ -1,4 +1,7 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
+var combat_core := Core.new()
 ## Single run. All timers use simulation time, including projectiles and enemy telegraphs.
 signal cue(kind: String, pos: Vector2, dest: Vector2, amount: float)
 signal audio(kind: String)
@@ -317,9 +320,9 @@ func _finish(win: bool) -> void:
 				points = 1
 				break
 		_recalc()
-		hero.hp = minf(hero.max_hp, hero.hp+hero.max_hp*Data.RULES.clear_recover)
-		hero.mp = minf(hero.max_mp, hero.mp+hero.max_mp*Data.RULES.clear_recover)
-		for i in 4: cooldowns[i] = maxf(0,cooldowns[i]-Data.RULES.clear_cd_refund)
+		Core.restore(hero, hero.max_hp*Data.RULES.clear_recover)
+		Core.restore(hero, hero.max_mp*Data.RULES.clear_recover, true)
+		Core.tick_cooldowns(cooldowns, Data.RULES.clear_cd_refund)
 		atk_time = 0.0
 		chosen = -1
 		offer.clear()
@@ -434,9 +437,9 @@ func _casting(dt: float) -> void:
 	cast_wait -= dt
 	hero.windup = clampf(1.0 - cast_wait / s.windup, 0.0, 1.0) if s.windup > 0 else 1.0
 	if cast_wait > 0: return
-	hero.mp -= cost(i)
-	total_cost += cost(i)
-	cooldowns[i] = delay(i)
+	var mana := cost(i)
+	combat_core.release(hero, cooldowns, i, mana, delay(i))
+	total_cost += mana
 	Behaviors.release(self, i, from, dir)
 	if s.sfx: audio.emit("skill/" + skill_ids[i])
 	stop("idle" if phase == "lab" else "hold")
@@ -472,10 +475,7 @@ func _hero_step(dt: float) -> void:
 		if intent=="chase": _walk(v.pos,dt)
 		return
 	if atk_time > 0: return
-	if hero.windup<0: hero.windup = 0.0
-	hero.windup += dt*hero.ias/78.0
-	if hero.windup>=1:
-		hero.windup = -1.0
+	if Core.windup(hero, dt*hero.ias/78.0):
 		atk_time = 92.0/hero.ias
 		var mult := Behaviors.attack_multiplier(self)
 		var amount: float = maxf(0.0, hero.dmg + rng.randi_range(-9, 9)) * mult
@@ -488,12 +488,12 @@ func _bolt(origin: Vector2, v: Dictionary, amount: float, friendly: bool, speed:
 func _damage(v: Dictionary, amount: float, spell := -1) -> void:
 	if v.hp<=0.0: return
 	var target_dummy: bool = phase=="lab" and v.id!=0
-	if spell<0:
-		amount /= 1.0 + 0.06*v.armor
+	if spell < 0:
+		amount = combat_core.damage(v, amount, Core.Mitigation.ARMOR, v.armor)
 	elif target_dummy:
-		amount *= 1.0-test_resist
-	amount = minf(v.hp,amount)
-	v.hp = maxf(0,v.hp-amount)
+		amount = combat_core.damage(v, amount, Core.Mitigation.RESISTANCE, test_resist)
+	else:
+		amount = combat_core.damage(v, amount)
 	v.flash = 1.0
 	var p := center(v)
 	cue.emit("hit",p,Vector2.ZERO,0.0)
@@ -507,11 +507,11 @@ func _damage(v: Dictionary, amount: float, spell := -1) -> void:
 		drain += hero.leech
 		if triggers.has("on_hit_slow"): v.slow = triggers.on_hit_slow
 		if triggers.has("on_hit_cdr"):
-			for i in skills.size(): cooldowns[i] = maxf(0, cooldowns[i] - triggers.on_hit_cdr)
+			Core.tick_cooldowns(cooldowns, triggers.on_hit_cdr)
 	else:
 		drain += triggers.get("spell_leech", 0.0)
 	if drain>0 and hero.hp>0:
-		hero.hp = minf(hero.max_hp,hero.hp+amount*drain)
+		Core.restore(hero, amount*drain)
 	if target_dummy:
 		log_lines.push_front(("%s    %.1f" % [skill(spell).name if spell>=0 else "普攻",amount]).trim_suffix(".0"))
 		if log_lines.size()>3: log_lines.pop_back()
@@ -525,7 +525,7 @@ func _damage(v: Dictionary, amount: float, spell := -1) -> void:
 	coins += reward
 	earned += reward
 	cue.emit("gold",p+Vector2(0,21),Vector2.ZERO,float(reward))
-	if triggers.has("on_kill_mana"): hero.mp = minf(hero.max_mp, hero.mp + triggers.on_kill_mana)
+	if triggers.has("on_kill_mana"): Core.restore(hero, triggers.on_kill_mana, true)
 	audio.emit("hit")
 
 func _projectiles(dt: float) -> void:
@@ -565,7 +565,7 @@ func _mob_step(mob: Dictionary, dt: float) -> void:
 	var d := p.distance_to(hero.pos)
 	var reach: float = stats.reach
 	mob.dir = p.direction_to(hero.pos)
-	mob.timer = maxf(0,mob.timer-dt)
+	Core.tick_status(mob, "timer", dt)
 	if stats.ability == "slam":
 		mob.ability_wait -= dt
 		if mob.ability_wait <= 0:
@@ -575,10 +575,8 @@ func _mob_step(mob: Dictionary, dt: float) -> void:
 				"radius": params.radius, "dmg": params.dmg[difficulty], "source": stats.name})
 			audio.emit("warn")
 	if mob.windup >= 0:
-		mob.windup += dt / stats.windup
-		if mob.windup >= 1:
+		if Core.windup(mob, dt / stats.windup):
 			mob.timer = stats.recovery
-			mob.windup = -1.0
 			if stats.attack == "ranged": _bolt(center(mob), hero, mob.dmg, false, stats.bolt_speed)
 			elif d<reach+24: _damage(hero,mob.dmg)
 		return
@@ -603,16 +601,16 @@ func step(dt: float) -> void:
 		return
 	for u in units:
 		u.flash = maxf(0,u.flash-dt*6.0)
-		u.stun = maxf(0,u.stun-dt)
-		u.slow = maxf(0,u.slow-dt)
+		Core.tick_status(u, "stun", dt)
+		Core.tick_status(u, "slow", dt)
 	if phase=="ready":
 		_hero_step(dt)
 		return
 	if phase=="fight":
 		clock+=dt
 		wave_time+=dt
-		hero.hp = minf(hero.max_hp,hero.hp+dt*1.5)
-		hero.mp = minf(hero.max_mp,hero.mp+dt*hero.regen)
+		Core.restore(hero, dt*1.5)
+		Core.restore(hero, dt*hero.regen, true)
 		next_spawn-=dt
 		if not pending.is_empty() and next_spawn<=0:
 			var spots := [Vector2(128,327),Vector2(1155,333),Vector2(672,119),Vector2(513,518)]
@@ -620,7 +618,7 @@ func step(dt: float) -> void:
 			if spawn.distance_to(hero.pos)<240: spawn = 2*MID-spawn
 			_spawn(spawn.clamp(BOUNDS.position,BOUNDS.end))
 			next_spawn = 1.85 if difficulty==0 else Data.WAVES[wave].reinforce
-	for i in 4: cooldowns[i] = maxf(0,cooldowns[i]-dt)
+	Core.tick_cooldowns(cooldowns, dt)
 	atk_time = maxf(0,atk_time-dt)
 	_hero_step(dt)
 	_projectiles(dt)
