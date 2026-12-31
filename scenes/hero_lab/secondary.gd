@@ -44,11 +44,9 @@ static func tick(field,side) -> void:
 	side.clock = field.clock
 	side.run_events()
 	var h: Dictionary = side.hero
-	if not side.action.is_empty():
-		if not side.alive(h) or side.disabled(h) or side.has(h,"沉默"):
-			side.stop()
-		else:
-			side.step_order()
+	if not side.alive(h):
+		if not side.action.is_empty() or side.state.get("channel_until",0)>side.clock: side.stop()
+	elif not side.blocked_order(): side.step_order()
 	if side.ticks%6==0: side.Kits.pulse(side)
 	if side.copied: tick(side,side.copied)
 	flip(side)

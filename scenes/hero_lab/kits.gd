@@ -9,6 +9,12 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"UC42": preload("res://scenes/hero_lab/kits/legion.gd"),
+	"E01C": preload("res://scenes/hero_lab/kits/legion.gd"),
+	"H00R": preload("res://scenes/hero_lab/kits/legion.gd"),
+	"Uktl": preload("res://scenes/hero_lab/kits/legion.gd"),
+	"U008": preload("res://scenes/hero_lab/kits/legion.gd"),
+	"U006": preload("res://scenes/hero_lab/kits/legion.gd"),
 	"Emoo": preload("res://scenes/hero_lab/kits/wild.gd"),
 	"N01O": preload("res://scenes/hero_lab/kits/wild.gd"),
 	"Emns": preload("res://scenes/hero_lab/kits/wild.gd"),

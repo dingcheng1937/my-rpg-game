@@ -282,6 +282,10 @@ func disable(v: Dictionary, duration: float, tag := "眩晕", pierce := false) -
 	if v == hero and tag in ["眩晕", "变羊", "吹起", "睡眠"]: stop()
 
 
+func silenced(u: Dictionary) -> bool:
+	return has(u,"沉默") or has(u,"末日")
+
+
 func disabled(u: Dictionary) -> bool:
 	for tag in ["眩晕", "变羊", "吹起", "睡眠", "冻结", "禁锢"]:
 		if has(u, tag): return true
@@ -395,7 +399,7 @@ func cast(i: int, point := Vector2.INF) -> bool:
 	if i < 0 or i >= casts.size(): return false
 	if paused: return fail("训练已暂停")
 	if not alive(hero): return fail("英雄已倒下，请重置")
-	if (disabled(hero) or has(hero,"沉默")) and not casts[i].get("free_cast",false): return fail("当前被控制")
+	if (disabled(hero) or silenced(hero)) and not casts[i].get("free_cast",false): return fail("当前被控制")
 	var s: Dictionary = casts[i].duplicate()
 	if owner_field and not reversed: s.point = minf(0.1,s.point)
 	if s.has("stolen") and copied:
@@ -511,11 +515,15 @@ func is_night() -> bool:
 
 
 func speed(u: Dictionary) -> float:
+	if has(u,"变狼"): return 650.0
 	var limit := 2000 if stat(u,"uncapped")>0 else 522
 	return clampf((u.base.speed+stat(u,"speed"))*(1.0+stat(u,"move")),100,limit)
 
 
 func walk_step(u: Dictionary, to: Vector2, distance_left: float) -> void:
+	if stat(u,"pathing")>0.0:
+		u.pos = u.pos.move_toward(to,distance_left)
+		return
 	if has(u,"发芽"): return
 	var next: Vector2 = u.pos.move_toward(to,distance_left)
 	if has(u,"束缚") and u.leash.distance_to(next)>275: return
@@ -595,6 +603,16 @@ func run_events() -> void:
 			e.do.call(self)
 
 
+func blocked_order() -> bool:
+	if action.get("skill",{}).get("free_cast",false): return false
+	var stunned := disabled(hero)
+	var muted := silenced(hero)
+	if not stunned and not muted: return false
+	var cancel: bool = not action.is_empty() and (stunned or action.kind=="skill")
+	if cancel or state.get("channel_until",0)>clock: stop()
+	return stunned
+
+
 func step_order() -> void:
 	if not action.is_empty() and _approach(TICK) and not action.is_empty() and clock + EPS >= action.release:
 		_release()
@@ -618,13 +636,16 @@ func advance(frames: int) -> void:
 				if hero.has("delayed_life"): heal(hero,regen)
 				else: Core.restore(hero,regen)
 				Core.restore(hero, (hero.base.mp_regen + stat(hero, "mana")) * TICK, true)
-				if disabled(hero): continue
+				if blocked_order(): continue
 				if walking and not has(hero, "缠绕"):
 					hero.dir = hero.pos.direction_to(move_to)
 					walk_step(hero,move_to,speed(hero)*TICK)
 					if hero.pos.is_equal_approx(move_to): walking = false
 				step_order()
 			else:
+				if u.has("master") or u.player:
+					var recovery := stat(u,"regen")
+					if recovery>0.0: Core.restore(u,recovery*TICK)
 				if u==dummy and opponent:
 					if not opponent.action.is_empty() or opponent.state.get("channel_until",0)>clock: continue
 				if (u==dummy and counter) or u.get("auto",false) or has(u,"嘲讽") or has(u,"倒戈"):
