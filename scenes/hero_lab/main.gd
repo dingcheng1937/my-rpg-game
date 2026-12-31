@@ -238,7 +238,7 @@ func reset_field(distance := -1) -> void:
 
 
 func open_panel(view: String) -> void:
-	if rogue_mode and view not in ["help", "log", "skills", "learn"]:
+	if rogue_mode and view not in ["help", "log", "skills", "learn", "gear"]:
 		notify("训练场专用 · 按 F7 切换，试炼进度会保留")
 		return
 	search_box.release_focus()
@@ -503,8 +503,11 @@ func _draw() -> void:
 	button(Rect2(936,13,72,34), "说明", "panel", "help",false,14)
 	if not rogue_mode or rogue_run.phase == "combat":
 		button(Rect2(1016,13,82,34), "继续" if field.paused else "暂停","pause",0,field.paused,14)
-	if not rogue_mode:
+	if rogue_mode:
+		button(Rect2(1109,10,155,40), "装备图鉴   F6", "panel", "gear", false,16,true)
+	else:
 		button(Rect2(1109,10,155,40), "原图实测  ↗" if reference.available() else "原图说明", "panel", "reference", false,16,true)
+	if not rogue_mode:
 		_roster()
 		_profile()
 		_controls()

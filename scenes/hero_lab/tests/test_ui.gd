@@ -34,18 +34,53 @@ func click(point: Vector2) -> void:
 	lab._input(event)
 
 
+func check_gear_catalog(label: String) -> void:
+	var f = lab.field
+	var gold: int = lab.rogue_run.gold
+	var generation: int = f.generation
+	var items: Array = f.hero_items.duplicate()
+	var slots: Array = f.hero.items.duplicate(true)
+	var attack: float = f.attack_damage(f.hero, f.hero.base.low)
+	await snapshot(label)
+	check(lab.modal.visible and lab.modal.view == "gear", label + " opens catalog")
+	for button in lab.modal.actions:
+		check(button.action not in ["gear_add", "gear_del", "gear_clear"], label + " hides free equipment controls")
+	click(Vector2(970,368)) # Former free phase boots button
+	click(Vector2(323,227)) # Former remove slot 1
+	click(Vector2(956,190)) # Former clear equipment button
+	check(f.hero_items == items and f.hero.items == slots and lab.rogue_run.gold == gold, label + " read only")
+	check(f.generation == generation and f.attack_damage(f.hero, f.hero.base.low) == attack, label + " preserves stats")
+	if label == "draft_gear":
+		click(Vector2(968,585))
+		check(lab.modal.gear_page == 1, "can page through trial catalog")
+		click(Vector2(414,268))
+		check(lab.modal.gear_cat == "鞋类" and lab.modal.gear_page == 0, "can filter trial catalog")
+		click(Vector2(307,268))
+	lab._key(KEY_ESCAPE)
+
+
 func check_rogue_switches() -> void:
 	var trial = lab.rogue_run
 	lab.select("H004")
 	var training = lab.field
 	training.paused = true
+	lab._key(KEY_F6)
+	await snapshot("lab_gear")
+	click(Vector2(970,368))
+	check(training.hero_items == ["phase"], "training still allows free equipment")
 	lab._key(KEY_F7)
 	check(lab.rogue_mode and trial.phase == "draft", "enter rogue draft via F7")
 	await snapshot("rogue_draft")
+	click(Vector2(1176,30))
+	await check_gear_catalog("draft_gear")
 	click(Vector2(1080,612))
 	var fight = trial.field
 	check(fight != training and lab.field == fight and lab.stage.game == fight, "independent trial field")
 	check(trial.phase == "combat" and trial.hero_code == "H004" and not fight.paused, "start with training hero only")
+	check(trial.gold == 625 and fight.hero_items.is_empty(), "starting hero brings no training items")
+	lab._key(KEY_F6)
+	await check_gear_catalog("combat_gear")
+	check(not trial.buy_item("phase") and not trial.sell_item(0), "no combat trading")
 	lab._key(KEY_1)
 	trial.step(75)
 	lab._key(KEY_QUOTELEFT)
@@ -61,28 +96,71 @@ func check_rogue_switches() -> void:
 	check(lab.field == fight and fight.encounter_mode and fight.code == "H004" and not fight.paused, "resume running trial")
 	check(fight.ticks == ticks and fight.remaining("A01F") == cd and trial.bottle == 1, "lab time leaves trial untouched")
 	await snapshot("rogue_combat")
+	click(Vector2(363,671))
+	await check_gear_catalog("combat_gear_button")
+	await check_rogue_shop()
+	await check_paused_encounter()
+
+
+func clear_stage() -> void:
+	var fight = lab.rogue_run.field
 	for foe in lab.Enemies.living_enemies(fight):
 		fight.hit(foe, 99999.0, "清关测试", 3)
-	trial.step(1)
-	check(trial.phase == "reward", "rogue clears stage into reward UI")
+	lab.rogue_run.step(1)
+	check(lab.rogue_run.phase == "reward", "rogue clears stage into reward UI")
+
+
+func check_rogue_shop() -> void:
+	var trial = lab.rogue_run
+	var fight = trial.field
+	clear_stage()
 	await snapshot("rogue_reward")
 	var offers: Array = trial.reward_offers.duplicate(true)
 	var gold: int = trial.gold
+	check(gold == 1445 and not trial.sell_item(0) and trial.gold == gold, "no free phase boots to sell")
 	click(Vector2(130,615))
 	check(not lab.rogue_mode and lab.field.code == "H004" and lab.field.level == trial.level, "inspect reward build")
 	lab._action("staff")
 	lab._key(KEY_F7)
 	check(trial.phase == "reward" and not trial.reward_claimed and trial.reward_offers == offers, "keep reward choices")
 	check(trial.gold == gold and fight.hero_items.is_empty() and not fight.scepter, "lab gear does not enter shop")
-	check(trial.claim_reward(0) and trial.buy_item("boots"), "claim reward and buy boots")
+	await snapshot("rogue_return_reward")
+	click(Vector2(1198,249))
+	check(trial.reward_claimed and fight.hero_items == ["boots"] and trial.gold == gold, "claim free boots")
+	await snapshot("rogue_discount")
+	click(Vector2(1198,438))
+	check(fight.hero_items == ["phase"] and trial.gold == gold - 900, "pay difference to upgrade boots")
+	check(not trial.buy_item("phase") and trial.gold == gold - 900, "insufficient gold for another pair")
+	lab._key(KEY_F6)
+	await check_gear_catalog("reward_gear")
 	lab.inspect_rogue_in_lab()
-	check(not lab.rogue_mode and lab.field.hero_items == ["boots"], "export purchased gear to training lab")
+	check(not lab.rogue_mode and lab.field.hero_items == ["phase"], "export purchased gear to training lab")
+	lab._key(KEY_F6)
+	await snapshot("lab_gear_edit")
+	click(Vector2(956,190))
+	check(lab.field.hero_items.is_empty(), "clear copied training build")
 	lab._key(KEY_F7)
 	check(trial.reward_claimed and not trial.claim_reward(1), "inspection does not reopen reward")
+	check(fight.hero_items == ["phase"] and trial.gold == gold - 900, "training edits leave paid item intact")
 	trial.next_stage()
-	for foe in lab.Enemies.living_enemies(fight):
-		fight.hit(foe, 99999.0, "清关测试", 3)
-	trial.step(1)
+	var use := InputEventKey.new()
+	use.pressed = true
+	use.alt_pressed = true
+	use.keycode = KEY_1
+	lab._input(use)
+	check(fight.has(fight.hero, "相位移动") and trial.total_item_uses == 1, "Alt+1 activates purchased phase boots")
+	clear_stage()
+	await snapshot("rogue_sell")
+	var balance: int = trial.gold
+	click(Vector2(87,438))
+	check(fight.hero_items.is_empty() and trial.gold == balance + 675, "sell paid phase boots for half price")
+	check(not trial.sell_item(0) and trial.gold == balance + 675, "empty slot cannot refund twice")
+	check(trial.buy_item("boots") and trial.gold == balance + 675 - 450, "normal shop purchase")
+
+
+func check_paused_encounter() -> void:
+	var trial = lab.rogue_run
+	var fight = trial.field
 	trial.next_stage()
 	trial.step(90)
 	lab._key(KEY_SPACE)
@@ -128,7 +206,7 @@ func check_rogue_switches() -> void:
 	var draft: Array = trial.draft_choices.duplicate()
 	await snapshot("rogue_new_draft")
 	click(Vector2(350,27))
-	check(not lab.rogue_mode and lab.field == training and training.state.has("trial"), "top tab restores training sample")
+	check(not lab.rogue_mode and lab.field == lab.lab_field and lab.field.state.has("trial"), "top tab restores training sample")
 	await snapshot("lab_restored")
 	click(Vector2(451,28))
 	check(lab.rogue_mode and trial.phase == "draft" and trial.draft_choices == draft, "top tab keeps draft")

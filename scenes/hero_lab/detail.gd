@@ -41,7 +41,7 @@ func click(point: Vector2) -> void:
 	var f = app.field
 	for b in actions:
 		if not b.r.has_point(point): continue
-		if app.rogue_mode and b.action not in ["close", "browse", "page"]: return
+		if app.rogue_mode and b.action not in ["close", "browse", "page", "gear_cat", "gear_page"]: return
 		match b.action:
 			"close": hide()
 			"browse": browse(b.value)
@@ -94,7 +94,10 @@ func _draw() -> void:
 	panel(Rect2(0,0,1280,720),Color("04090fce"))
 	panel(BOX,PANEL,Color("617a80"))
 	panel(Rect2(235,100,810,3),GOLD)
-	var title: String = "试炼操作" if app.rogue_mode and view == "help" else LABELS[view]
+	var title: String = LABELS[view]
+	if app.rogue_mode:
+		if view == "help": title = "试炼操作"
+		if view == "gear": title = "试炼装备图鉴"
 	write(267,145,title,24,WHITE,451,HORIZONTAL_ALIGNMENT_LEFT,true)
 	btn(Rect2(925,117,93,37),"关闭   Esc","close")
 	draw_line(Vector2(266,169),Vector2(1015,169),HAIR)
@@ -162,7 +165,7 @@ func _draw() -> void:
 					["复核本关","点击带配置复核，把英雄、等级、技能和装备复制到训练场。"],
 					["战斗","右键移动或攻击，左键选目标或落点，A 普攻，S 停止，空格暂停。"],
 					["技能","升级自动加点，点击技能或按 1–6 施放，也可使用经典或 QWER 键位。"],
-					["补给","按 ~ 使用魔瓶，每关两口。按 Alt + 1–6 使用已有装备。"],
+					["补给","按 ~ 使用魔瓶，每关两口。F6 查阅装备，按 Alt + 1–6 使用已有装备。"],
 					["整备","通关后选择奖励，在商店购买或合成装备。点击左侧装备可半价出售。"],
 				])
 				write(267,579,"切换模式保留进度。选择「重选英雄 / 新开一局」会结束当前试炼。",16,GOLD)
@@ -261,14 +264,20 @@ func _draw() -> void:
 				center(Rect2(854,560,85,38),"%d / %d" % [log_page+1,pages],15,MUTED)
 				if log_page<pages-1: btn(Rect2(939,560,72,38),"较早","browse",1)
 		"gear":
-			write(267,194,"已装备（%d / 6）· 点槽卸下，战场按 Alt+1~6 触发主动" % f.hero.items.size(),14,GOLD,560)
-			if not f.hero.items.is_empty():
+			var hint := "仅供查看，通关后可领取战利品、购买、合成或出售装备" if app.rogue_mode else "点槽卸下，战场按 Alt+1~6 触发主动"
+			write(267,194,"已装备（%d / 6）· %s" % [f.hero.items.size(), hint],14,GOLD,625)
+			if not app.rogue_mode and not f.hero.items.is_empty():
 				btn(Rect2(905,176,105,28),"清空装备","gear_clear")
 			for i in 6:
 				var sr := Rect2(267 + i * 124, 210, 118, 34)
 				if i < f.hero.items.size():
 					var id: String = f.hero.items[i].id
-					btn(sr, "%d %s" % [i + 1, GearData.ITEMS[id].name.left(6)], "gear_del", i, true)
+					var label := "%d %s" % [i + 1, GearData.ITEMS[id].name.left(6)]
+					if app.rogue_mode:
+						panel(sr, DARK, HAIR)
+						center(sr, label, 14, GREEN)
+					else:
+						btn(sr, label, "gear_del", i, true)
 				else:
 					panel(sr, DARK, HAIR)
 					center(sr, "空槽 %d" % (i + 1), 13, MUTED)
@@ -289,8 +298,11 @@ func _draw() -> void:
 				panel(r, PLATE, HAIR)
 				write(r.position.x + 10, r.position.y + 20, def.name, 15, WHITE, 145)
 				write(r.position.x + 160, r.position.y + 20, "%d 金" % def.price, 13, GOLD, 64)
-				write(r.position.x + 10, r.position.y + 39, def.desc, 12, MUTED, 286)
-				btn(Rect2(r.end.x - 66, r.position.y + 7, 58, 32), "装备", "gear_add", id, id in f.hero_items)
+				write(r.position.x + 10, r.position.y + 39, def.desc, 12, MUTED, 348 if app.rogue_mode else 286)
+				if not app.rogue_mode:
+					btn(Rect2(r.end.x - 66, r.position.y + 7, 58, 32), "装备", "gear_add", id, id in f.hero_items)
+				elif id in f.hero_items:
+					write(r.end.x - 66, r.position.y + 20, "已装备", 13, GREEN, 54, HORIZONTAL_ALIGNMENT_RIGHT)
 			if pages > 1:
 				if gear_page > 0: btn(Rect2(782, 566, 72, 34), "上页", "gear_page", -1)
 				center(Rect2(854, 566, 85, 34), "%d / %d" % [gear_page + 1, pages], 14, MUTED)
