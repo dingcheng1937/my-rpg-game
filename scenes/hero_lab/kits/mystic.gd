@@ -339,14 +339,13 @@ func cast(f,o: Dictionary) -> void:
 					)
 		"A0NT":
 			var w := ward(f,name,p,1,0,8,700,0.22)
-			f.buff(w,"无敌",8)
+			hold(f,w,"无敌",8)
 			channel(f,8,36,0.22,func(g):
 				var targets := heroes(g,w.pos,700)
 				var count := 5 if g.scepter else (2 if n==3 else 1)
 				for enemy in targets.slice(0,count):
 					projectile(g,w.pos,enemy,1000,DARK,func(b,t): b.hit(t,30+30*n+30*int(b.scepter),name,1,w))
 			)
-			w.channeled = ["无敌"]
 			f.every(80,0.1,func(g):
 				if not g.has(w,"无敌") or not g.alive(h): w.hp = 0
 			)

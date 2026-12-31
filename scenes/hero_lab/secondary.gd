@@ -1,13 +1,14 @@
 extends RefCounted
 ## Secondary spell sets share the combatants, visuals and clock. Only one side
 ## resolves events at a time. A borrowed spell has its own timers and rank.
-static func create(field, opposing:bool, slot:=-1):
+static func create(field, opposing:bool, slot:=-1,rank:=0):
 	var side = field.get_script().new("")
 	side.owner_field = weakref(field)
 	side.reversed = opposing
 	side.code = field.target_code
 	side.target_code = field.code
 	side.level = field.dummy.level
+	side.pack = field.pack
 	side.ranks = side.Book.ranks(side.code,side.level)
 	side.hero = field.dummy if opposing else field.hero
 	side.dummy = field.hero if opposing else field.dummy
@@ -22,7 +23,7 @@ static func create(field, opposing:bool, slot:=-1):
 	if not opposing:
 		side.scepter = field.scepter
 		side.ranks.fill(0)
-		side.ranks[slot] = field.opponent.ranks[slot]
+		side.ranks[slot] = rank
 		side.state.slot = slot
 	flip(side)
 	side.Kits.start(side)
@@ -49,6 +50,7 @@ static func tick(field,side) -> void:
 		else:
 			side.step_order()
 	if side.ticks%6==0: side.Kits.pulse(side)
+	if side.copied: tick(side,side.copied)
 	flip(side)
 
 
@@ -69,11 +71,17 @@ static func announce(side,o:Dictionary) -> void:
 		field.state.last = side.state.last
 		return
 	flip(side)
-	field.state.foe_last = {"id":o.id,"label":o.name,"skill":o.skill.duplicate(),"slot":o.slot,
-		"rank":o.rank,"target":o.victim,"actor":side.hero,"at":field.clock}
+	record_spell(field,side,o)
 	if field.behavior:
 		field.behavior.enemy_spell(field,side.hero,o.skill.cost)
 	flip(side)
+
+
+static func record_spell(field,side,o:Dictionary) -> void:
+	field.state.foe_last = {"id":o.id,"label":o.name,"skill":o.skill.duplicate(),"slot":o.slot,
+		"rank":o.rank,"actor":side.hero,"target":o.victim,"at":field.clock}
+	if o.slot>=0 and o.id not in ["A27H","A2V9"] and side.code!="H00U":
+		field.state.stealable = field.state.foe_last
 
 
 static func incoming(field,v:Dictionary,value:float,source:Dictionary,kind:int) -> float:

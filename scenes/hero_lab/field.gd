@@ -156,6 +156,9 @@ func refresh_commands() -> void:
 			"point":float(hero.base.cast), "passive":s.key == "", "tip":"", "target":"unit"}
 		casts.append(d)
 	Kits.commands(self)
+	if owner_field and not reversed:
+		var parent = owner_field.get_ref()
+		if parent and parent.copied==self: parent.refresh_commands()
 
 
 func extra(id: String, label: String, key: String, rank: int, cost: float, cd: float, reach := 0.0, point := 0.0) -> void:
@@ -379,6 +382,7 @@ func line(o: Dictionary, length: float, width: float, amount: float, speed: floa
 
 
 func remaining(id: String) -> float:
+	if copied and copied.cooldowns.has(id): return copied.remaining(id)
 	return maxf(0, cooldowns.get(id, 0.0) - clock)
 
 
@@ -393,6 +397,12 @@ func cast(i: int, point := Vector2.INF) -> bool:
 	if not alive(hero): return fail("英雄已倒下，请重置")
 	if (disabled(hero) or has(hero,"沉默")) and not casts[i].get("free_cast",false): return fail("当前被控制")
 	var s: Dictionary = casts[i].duplicate()
+	if owner_field and not reversed: s.point = minf(0.1,s.point)
+	if s.has("stolen") and copied:
+		if not Secondary.issue(self,copied,s.stolen,point): return false
+		if not action.is_empty(): action = {}
+		walking = false
+		return true
 	if s.rank == 0: return fail("请先学习 " + s.label)
 	if s.passive: return fail(s.label + " · 被动技能")
 	if not Kits.supported(self, s.id): return fail("此技能可在右上角原图实测")
@@ -420,6 +430,7 @@ func cast(i: int, point := Vector2.INF) -> bool:
 
 
 func _queue(o: Dictionary) -> bool:
+	if copied: copied.stop()
 	if state.get("channel_until",0.0) > clock: stop()
 	action = o
 	walking = false
@@ -459,9 +470,10 @@ func stop() -> void:
 	walking = false
 	state.channel_until = -1.0
 	state.channel_number = state.get("channel_number", 0) + 1
-	for u in units:
-		for tag in u.get("channeled", []): u.buffs.erase(tag)
-		u.erase("channeled")
+	if copied: copied.stop()
+	for hold in state.get("holds",[]):
+		if is_same(hold.unit.buffs.get(hold.tag), hold.effect): hold.unit.buffs.erase(hold.tag)
+	state.erase("holds")
 
 
 func move(point: Vector2) -> void:
@@ -487,6 +499,7 @@ func _release() -> void:
 	var event := {"time":clock, "name":o.name, "delay":clock - o.at, "before":before, "after":hero.mp, "cost":o.skill.cost}
 	state.last = event
 	if owner_field: Secondary.announce(self,o)
+	elif target_code=="E02X": Secondary.record_spell(prepare_opponent(),self,o)
 	note("%s   %.2f 秒   %d → %d 蓝" % [("靶子 · " if reversed else "")+o.name, event.delay, roundi(before), roundi(hero.mp)])
 	fx("cast", hero.pos, hero.pos, 55, PRISM, 0.28)
 	Kits.cast(self, o)

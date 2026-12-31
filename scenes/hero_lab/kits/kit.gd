@@ -119,8 +119,9 @@ static func channel(f, duration: float, count: int, interval: float, effect: Cal
 
 static func hold(f, u: Dictionary, tag: String, duration: float) -> void:
 	f.disable(u,duration,tag,true)
-	if not u.has("channeled"): u.channeled = []
-	u.channeled.append(tag)
+	if not f.state.has("holds"): f.state.holds = []
+	if u.buffs.has(tag):
+		f.state.holds.append({"unit":u,"tag":tag,"effect":u.buffs[tag]})
 
 
 static func walk_line(f, origin: Vector2, dir: Vector2, length: float, width: float,

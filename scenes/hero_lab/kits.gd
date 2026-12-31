@@ -9,6 +9,8 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"O01F": preload("res://scenes/hero_lab/kits/link.gd"),
+	"E02X": preload("res://scenes/hero_lab/kits/link.gd"),
 	"H00S": preload("res://scenes/hero_lab/kits/spirit.gd"),
 	"E01Y": preload("res://scenes/hero_lab/kits/spirit.gd"),
 	"N00B": preload("res://scenes/hero_lab/kits/spirit.gd"),
