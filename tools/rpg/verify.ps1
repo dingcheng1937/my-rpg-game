@@ -7,14 +7,37 @@ param(
     [switch] $Tactics,
     [switch] $Journey,
     [switch] $Defense,
-    [switch] $Survival
+    [switch] $Survival,
+    [string[]] $Tests
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$selected = $PSBoundParameters.ContainsKey('Tests')
+if ($selected -and $ExportWindows) { throw 'Windows export requires a full run. Omit -Tests.' }
+if ($selected -and (!$Tests -or @($Tests -match '^\s*$').Count)) {
+    throw 'Specify non-empty test names with -Tests.'
+}
+$timer = [Diagnostics.Stopwatch]::StartNew()
 $project = & (Join-Path $PSScriptRoot 'stage.ps1') -Tactics:$Tactics -Journey:$Journey -Defense:$Defense -Survival:$Survival
 $folder = Split-Path -Parent $project
 $manifest = Get-Content -LiteralPath "$folder/manifest.json" -Raw | ConvertFrom-Json
 Write-Output "Snapshot: $folder ($($manifest.files.Count) files)"
+$entries = $manifest.entries
+$cases = $manifest.tests
+$scope = 'Full'
+if ($selected) {
+    $scope = 'Selected'
+    $entries = @($manifest.main)
+    $names = @($cases | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) })
+    foreach ($testName in $Tests) {
+        if (@($names -ceq $testName).Count -ne 1) {
+            throw "Unknown or ambiguous test '$testName'. Available: $($names -join ', ')"
+        }
+    }
+    $cases = @($cases | Where-Object { $Tests -ccontains [IO.Path]::GetFileNameWithoutExtension($_) })
+}
+Write-Output "$scope | $($manifest.main) | $($cases.Count) tests: $($cases -join ', ')"
+$stageTime = $timer.Elapsed.TotalSeconds
 
 function Invoke-SquadCheck([string] $label, [string[]] $arguments) {
     $log = Join-Path $folder "$label.log"
@@ -35,12 +58,17 @@ function Invoke-SquadCheck([string] $label, [string[]] $arguments) {
     } else { Write-Output "$label OK" }
 }
 Invoke-SquadCheck 'import' @('--import')
-foreach ($entry in $manifest.entries) {
+$importTime = $timer.Elapsed.TotalSeconds
+foreach ($entry in $entries) {
     Invoke-SquadCheck ([IO.Path]::GetFileNameWithoutExtension($entry)) @('--quit-after','8',"res://$entry")
 }
-foreach ($test in $manifest.tests) {
+$sceneTime = $timer.Elapsed.TotalSeconds
+foreach ($test in $cases) {
     Invoke-SquadCheck ([IO.Path]::GetFileNameWithoutExtension($test)) @('--script',"res://$test")
 }
+$testTime = $timer.Elapsed.TotalSeconds
+Write-Output ('{0} passed ({1} tests) | stage {2:F2}s, import {3:F2}s, scenes {4:F2}s, tests {5:F2}s, total {6:F2}s' -f
+    $scope, $cases.Count, $stageTime, ($importTime-$stageTime), ($sceneTime-$importTime), ($testTime-$sceneTime), $testTime)
 if (!$ExportWindows) { return }
 
 # Godot's selected-scene export can omit GDScript preloads on a cold import.
@@ -116,3 +144,4 @@ foreach ($scene in $modes) {
 $release = Join-Path (Resolve-Path -LiteralPath $build).Path "$name.exe"
 [IO.File]::Copy($binary,$release)
 Write-Output "Windows: $release"
+Write-Output ('Export and startup {0:F2}s' -f ($timer.Elapsed.TotalSeconds-$testTime))

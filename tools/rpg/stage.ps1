@@ -85,6 +85,7 @@ $baseCommit = if (Test-Path -LiteralPath "$root/.git") { git -C $root rev-parse 
 [ordered]@{
     baseline = 'Hunt v4 (working tree)'
     base_commit = $baseCommit
+    main = $main
     entries = $entries
     tests = @($rpg | Where-Object { $_ -match '/tests/.*_test\.gd$' }) + $hunt
     files = $files
