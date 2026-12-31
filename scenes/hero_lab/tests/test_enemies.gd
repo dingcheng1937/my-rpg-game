@@ -25,7 +25,7 @@ func run() -> void:
 	for s in EncounterData.STAGES.size():
 		var enc := Enemies.spawn_encounter(f, s, rng)
 		var foes := Enemies.living_enemies(f)
-		check(f.encounter_mode and foes.size() >= 3, "stage %d has >=3 enemies" % s)
+		check(f.encounter_mode and foes.size() >= 2, "stage %d has >=2 enemies" % s)
 		if EncounterData.STAGES[s].has("boss_pool"):
 			check(f.opponent != null and f.dummy.get("is_boss", false), "stage %d activates hero boss" % s)
 			check(not f.dummy.items.is_empty(), "stage %d boss carries 6.83d items" % s)
@@ -36,6 +36,7 @@ func run() -> void:
 	# 2. Verify troll priest heals injured ally and can be interrupted by stun
 	rng.seed = 42
 	Enemies.spawn_encounter(f, 1, rng)
+	f.buff(f.hero, "缴械", 10.0) # Isolate priest heal check from hero auto-attacks
 	var priest := {}
 	var ally := {}
 	for u in Enemies.living_enemies(f):

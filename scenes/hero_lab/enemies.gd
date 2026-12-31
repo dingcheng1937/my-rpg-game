@@ -197,7 +197,7 @@ static func _try_creep_spell(f, u: Dictionary, c: Dictionary) -> void:
 			f.note("%s 开始吟唱治疗…" % u.name, HEAL)
 			f.after(windup, func(g):
 				if g.alive(u) and not g.disabled(u) and not g.silenced(u) and g.alive(hurt):
-					g.heal(hurt, 140.0, false)
+					g.heal(hurt, 95.0, false)
 					g.fx("ring", hurt.pos, hurt.pos, 90, HEAL, 0.35)
 			)
 		"stomp":

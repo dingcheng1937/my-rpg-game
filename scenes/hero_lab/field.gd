@@ -799,6 +799,11 @@ func advance(frames: int) -> void:
 					walk_step(hero,move_to,speed(hero)*TICK)
 					if hero.pos.is_equal_approx(move_to): walking = false
 				step_order()
+				if encounter_mode and action.is_empty() and not walking and state.get("channel_until", 0.0) <= clock:
+					if not has(hero, "缴械") and clock >= hero.ready:
+						var auto_foe := dummy if alive(dummy) and dummy.team == 1 else nearest(hero.pos, 1)
+						if alive(auto_foe) and hero.pos.distance_to(auto_foe.pos) <= hero.base.reach + stat(hero, "reach") + 160.0:
+							attack(auto_foe.pos, auto_foe)
 			else:
 				if u.has("master") or u.player:
 					var recovery := stat(u,"regen")
