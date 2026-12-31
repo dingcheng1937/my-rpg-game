@@ -231,7 +231,7 @@ func commands(f,s: Array) -> void:
 		"N0MK":
 			if f.state.has("double"):
 				if f.hero==f.state.body:
-					f.extra("to_double","操控分身","F2",1,0,0)
+					f.extra("to_double","操控分身","5",1,0,0)
 					s[-1].target = "self"
 					s[-1].tip = "分身独立计算冷却和魔法，再按大招键切回。"
 				else:

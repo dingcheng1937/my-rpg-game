@@ -103,7 +103,7 @@ func commands(f,s: Array) -> void:
 	if f.code=="H06S" and f.state.has("mark"):
 		f.extra("return","返回","X",1,0,0)
 		s[-1].target = "self"
-		s[2].key = ""
+		s[2].key = "3"  # X now returns the marked target.
 	if f.code=="O015" and f.state.has("spirit"):
 		f.extra("recall","召回先祖","R",1,0,0)
 		s[-1].target = "self"

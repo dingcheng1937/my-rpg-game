@@ -126,7 +126,7 @@ const MOTIFS := {
 	"A2U5":"spikeE", "A27X":"targetN", "release":"linkG",
 	"A0GC":"swapT", "A0SX":"starM", "A121":"waveA", "A1MN":"arrowI", "A1NH":"drinkN",
 	"A1Z3":"crossR", "A20N":"crossF", "A21M":"axeM", "A21N":"spinA", "A24E":"noteS",
-	"A2E6":"gearF", "A2FX":"gearE", "A2MB":"waveT", "A2XK":"orbI",
+	"A2E6":"gearF", "A2FX":"gearE", "A2MB":"waveT", "A2XK":"orbI", "fire":"orbF", "to_body":"swapB",
 }
 const COLORS := {
 	"R":["8c1322","ff4436","ffd088"], "M":["700739","e83261","ffc0c5"],

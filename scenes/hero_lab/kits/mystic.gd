@@ -221,7 +221,7 @@ func commands(f,s: Array) -> void:
 				s[1].label = "关闭恢复术"
 		"Oshd":
 			if f.state.has("dream"):
-				s[2].key = ""
+				s[2].key = "3"  # T now cancels the nightmare.
 				f.extra("wake","噩梦终止","T",1,0,0)
 				s[-1].target = "self"
 				s[-1].tip = "提前解除噩梦。"
