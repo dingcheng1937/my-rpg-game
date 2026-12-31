@@ -47,6 +47,14 @@ func _initialize() -> void:
 	await _shot("bag")
 	_key(KEY_C)
 	await _shot("forge")
+	var shop = game.gear.forge
+	shop._act(Vector2i(shop.BUY_ITEM,0))
+	game.gear.queue_redraw()
+	await _shot("purchase")
+	shop._act(Vector2i(shop.CANCEL,0))
+	shop._choose(107)
+	game.gear.queue_redraw()
+	await _shot("recipe")
 	game.gear._finish()
 	if not b.chests.is_empty():
 		b.hero.pos = b.chests.front().pos
@@ -103,6 +111,9 @@ func _initialize() -> void:
 	game._keyboard(KEY_K)
 	await _shot("six-library")
 	game._keyboard(KEY_K)
+	game._keyboard(KEY_G)
+	await _shot("six-shop")
+	_key(KEY_G)
 	b.growth.pending.append(2)
 	b.growth.deal(b.party)
 	game._check_events()

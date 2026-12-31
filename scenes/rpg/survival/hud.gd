@@ -19,7 +19,7 @@ const PLANNING := Rect2(763,75,202,36)
 const WARNING := Rect2(977,75,288,36)
 const TRAVEL := Rect2(1130,75,135,36)
 const COMMANDS := ["bag","forge","library","chest","potion","mana"]
-const TITLES := ["背包  B","合成  G","技能  K","开箱  F","D","T"]
+const TITLES := ["背包  B","商店  G","技能  K","开箱  F","D","T"]
 
 
 func _member(i: int, count: int) -> Rect2:
@@ -359,7 +359,7 @@ func _prompt(b) -> void:
 		if _hover(_socket(i,true)):
 			var id: int = l.gear[i]
 			if id < 0:
-				hint = "装备位  ·  按 B 打开共用背包，按 G 查看完整配方"
+				hint = "装备位  ·  按 B 打开共用背包，按 G 购买或合成装备"
 				break
 			var info := "被动  ·  穿戴生效"
 			if Items.active(id):
@@ -367,7 +367,7 @@ func _prompt(b) -> void:
 			_tip(Items.title(id),l.item_description(id),info,GOLD)
 			return
 		if _hover(_quick(i)):
-			hint = ["共享背包  ·  穿戴给当前主控","完整配方  ·  金币补齐缺件","查看已学技能  ·  脱战后可换槽","任意队员靠近宝箱即可开启","为主控恢复生命","为主控恢复法力"][i]
+			hint = ["共享背包  ·  穿戴给当前主控","为%s购买装备  ·  可用金币补齐缺件" % b.hero.name,"查看已学技能  ·  脱战后可换槽","任意队员靠近宝箱即可开启","为主控恢复生命","为主控恢复法力"][i]
 	if hint.is_empty(): return
 	var w := minf(1180,_plain.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+55)
 	_plate(Rect2(640-w/2,522,w,39),Color(INK,0.93),BRASS)

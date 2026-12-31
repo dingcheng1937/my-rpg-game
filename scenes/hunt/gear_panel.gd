@@ -351,7 +351,7 @@ func _draw() -> void:
 			draw_texture_rect(POTIONS[i], Rect2(365 + 86 * i, 69, 22, 28), false)
 			_label("× %d" % _data.potions[i], 395 + 86 * i, 84, 17, PAPER, false, 53)
 		_wallet()
-		_button(SWITCH, "装备合成   C", hot.x == BROWSE, true)
+		_button(SWITCH, "装备合成   C" if recipient.is_empty() else "小队商店   C", hot.x == BROWSE, true)
 		_button(EXIT, "返回   B", hot.x == CLOSE)
 		_inventory(hot)
 	if _drag != EMPTY:
@@ -370,7 +370,7 @@ func _wallet() -> void:
 func _pause(x: int) -> void:
 	for dx in [0, 8]:
 		draw_rect(Rect2(x + dx, 77, 4, 14), GOLD)
-	_label("战斗已暂停" if recipient.is_empty() else recipient+" · 暂停", x + 24, 84, 16, GOLD)
+	_label("战斗已暂停" if recipient.is_empty() else recipient+" · 暂停", x + 24, 84, 16, GOLD, false, 105)
 
 
 func _rewards(hot: Vector2i) -> void:

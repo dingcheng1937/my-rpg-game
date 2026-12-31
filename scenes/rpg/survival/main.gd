@@ -47,6 +47,7 @@ func _ready() -> void:
 			seed_override = maxi(0,int(arg.trim_prefix("--seed=")))
 	super()
 	add_child(gear)
+	gear.forge.recommendations.assign([42,104,107])
 	gear.gear_keys = bindings.names(4,6)
 	gear.closed.connect(_close_gear)
 	get_window().title = "烬林小队 · 无尽生存"
@@ -268,6 +269,8 @@ func _open_gear(kind: String) -> void:
 		if chest.is_empty(): return
 	_show("")
 	gear.recipient = battle.hero.name.right(2)
+	if battle.roster.count(battle.roster[battle.hero.party_index])>1:
+		gear.recipient = "F%d %s" % [battle.hero.party_index+1,gear.recipient]
 	match kind:
 		"chest": gear.open_chest(battle.loadout,chest.cards,chest.tier,chest.level)
 		"forge": gear.open_forge(battle.loadout)

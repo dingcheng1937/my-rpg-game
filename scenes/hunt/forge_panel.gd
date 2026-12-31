@@ -14,9 +14,12 @@ const WORN := Rect2(950, 407, 193, 33)
 const BUY := Rect2(918, 547, 224, 43)
 const YES := Rect2(653, 530, 210, 45)
 const NO := Rect2(417, 530, 210, 45)
+const EQUIP := Rect2(734, 530, 174, 45)
+const PACK := Rect2(553, 530, 174, 45)
+const CANCEL_EQUIP := Rect2(372, 530, 174, 45)
 const EMPTY := Vector2i.ZERO
 enum { NONE, INVENTORY, CLOSE, PRODUCTS, GROUP, ITEM, PAGE, PART, UP, UP_PAGE,
-	ROW, ROW_PAGE, PREVIOUS, TOGGLE, BUY_ITEM, ACCEPT, CANCEL, CLEAR, SECRET_FILTER }
+	ROW, ROW_PAGE, PREVIOUS, TOGGLE, BUY_ITEM, ACCEPT, CANCEL, CLEAR, SECRET_FILTER, TO_BAG }
 
 var active := false
 var search := LineEdit.new()
@@ -36,6 +39,8 @@ var _link_page := 0
 var _row_page := 0
 var _order := {}
 var _pending := {}
+var _pending_slot := -1
+var recommendations: Array[int] = []
 var _notice := ""
 var _search_rect := SEARCH
 
@@ -84,6 +89,7 @@ func close() -> void:
 	search.hide()
 	_pressed = EMPTY
 	_pending = {}
+	_pending_slot = -1
 
 
 func _normalize(text: String) -> String:
@@ -101,6 +107,12 @@ func _filter(query: String) -> void:
 		if word != "" and word not in _terms[id]: continue
 		if _normalize(Items.title(id)) == word: listing.push_front(id)
 		else: listing.append(id)
+	if word.is_empty() and _group==-1:
+		for i in range(recommendations.size()-1,-1,-1):
+			var id := recommendations[i]
+			if id in listing:
+				listing.erase(id)
+				listing.push_front(id)
 	_history.clear()
 	_choose(listing.front() if not listing.is_empty() else -1)
 	_ui.queue_redraw()
@@ -173,6 +185,11 @@ func _pager(kind: int, delta: int) -> Rect2:
 func _hit() -> Vector2i:
 	var p: Vector2 = _ui._cursor
 	if not _pending.is_empty():
+		if _pending_slot>=0:
+			if CANCEL_EQUIP.has_point(p): return Vector2i(CANCEL,0)
+			if PACK.has_point(p): return Vector2i(TO_BAG,0)
+			if EQUIP.has_point(p): return Vector2i(ACCEPT,0)
+			return EMPTY
 		if NO.has_point(p): return Vector2i(CANCEL, 0)
 		if YES.has_point(p): return Vector2i(ACCEPT, 0)
 		return EMPTY
@@ -214,6 +231,8 @@ func handle_input(event: InputEvent) -> void:
 			return
 		match event.keycode:
 			KEY_B: _ui._finish()
+			KEY_G:
+				if not _ui.recipient.is_empty(): _ui._finish()
 			KEY_C, KEY_ESCAPE: _ui._return_to_bag()
 			KEY_PAGEUP: _act(Vector2i(PAGE, -1))
 			KEY_PAGEDOWN: _act(Vector2i(PAGE, 1))
@@ -276,18 +295,30 @@ func _act(hit: Vector2i) -> void:
 		BUY_ITEM:
 			search.hide()
 			_pending = _order.duplicate(true)
+			_pending_slot = _free_slot()
 		CANCEL:
 			_pending = {}
+			_pending_slot = -1
 			search.show()
-		ACCEPT:
-			if _pending != _ui._data.offer(selected, _include_worn):
+		ACCEPT, TO_BAG:
+			var wear := hit.x==ACCEPT and _pending_slot>=0
+			if _pending != _ui._data.offer(selected, _include_worn) or (wear and _free_slot()!=_pending_slot):
 				_notice = "报价已变化，请重新核对。"
 			else:
-				_ui._data.forge(selected, _include_worn, true)
+				# A recipe consuming worn components already replaces the first
+				# component in forge(). Only a new bag item gets a free-slot choice.
+				if _ui._data.forge(selected, _include_worn, true) and wear:
+					_ui._data.equip(_ui._data.bag.size()-1,_pending_slot)
 				_notice = _ui._data.message
 			search.show()
 			_pending = {}
+			_pending_slot = -1
 			_quote()
+
+
+func _free_slot() -> int:
+	if _ui.recipient.is_empty() or not _order.slots.is_empty(): return -1
+	return _ui._data.free_slot(selected)
 
 
 func draw() -> void:
@@ -296,6 +327,9 @@ func draw() -> void:
 	var nearby: bool = _ui._data.at_secret_shop()
 	var title := "购买与合成"
 	var subtitle := "已有材料按全价抵扣"
+	if not _ui.recipient.is_empty():
+		title = "小队商店"
+		subtitle = "共享金币  ·  保护队友装备"
 	if _ui._data.uses_secret_shop:
 		title = "神秘商店" if nearby else "基础商店"
 		subtitle = "所有商品均可购买" if nearby else "材料齐全可随处合成"
@@ -313,6 +347,8 @@ func draw() -> void:
 	else:
 		_recipe(hit)
 	var tip: String = _ui._data.shop_hint + "    ·    点击材料查看配方，右键返回上一级    ·    滚轮翻页"
+	if not _ui.recipient.is_empty():
+		tip = "购买可直接穿戴  ·  勾选材料只会使用当前英雄的装备    ·    右键返回配方    ·    G 关闭"
 	if nearby: tip = "取消勾选「神秘」可查看全部商品    ·    点击材料查看配方，右键返回上一级    ·    滚轮翻页"
 	if hit.x == SECRET_FILTER:
 		tip = "只显示神秘商店专售的物品，以及需要这些材料的装备。已有神秘材料时，可随处补购普通缺件。"
@@ -397,9 +433,10 @@ func _recipe(hit: Vector2i) -> void:
 		return
 	if parts.is_empty():
 		var info := "仅在野外神秘商店出售" if not _order.restricted.is_empty() else "购买后放入背包"
+		if _free_slot()>=0: info = "可直接装备给%s，或放入共享背包" % _ui.recipient
 		_ui._label(info, 910, 486, 17, _ui.MUTED, true)
 	else:
-		_toggle(WORN, "计入已穿戴的材料", _include_worn, hit.x == TOGGLE)
+		_toggle(WORN, "计入已穿戴的材料" if _ui.recipient.is_empty() else "使用主控穿戴的材料", _include_worn, hit.x == TOGGLE)
 		if _order.rows.size() > ROWS:
 			_nav(ROW_PAGE, hit)
 			_ui._label("%d/%d" % [_row_page + 1, _pages(_order.rows.size(), ROWS)], 837, 424, 14, _ui.MUTED, true)
@@ -410,6 +447,7 @@ func _recipe(hit: Vector2i) -> void:
 	var label := "购买" if parts.is_empty() else ("补齐并合成" if _order.price else "合成")
 	var total := "%s    %d 金" % [label, _order.price] if _order.price else "材料齐全  ·  合成"
 	var summary := "放入背包"
+	if _free_slot()>=0: summary = "%s  ·  空位 %s 或背包" % [_ui.recipient,_ui.gear_keys[_free_slot()]]
 	if not _order.slots.is_empty(): summary = "替换第 %d 格" % (_order.slots.front() + 1)
 	if not afford: summary = "还差 %d 金" % (_order.price - _ui._data.gold)
 	if not _order.restricted.is_empty():
@@ -484,6 +522,9 @@ func _confirmation(hit: Vector2i) -> void:
 	var destination := "物品将放入背包"
 	if not _pending.slots.is_empty():
 		destination = "消耗标红的穿戴材料，成品装备到第 %d 格" % (_pending.slots.front() + 1)
+		if not _ui.recipient.is_empty(): destination = _ui.recipient+"  ·  "+destination
+	elif _pending_slot>=0:
+		destination = "%s  ·  穿到第 %d 格  [ %s ]  或放入共享背包" % [_ui.recipient,_pending_slot+1,_ui.gear_keys[_pending_slot]]
 	elif not rows.is_empty(): destination = "消耗下列材料，成品放入背包"
 	_ui._label(destination, 640, start + 124, 17, _ui.RED if not _pending.slots.is_empty() else _ui.JADE, true)
 	if rows.is_empty():
@@ -493,5 +534,10 @@ func _confirmation(hit: Vector2i) -> void:
 		for i in rows.size():
 			var y := start + 149 + row_height * floori(i / 2.0)
 			_material(Rect2(375 + i % 2 * 270, y, 260, row_height - 5), rows[i], false)
-	_ui._button(NO, "取消", hit.x == CANCEL)
-	_ui._button(YES, "确认" + action, hit.x == ACCEPT, true)
+	if _pending_slot>=0:
+		_ui._button(CANCEL_EQUIP,"取消",hit.x==CANCEL)
+		_ui._button(PACK,"放入背包",hit.x==TO_BAG)
+		_ui._button(EQUIP,action+"并穿戴",hit.x==ACCEPT,true)
+	else:
+		_ui._button(NO, "取消", hit.x == CANCEL)
+		_ui._button(YES, "确认" + action, hit.x == ACCEPT, true)
