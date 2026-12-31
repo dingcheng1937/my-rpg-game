@@ -57,7 +57,7 @@ while ($pending.Count -gt 0) {
         throw "Unexpected scene or test in the guard build: $relative"
     }
     if ($relative -match '(^|/)\.\.?(?:/|$)|[\\:]' -or
-        $relative -cnotmatch '^(scenes/frontline/first_wave\.tscn|scenes/hunt/classic(\.tscn|/[A-Za-z0-9_]+\.gd)|scenes/(wave_trial|frontline|arena_trial|hunt)/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
+        $relative -cnotmatch '^(combat/core\.gd|scenes/frontline/first_wave\.tscn|scenes/hunt/classic(\.tscn|/[A-Za-z0-9_]+\.gd)|scenes/(wave_trial|frontline|arena_trial|hunt)/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
         throw "Unexpected resource in the demo: $relative"
     }
     $source = Join-Path $root $relative

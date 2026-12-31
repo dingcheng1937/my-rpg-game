@@ -35,7 +35,7 @@ while ($pending.Count) {
     $path = $pending.Dequeue()
     if (!$seen.Add($path)) { continue }
     if ($path -match '(^|/)\.\.?(/|$)|[\\:]' -or
-        $path -cnotmatch '^(scenes/rpg/[\w/-]+\.(gd|tscn|gdshader)|scenes/hunt/(main\.tscn|tests/\w+\.gd)|scenes/(hunt|arena_trial|frontline|wave_trial)/\w+\.gd|tools/wave_trial/headless\.gd|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
+        $path -cnotmatch '^(combat/core\.gd|scenes/rpg/[\w/-]+\.(gd|tscn|gdshader)|scenes/hunt/(main\.tscn|tests/\w+\.gd)|scenes/(hunt|arena_trial|frontline|wave_trial)/\w+\.gd|tools/wave_trial/headless\.gd|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
         throw "Unexpected dependency: $path"
     }
     $target = Join-Path $project $path

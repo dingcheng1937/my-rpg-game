@@ -25,7 +25,7 @@ while ($pending.Count -gt 0) {
     $path = $pending.Dequeue()
     if (-not $seen.Add($path)) { continue }
     if ($path -match '(^|/)\.\.?(/|$)|[\\:]' -or
-        $path -cnotmatch '^(scenes/adventure/(maps/)?[\w-]+\.(gd|tscn)|scenes/(hunt|arena_trial|frontline|wave_trial)/\w+\.gd|tools/wave_trial/csv_table\.gd|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
+        $path -cnotmatch '^(combat/core\.gd|scenes/adventure/(maps/)?[\w-]+\.(gd|tscn)|scenes/(hunt|arena_trial|frontline|wave_trial)/\w+\.gd|tools/wave_trial/csv_table\.gd|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
         throw "Unexpected adventure dependency: $path"
     }
     $staged = Join-Path $project $path

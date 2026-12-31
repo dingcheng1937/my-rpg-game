@@ -27,7 +27,7 @@ foreach ($folder in @((Join-Path $root 'build'), $outRoot)) {
 if (Test-Path -LiteralPath $dest) { throw "实验编号已用过，请更换 -Label。保留原记录 $dest" }
 
 function Get-HuntSnapshot {
-    $files = @(Get-Item -LiteralPath "$root/project.godot", $PSCommandPath)
+    $files = @(Get-Item -LiteralPath "$root/project.godot", "$root/combat/core.gd", $PSCommandPath)
     foreach ($mode in 'hunt','arena_trial','frontline','wave_trial') {
         $files += Get-ChildItem -LiteralPath "$root/scenes/$mode" -Recurse -File -Include '*.gd','*.tscn'
     }
