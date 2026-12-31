@@ -29,14 +29,30 @@ ENTRIES = ("town/town wave_trial/main frontline/main frontline/first_wave arena_
 def instrument(path):
     # Probe the same boundaries before and after migration, outside the shipped game.
     def inject(m):
-        method, params = m.groups()
+        method, params, result, body = m.groups()
         unit = next((v for v in ("v", "victim", "u") if v + ": Dictionary" in params), "hero")
         fields = [f'"{method}"', "clock", "amount" if "amount:" in params else "0"]
         fields.extend(f'{unit}.get("{k}")' for k in
                       ("id", "hp", "mp", "cd", "timer", "stun", "immune", "party_index"))
-        return m[0] + '\n\tprint("@event ",var_to_bytes([' + ",".join(fields) + ']).hex_encode())'
+        # Name the implementation per class so virtual dispatch and parent
+        # calls still pass through exactly the original methods.
+        key = "_".join(path.parts[-2:]).replace(".", "_")
+        wrapped = "_trace_" + key + method
+        args = ", ".join(p.split(":")[0].strip() for p in params.split(","))
+        signature = m[0].split("\n", 1)[0]
+        payload = 'var_to_bytes([' + ",".join(fields) + ']).hex_encode()'
+        call = wrapped + "(" + args + ")"
+        if result != "void":
+            call = "var result := " + call
+        lines = [signature, '\tprint("@event ",' + payload + ')', '\t' + call,
+                 '\tprint("@result ",' + payload + ')']
+        if result != "void":
+            lines.append("\treturn result")
+        lines.append(signature.replace("func " + method, "func " + wrapped))
+        return "\n".join(lines) + body.replace("super(", "super." + method + "(")
     src = path.read_text(encoding="utf-8")
-    pattern = r"^func (_hit|_hurt|_apply_damage|wound|_damage|_take_wound|_release)\((.*)\) -> \w+:$"
+    pattern = (r"^func (_hit|_hurt|_apply_damage|wound|_damage|_take_wound|_release)"
+               r"\((.*)\) -> (\w+):((?:\n\t[^\n]*|\n(?=\n))*)")
     path.write_text(re.sub(pattern, inject, src, flags=re.M), encoding="utf-8")
 
 
@@ -44,6 +60,10 @@ def snapshot(dest, trace):
     dest.mkdir(parents=True)
     for name in ("project.godot", "default_bus_layout.tres", "icon.svg", "icon.svg.import"):
         shutil.copy2(ROOT / name, dest)
+    config = dest / "project.godot"
+    config.write_text(config.read_text(encoding="utf-8").replace(
+        'config/name="MyRpgGame"', 'config/name="CombatReplay-' + dest.parent.name + '"'),
+        encoding="utf-8")
     for name in ("scenes", "scripts", "combat", "autloads", "Audio", "Sprites",
                  "design/adventure", "design/wave_trial", "data", "resources", "tools/wave_trial", "tools/combat", ".godot/imported"):
         if (ROOT / name).exists():
@@ -77,7 +97,7 @@ def main():
         cases += ["scenes/wave_trial/tests/data.gd", "scenes/wave_trial/tests/ui.gd"]
     cases += ["tools/combat/town_test.gd"]
     if (project / "tools/combat/core_test.gd").exists() and args.full:
-        cases += ["tools/combat/core_test.gd"]
+        cases += ["tools/combat/core_test.gd", "tools/combat/integration_test.gd"]
     cases = list(dict.fromkeys(cases))
     if args.only:
         cases = [c for c in cases if any(x in c for x in args.only)]
@@ -100,10 +120,12 @@ def main():
         lines = output.stdout.splitlines()
         errors = [s for s in lines if re.match(rb"^(SCRIPT ERROR|ERROR|FATAL):", s)
                   and b"Failed to read the root certificate store" not in s]
-        events = [s for s in lines if s.startswith(b"@event ")]
-        record = [len(events), hashlib.sha256(b"\n".join(events)).hexdigest()]
+        record = []
+        for marker in (b"@event ", b"@result "):
+            events = [s for s in lines if s.startswith(marker)]
+            record.extend([len(events), hashlib.sha256(b"\n".join(events)).hexdigest()])
         ok = not output.returncode and not errors and (not args.compare or expected.get(case) == record)
-        print("PASS" if ok else "FAIL", case, len(events), errors[:1], flush=True)
+        print("PASS" if ok else "FAIL", case, record[0], errors[:1], flush=True)
         return case, record, ok
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:

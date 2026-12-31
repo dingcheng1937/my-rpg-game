@@ -103,7 +103,7 @@ if (Test-Path -LiteralPath "$build/$name.exe") { $name += '-' + (Get-Date -Forma
 $binary = Join-Path $folder "$name.exe"
 Invoke-SquadCheck 'export' @('--export-release','Windows Desktop',$binary)
 if (!(Test-Path -LiteralPath $binary)) { throw 'Missing Windows executable' }
-$resources = @('rpg/party_battle.gdc','rpg/party_field.gdc','rpg/hunt_battle.gdc','hunt/combat.gdc','hunt/spellcraft.gdc')
+$resources = @('combat/core.gdc','rpg/party_battle.gdc','rpg/party_field.gdc','rpg/hunt_battle.gdc','hunt/combat.gdc','hunt/spellcraft.gdc')
 $hasTactics = $Defense -or $Journey -or $Tactics -or $Survival
 if ($Survival) {
     $resources += 'rpg/survival/main.gdc','rpg/survival/hud.gdc','rpg/survival/dialogs.gdc',
