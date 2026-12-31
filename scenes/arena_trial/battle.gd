@@ -1,4 +1,7 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
+var combat_core := Core.new()
 ## Combat uses feet coordinates everywhere. A cast belongs to its owner until
 ## release; hit checks after release belong to the projectile or spell instead.
 signal cue(kind: String, pos: Vector2, to: Vector2, value: float)
@@ -327,8 +330,7 @@ func cast_at(i: int, point: Vector2, id := -1) -> bool:
 	return true
 
 func _release(i: int) -> void:
-	hero.mp -= cost(i)
-	hero.cd[i] = delay(i)
+	combat_core.release(hero, hero.cd, i, cost(i), delay(i))
 	hero.recovery = loadout.base.backswing
 	cue.emit("cast_"+SPELL_KEYS[i],hero.pos,hero.aim,0.0)
 	if loadout.melee:
@@ -382,10 +384,7 @@ func _hero_step(dt: float) -> void:
 		hero.attack_id = target.id
 		hero.windup = -1.0
 	hero.dir = hero.pos.direction_to(target.pos)
-	hero.windup = maxf(0,hero.windup)+dt/loadout.stats.attack_point
-	if hero.windup>=1.0-EPS:
-		hero.timer = loadout.stats.period-loadout.stats.attack_point
-		hero.windup = -1.0
+	if Core.attack(hero, dt, loadout.stats.attack_point, loadout.stats.period, 1.0-EPS):
 		if loadout.melee:
 			_melee_strike(target)
 		else:
@@ -495,7 +494,7 @@ func _threat_step(u: Dictionary, dt: float) -> void:
 	match u.cast:
 		"heal":
 			var amount: float = minf(victim.max_hp-victim.hp,u.spell_power)
-			victim.hp += amount
+			Core.restore(victim, amount)
 			if amount>0: cue.emit("heal",victim.pos,victim.pos,amount)
 		"snipe":
 			if is_blocked(u.pos,hero.pos):
@@ -541,10 +540,7 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 		return
 	u.dir = u.pos.direction_to(hero.pos)
 	var point := minf(0.26,u.period*0.3)
-	u.windup = maxf(0,u.windup)+dt/point
-	if u.windup >= 1.0-EPS:
-		u.windup = -1.0
-		u.timer = u.period-point
+	if Core.attack(u, dt, point, u.period, 1.0-EPS):
 		if u.melee:
 			_hurt(u.dmg,u.name+"普攻",false)
 			u.recovery = 0.45
@@ -575,9 +571,10 @@ func _separate() -> void:
 
 func _hit(u: Dictionary, amount: float, spell: bool) -> void:
 	if u.hp<=0: return
-	if not spell: amount /= 1.0+0.06*u.armor
-	amount = minf(amount,u.hp)
-	u.hp -= amount
+	if spell:
+		amount = combat_core.damage(u, amount)
+	else:
+		amount = combat_core.damage(u, amount, Core.Mitigation.ARMOR, u.armor)
 	u.flash = 0.16
 	cue.emit("magic" if spell else "hit",u.pos,u.pos,amount)
 	if u.hp>0: return
@@ -596,20 +593,19 @@ func _hurt(amount: float, source: String, spell: bool) -> void:
 		notice.emit(last_event)
 		cue.emit("block",hero.pos,hero.pos,0.0)
 		return
-	if spell: amount *= 1.0-loadout.stats.resistance
-	else: amount /= 1.0+0.06*loadout.stats.armor
-	amount = minf(hero.hp,amount)
-	hero.hp -= amount
+	amount = combat_core.damage(hero, amount,
+		Core.Mitigation.RESISTANCE if spell else Core.Mitigation.ARMOR,
+		loadout.stats.resistance if spell else loadout.stats.armor)
 	hero.flash = 0.16
 	damage_taken[source] = damage_taken.get(source,0.0)+amount
 	last_event = "%s造成 %d 点伤害" % [source,roundi(amount)]
 	cue.emit("hurt",hero.pos,hero.pos,amount)
 
 func _tick_actor(u: Dictionary, dt: float) -> void:
-	u.timer = maxf(0,u.timer-dt)
-	u.stun = maxf(0,u.stun-dt)
-	u.flash = maxf(0,u.flash-dt)
-	u.recovery = maxf(0,u.recovery-dt)
+	Core.tick_status(u, "timer", dt)
+	Core.tick_status(u, "stun", dt)
+	Core.tick_status(u, "flash", dt)
+	Core.tick_status(u, "recovery", dt)
 
 func _finish(win: bool) -> void:
 	stop()
@@ -618,8 +614,8 @@ func _finish(win: bool) -> void:
 	effects.clear()
 	phase = "won" if win else "lost"
 	if win:
-		hero.hp = minf(hero.max_hp,hero.hp + hero.max_hp * CLEAR_RESTORE)
-		hero.mp = minf(hero.max_mp,hero.mp + hero.max_mp * CLEAR_RESTORE)
+		Core.restore(hero, hero.max_hp * CLEAR_RESTORE)
+		Core.restore(hero, hero.max_mp * CLEAR_RESTORE, true)
 		potion_cd = 0.0
 		hero.cd = [0.0,0.0,0.0,maxf(0,hero.cd[3]-20.0)]
 
@@ -647,9 +643,9 @@ func _tick(dt: float) -> void:
 	if hero.hp<=0:
 		_finish(false)
 		return
-	hero.hp = minf(hero.max_hp,hero.hp+loadout.stats.hp_regen*dt)
-	hero.mp = minf(hero.max_mp,hero.mp+loadout.stats.regen*dt)
-	for i in 4: hero.cd[i] = maxf(0,hero.cd[i]-dt)
+	Core.restore(hero, loadout.stats.hp_regen*dt)
+	Core.restore(hero, loadout.stats.regen*dt, true)
+	Core.tick_cooldowns(hero.cd, dt)
 	# A stun must land strictly before the deadline. Resolve enemy releases
 	# first at equal frame times, and never advance a new spell on its birth tick.
 	for u in enemies:

@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## Values here are in arena pixels. The same book drives targeting and hits.
 const HALF_ARC := PI / 3.0
 const BOOK := [
@@ -27,7 +29,7 @@ static func strike(b, target: Dictionary) -> void:
 	if b.loadout.ranks[2] <= 0: return
 	var gain := minf(b.hero.max_hp - b.hero.hp,(hp - target.hp) * b.power(2) / 100.0)
 	if gain > 0:
-		b.hero.hp += gain
+		Core.restore(b.hero, gain)
 		b.cue.emit("heal",b.hero.pos,b.hero.pos,gain)
 
 static func release(b, slot: int) -> void:
