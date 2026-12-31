@@ -184,3 +184,46 @@ static func crit(f, source: Dictionary, amount: float, percent: float, multiplie
 		f.floating(source,"暴击 ×%.1f" % multiplier,BLOOD)
 		return amount*multiplier
 	return amount
+
+
+static func creep(f, team: int, where: Vector2, radius := 99999.0) -> Dictionary:
+	for u in f.around(where,radius,team):
+		if not u.player and u.kind=="单位" and not u.get("static",false): return u
+	return {}
+
+
+static func bench_creep(f, team := 0) -> void:
+	var pos: Vector2 = Vector2(-95,-135) if team == 0 else f.dummy.pos+Vector2(70,110)
+	var u: Dictionary = f.summon("近战兵",team,pos,550,21,99999)
+	u.armor = 2
+
+
+static func heroes(f, at: Vector2, radius: float, team := 1) -> Array:
+	var result := []
+	for u in f.around(at,radius,team):
+		if u.player: result.append(u)
+	return result
+
+
+static func projectile(f, start: Vector2, v: Dictionary, speed: float, color: Color, effect: Callable) -> void:
+	if not f.alive(v): return
+	var travel: float = start.distance_to(v.pos)/speed
+	f.fx("shot",start,v.pos,24,color,travel)
+	f.after(travel,func(g):
+		if g.alive(v): effect.call(g,v)
+	)
+
+
+static func ward(f, label: String, p: Vector2, hp: float, damage: float, time: float,
+		reach := 600.0, bat := 1.5, immune := true) -> Dictionary:
+	var w: Dictionary = f.summon(label,0,p,hp,damage,time,reach,bat)
+	w.auto = true
+	w.static = true
+	if immune: f.buff(w,"魔免",time)
+	return w
+
+
+static func aura(f, tag: String, radius: float, mods: Dictionary, team := 0, duration := 0.3) -> void:
+	if not f.alive(f.hero): return
+	for u in f.around(f.hero.pos,radius,team):
+		f.buff(u,tag,duration,mods)

@@ -362,6 +362,7 @@ func cast(i: int, point := Vector2.INF) -> bool:
 	if s.rank == 0: return fail("请先学习 " + s.label)
 	if s.passive: return fail(s.label + " · 被动技能")
 	if not Kits.supported(self, s.id): return fail("此技能可在右上角原图实测")
+	if s.has("mana_ratio"): s.cost = floori(hero.mp*s.mana_ratio)
 	if remaining(s.id) > EPS: return fail("%s 还需 %.1f 秒" % [s.label, remaining(s.id)])
 	if not Core.can_pay(hero, s.cost): return fail("魔法不足，还需 %d" % ceili(s.cost - hero.mp))
 	if point == Vector2.INF: point = dummy.pos
@@ -436,6 +437,7 @@ func _release() -> void:
 		strike(hero, o.victim)
 		return
 	if o.skill.target == "unit" and not alive(o.victim): return
+	if o.skill.has("mana_ratio"): o.skill.cost = floori(hero.mp*o.skill.mana_ratio)
 	if not Core.can_pay(hero, o.skill.cost) or not Kits.allow(self, o): return
 	var before: float = hero.mp
 	Core.spend(hero, o.skill.cost)

@@ -9,6 +9,14 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"Hvwd": preload("res://scenes/hero_lab/kits/tempest.gd"),
+	"Hmbr": preload("res://scenes/hero_lab/kits/tempest.gd"),
+	"Orkn": preload("res://scenes/hero_lab/kits/tempest.gd"),
+	"UC18": preload("res://scenes/hero_lab/kits/tempest.gd"),
+	"Ulic": preload("res://scenes/hero_lab/kits/tempest.gd"),
+	"UC01": preload("res://scenes/hero_lab/kits/tempest.gd"),
+	"H0DO": preload("res://scenes/hero_lab/kits/tempest.gd"),
+	"Hmkg": preload("res://scenes/hero_lab/kits/tempest.gd"),
 	"Edem": preload("res://scenes/hero_lab/kits/duelist.gd"),
 	"Huth": preload("res://scenes/hero_lab/kits/duelist.gd"),
 	"Ewar": preload("res://scenes/hero_lab/kits/duelist.gd"),
