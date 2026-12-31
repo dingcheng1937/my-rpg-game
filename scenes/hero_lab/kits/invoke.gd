@@ -29,7 +29,6 @@ func commands(f, s: Array) -> void:
 		var spell: Array = SPELLS[code]
 		f.extra(spell[0],spell[1],spell[2],1,spell[3],spell[4],spell[5])
 		s[-1].target = spell[6]
-		if spell[6] == "ally": s[-1].reach = 0
 
 
 func allow(f, o: Dictionary) -> bool:
@@ -126,7 +125,7 @@ func cast(f, o: Dictionary) -> void:
 						dot(g,u,3,1,power/5,"陨石灼烧")
 				)
 		"A0VQ":
-			f.buff(f.ally(),name,9,{"ias":10+10*w,"dmg":10+10*e})
+			f.buff(v,name,9,{"ias":10+10*w,"dmg":10+10*e})
 		"A0VG":
 			f.fx("warn",p,p,200,FIRE,1.7)
 			f.after(1.7,func(g):

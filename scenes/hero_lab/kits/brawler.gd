@@ -22,7 +22,7 @@ func pulse(f) -> void:
 				var stacks := clampi(floori((100-floorf(h.hp*100/h.max_hp))/7.0),1,14)
 				f.buff(h,"狂战士之血",0.25,{"ias":stacks*(12+2*n),"resist":(1-h.resist)*stacks*(3+n)*0.01})
 		"Udre":
-			if n and (f.night or f.has(h,"夜幕降临")):
+			if n and (f.is_night()):
 				f.buff(h,"黑夜猎手",0.2,{"move":0.15+0.05*n,"ias":30+15*n})
 		"Naka":
 			for v in heroes(f,h.pos,99999):
@@ -302,7 +302,7 @@ func cast(f,o: Dictionary) -> void:
 				g.refresh_commands()
 			)
 		"A0QP":
-			var friend: Dictionary = f.ally()
+			var friend: Dictionary = v
 			f.buff(friend,name,16)
 			f.every(128,0.125,func(g):
 				var mult := 0.2 if friend.hp<=0.4*friend.max_hp else 0.05
@@ -334,7 +334,7 @@ func cast(f,o: Dictionary) -> void:
 				var power := 40*n+(12+2*n)*creeps+(5+15*n)*players
 				f.hit(u,u.max_hp*0.25 if u.kind=="幻象" else power,name)
 		"A2J2":
-			var friend: Dictionary = f.ally()
+			var friend: Dictionary = v
 			purge(friend)
 			f.buff(friend,name,5,{"ias":40+20*n,"regen":20+10*n})
 			if friend!=h: f.every(5,1,func(g): g.heal(friend,20+10*n))
@@ -350,11 +350,11 @@ func cast(f,o: Dictionary) -> void:
 				if g.state.has("duel"): finish_duel(g,{})
 			)
 		"A02H":
-			var dark: bool = f.night or f.has(h,"夜幕降临")
+			var dark: bool = f.is_night()
 			f.blast(v,[90,160,255,335][n-1],name,0,0.01,0,DARK)
 			slow(f,v,name,4 if dark else 2,0.5,35)
 		"A08E":
-			var dark: bool = f.night or f.has(h,"夜幕降临")
+			var dark: bool = f.is_night()
 			if not f.has(v,"魔免"):
 				f.disable(v,4+n if dark else 3,"沉默")
 				f.buff(v,name,4+n if dark else 3,{"miss":0.5 if dark else 0.1})

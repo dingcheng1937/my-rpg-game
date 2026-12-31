@@ -213,8 +213,7 @@ func _input(event: InputEvent) -> void:
 	if FIELD.has_point(mouse):
 		var point := stage.world(mouse-FIELD.position)
 		if left:
-			stage.aim = Vector2.INF if point.distance_to(field.dummy.pos) < 130 else point
-			notify("瞄准靶子" if not stage.aim.is_finite() else "已选落点 · 按 Esc 恢复瞄准靶子",1.5)
+			notify(stage.mark(mouse-FIELD.position),1.5)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			field.move(point)
 		return
@@ -253,7 +252,7 @@ func _action(action: String, value = 0) -> void:
 			field.scepter = not field.scepter
 			reset_field()
 		"souls": field.Kits.set_souls(field, 36 if field.state.souls == 0 else 0)
-		"attack": field.attack()
+		"attack": field.attack(stage.aim)
 		"cancel":
 			field.stop()
 			stage.aim = Vector2.INF
@@ -403,7 +402,7 @@ func _controls() -> void:
 	if field.code == "Nfir":
 		button(Rect2(803,447,94,36),"清空魂" if field.state.souls>0 else "补满魂","souls",0,field.state.souls>0,14)
 	else:
-		button(Rect2(803,447,94,36),"夜晚","toggle","night",field.night,14)
+		button(Rect2(803,447,94,36),"夜晚","toggle","night",field.is_night(),14)
 	button(Rect2(914,447,99,36),"普攻   A","attack",0,false,14)
 	button(Rect2(1020,447,103,36),"停止   S","cancel",0,false,14)
 	button(Rect2(1131,447,133,36),"重置   F5","reset",0,false,15)

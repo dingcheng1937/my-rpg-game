@@ -204,7 +204,7 @@ func cast(f,o: Dictionary) -> void:
 					)
 			)
 		"A02S": f.line(o,1000,150,75*n,1200,name,0,0,GOLD)
-		"A037": f.buff(f.ally(),name,40,{"attack":0.1+0.1*n})
+		"A037": f.buff(v,name,40,{"attack":0.1+0.1*n})
 		"A1RD":
 			var end: Vector2 = h.pos.move_toward(p,600+150*n)
 			var time: float = h.pos.distance_to(end)/950

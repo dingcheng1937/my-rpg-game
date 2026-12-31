@@ -365,12 +365,20 @@ func cast(i: int, point := Vector2.INF) -> bool:
 	if s.has("mana_ratio"): s.cost = floori(hero.mp*s.mana_ratio)
 	if remaining(s.id) > EPS: return fail("%s 还需 %.1f 秒" % [s.label, remaining(s.id)])
 	if not Core.can_pay(hero, s.cost): return fail("魔法不足，还需 %d" % ceili(s.cost - hero.mp))
-	if point == Vector2.INF: point = dummy.pos
+	var automatic := not point.is_finite()
+	if automatic: point = dummy.pos
 	var v := nearest(point)
+	if s.target == "ally":
+		v = ally() if automatic else nearest(point,0)
+	elif s.target == "any" and not automatic:
+		var friend := nearest(point,0,105)
+		if alive(friend) and (not alive(v) or point.distance_to(friend.pos)<point.distance_to(v.pos)):
+			v = friend
+	var track: bool = s.target in ["unit","ally","any"]
 	if v.is_empty():
-		if s.target == "unit": return fail("需要存活的目标，请重置")
+		if track: return fail("需要存活的目标，请重置")
 		v = dummy
-	var aim: Vector2 = v.pos if s.target == "unit" else point
+	var aim: Vector2 = v.pos if track else point
 	var o := {"skill":s, "name":s.label, "rank":s.rank, "id":s.id, "slot":s.slot, "victim":v,
 		"point":aim, "reach":s.reach, "delay":s.point, "start":clock, "kind":"skill"}
 	if not Kits.allow(self, o): return false
@@ -389,7 +397,7 @@ func _queue(o: Dictionary) -> bool:
 func _approach(dt: float) -> bool:
 	var o := action
 	if o.is_empty() or o.has("release"): return true
-	if o.kind == "attack" or o.skill.target == "unit":
+	if o.kind == "attack" or o.skill.target in ["unit","ally","any"]:
 		if not alive(o.victim):
 			stop()
 			return false
@@ -436,7 +444,7 @@ func _release() -> void:
 		hero.ready = o.at + attack_period(hero)
 		strike(hero, o.victim)
 		return
-	if o.skill.target == "unit" and not alive(o.victim): return
+	if o.skill.target in ["unit","ally","any"] and not alive(o.victim): return
 	if o.skill.has("mana_ratio"): o.skill.cost = floori(hero.mp*o.skill.mana_ratio)
 	if not Core.can_pay(hero, o.skill.cost) or not Kits.allow(self, o): return
 	var before: float = hero.mp
@@ -448,6 +456,10 @@ func _release() -> void:
 	fx("cast", hero.pos, hero.pos, 55, PRISM, 0.28)
 	Kits.cast(self, o)
 	refresh_commands()
+
+
+func is_night() -> bool:
+	return night or has(hero,"夜幕降临")
 
 
 func speed(u: Dictionary) -> float:
@@ -477,12 +489,13 @@ func attack_damage(u: Dictionary, roll: float, bonus := 0.0) -> float:
 	return (roll+stat(u,"dmg")+bonus) * maxf(0.0,1.0+stat(u,"attack"))
 
 
-func attack() -> bool:
-	if not alive(hero) or not alive(dummy): return fail("请先重置训练")
+func attack(point := Vector2.INF) -> bool:
+	var foe := nearest(point) if point.is_finite() else dummy
+	if not alive(hero) or not alive(foe): return fail("请先重置训练")
 	if paused or disabled(hero) or has(hero, "缴械") or has(hero,"决斗"): return fail("当前不能攻击")
 	if hero.ready > clock + EPS: return fail("还未到攻击间隔")
 	var reach: float = hero.base.reach + stat(hero, "reach")
-	return _queue({"kind":"attack", "victim":dummy, "point":dummy.pos, "name":"普通攻击",
+	return _queue({"kind":"attack", "victim":foe, "point":foe.pos, "name":"普通攻击",
 		"reach":reach, "delay":hero.base.hit * attack_period(hero) / hero.base.bat})
 
 

@@ -12,7 +12,13 @@ var game
 var reference
 var focus := Vector2.ZERO
 var zoom := 0.54
-var aim := Vector2.INF
+var locked := {}
+var aim := Vector2.INF:
+	get:
+		return locked.pos if not locked.is_empty() and game.alive(locked) and locked in game.units else aim
+	set(value):
+		locked = {}
+		aim = value
 var hovered := -1
 var proposed := false
 
@@ -35,6 +41,24 @@ func world(p: Vector2) -> Vector2:
 	return (p - size * Vector2(0.5, 0.60)) / zoom / Vector2(1, 0.68) + focus
 
 
+func mark(local: Vector2) -> String:
+	aim = world(local)
+	var closest := INF
+	for u in game.units:
+		if not game.alive(u): continue
+		var size_px := 88 if u==game.hero or u==game.dummy else 52
+		var at := screen(u.pos)
+		var rect := Rect2(at-Vector2(size_px*0.5,size_px-7),Vector2(size_px,size_px+7))
+		if not rect.has_point(local): continue
+		var d := rect.get_center().distance_to(local)
+		if d<closest:
+			locked = u
+			closest = d
+	if locked==game.dummy: aim = Vector2.INF
+	if locked.is_empty(): return "瞄准靶子" if not aim.is_finite() else "已选落点 · Esc 恢复瞄准靶子"
+	return "已选中 " + locked.name + " · Esc 恢复默认"
+
+
 static func figure(id: String, pose := "") -> Texture2D:
 	if PIXELS.has(id):
 		if id=="H000" and pose in ["cast","out"]: pose = ""
@@ -44,11 +68,12 @@ static func figure(id: String, pose := "") -> Texture2D:
 
 func _draw() -> void:
 	if game == null: return
+	if not locked.is_empty() and (not game.alive(locked) or locked not in game.units): aim = Vector2.INF
 	var left: Vector2 = game.hero.pos
 	var right: Vector2 = game.dummy.pos
 	focus = (left + right) * 0.5
 	zoom = minf(0.58, minf(670.0 / maxf(1, absf(right.x-left.x)), 180.0 / maxf(1, absf(right.y-left.y))))
-	arena.modulate = Color("808fb3") if game.night else Color("c3cec8")
+	arena.modulate = Color("808fb3") if game.is_night() else Color("c3cec8")
 	var a := screen(left)
 	var b := screen(right)
 	for i in 18:
@@ -65,7 +90,7 @@ func _draw() -> void:
 		var where := (u+v)*0.5
 		panel(Rect2(where.x-29, where.y-12, 58, 24), Color(DARK, 0.86))
 		center(Rect2(where.x-29, where.y-12, 58, 24), str(roundi(game.gap())), 14, GOLD)
-	if aim.is_finite():
+	if aim.is_finite() and locked.is_empty():
 		var marker := screen(aim)
 		draw_arc(marker, 11, 0, TAU, 36, GOLD, 2, true)
 		draw_circle(marker, 2, GOLD)
@@ -86,6 +111,9 @@ func _draw() -> void:
 		_actor(unit, false)
 	_actor(game.dummy, true)
 	_actor(game.hero, true)
+	if not locked.is_empty() and aim.is_finite():
+		_ellipse(screen(aim),49 if locked==game.hero else 33,GOLD,0.08)
+		if locked!=game.hero: _target_status(locked)
 	for i in game.state.orbs.size():
 		var orb: int = game.state.orbs[i]
 		var pos := a + Vector2.from_angle(i * TAU / 3.0 + game.clock*2.0)*Vector2(55,19) - Vector2(0,44)
@@ -106,6 +134,23 @@ func _draw() -> void:
 		panel(card, Color(DARK, 0.86))
 		center(card, "查看面板   ·   完整技能请进原图", 15, GOLD)
 	draw_rect(Rect2(Vector2.ZERO,size).grow(-0.5), HAIR, false, 1)
+
+
+func _target_status(u: Dictionary) -> void:
+	var at := screen(u.pos)
+	var x := minf(at.x-198,28) if at.x<size.x/2 else maxf(at.x+40,size.x-186)
+	var y := clampf(at.y-53,8,size.y-64)
+	var area := Rect2(clampf(x,8,size.x-166),y,158,55)
+	var labels := PackedStringArray()
+	for tag in u.buffs:
+		if game.has(u,tag): labels.append(tag)
+	var status := labels[-1] if not labels.is_empty() else ("我方" if u.team==0 else "敌方")
+	panel(area,Color(DARK,0.94),Color(GOLD,0.7))
+	x = area.position.x+10
+	write(x,y+20,u.name,14,WHITE,138)
+	write(x,y+41,"%d / %d" % [ceili(u.hp),roundi(u.max_hp)],13,GREEN if u.team==0 else RED,83)
+	write(x+82,y+41,status,13,GOLD,56,HORIZONTAL_ALIGNMENT_RIGHT)
+	draw_rect(Rect2(x,y+47,138*u.hp/u.max_hp,3),GREEN if u.team==0 else RED)
 
 
 func _ellipse(at: Vector2, radius: float, tint: Color, alpha: float) -> void:

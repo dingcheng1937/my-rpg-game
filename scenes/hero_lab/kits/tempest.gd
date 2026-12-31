@@ -179,7 +179,7 @@ func cast(f,o: Dictionary) -> void:
 			f.hit(v,50*n,name)
 			f.area(p,200,50+25*n,name,0,0,ICE)
 			for u in f.around(p,200): slow(f,u,name,4,0.3,20)
-		"A08R": f.buff(f.ally(),name,40,{"armor":1+2*n})
+		"A08R": f.buff(v,name,40,{"armor":1+2*n})
 		"A053":
 			var meal := creep(f,0,h.pos,400)
 			f.heal(h,meal.hp*(0.1+0.15*n),true)
@@ -242,8 +242,8 @@ func cast(f,o: Dictionary) -> void:
 				)
 		"A083":
 			var targets: Array = f.around(h.pos,900,0)
-			targets.erase(f.ally())
-			targets.push_front(f.ally())
+			targets.erase(v)
+			targets.push_front(v)
 			for u in targets.slice(0,multi(f)): f.buff(u,name,30,{"ias":10+10*n,"move":0.08+0.02*n})
 
 

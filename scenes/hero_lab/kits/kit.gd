@@ -59,9 +59,8 @@ static func setup(s: Array, types: String, tips: Array) -> void:
 			"f":
 				s[i].target = "facing"
 				s[i].reach = 0
-			"a":
-				s[i].target = "ally"
-				s[i].reach = 0
+			"a": s[i].target = "ally"
+			"b": s[i].target = "any"
 
 
 static func dot(f, u: Dictionary, count: int, interval: float, amount: float, text: String, kind := 0, first := -1.0) -> void:
