@@ -9,6 +9,15 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"E00P": preload("res://scenes/hero_lab/kits/hazard.gd"),
+	"E02J": preload("res://scenes/hero_lab/kits/hazard.gd"),
+	"N00R": preload("res://scenes/hero_lab/kits/hazard.gd"),
+	"Ekee": preload("res://scenes/hero_lab/kits/hazard.gd"),
+	"UC76": preload("res://scenes/hero_lab/kits/hazard.gd"),
+	"EC57": preload("res://scenes/hero_lab/kits/hazard.gd"),
+	"N0HP": preload("res://scenes/hero_lab/kits/hazard.gd"),
+	"UC60": preload("res://scenes/hero_lab/kits/hazard.gd"),
+	"H00N": preload("res://scenes/hero_lab/kits/hazard.gd"),
 	"Hamg": preload("res://scenes/hero_lab/kits/mystic.gd"),
 	"Harf": preload("res://scenes/hero_lab/kits/mystic.gd"),
 	"Udea": preload("res://scenes/hero_lab/kits/mystic.gd"),

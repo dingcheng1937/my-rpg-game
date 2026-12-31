@@ -270,6 +270,7 @@ func disabled(u: Dictionary) -> bool:
 
 func heal(u: Dictionary, amount: float, mana := false) -> void:
 	if not alive(u) or amount <= 0: return
+	if not mana and has(u,"冰晶爆轰"): return
 	if not mana and u.has("delayed_life"):
 		u.delayed_life.heal += amount
 		return
@@ -475,6 +476,9 @@ func speed(u: Dictionary) -> float:
 
 func walk_step(u: Dictionary, to: Vector2, distance_left: float) -> void:
 	var next: Vector2 = u.pos.move_toward(to,distance_left)
+	if state.has("fence") and state.fence.until>clock and u.team==1 and not has(u,"魔免"):
+		var ring: Dictionary = state.fence
+		if (u.pos.distance_to(ring.at)<ring.radius)!=(next.distance_to(ring.at)<ring.radius): return
 	if state.has("wall") and state.wall.expires > clock:
 		var ab: Vector2 = state.wall.b-state.wall.a
 		var axis := ab.normalized()

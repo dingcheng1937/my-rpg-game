@@ -81,6 +81,8 @@ func _draw() -> void:
 		var shade := Color(DARK, 0.58 * (1.0-i/18.0) * (1.0-i/18.0))
 		draw_rect(Rect2(0, i*3, size.x, 3), shade)
 		draw_rect(Rect2(0, size.y-i*3-3, size.x, 3), shade)
+	for effect in game.visuals:
+		if effect.kind in ["warn","wave","ring","cast","strip","zone"]: _effect(effect)
 	if a.distance_to(b) > 110:
 		var delta := a.direction_to(b)
 		var u := a + delta * 32 + Vector2(0, 64)
@@ -105,8 +107,6 @@ func _draw() -> void:
 			_ellipse(screen(left + game.hero.dir * s.offset), 275 * zoom, GOLD, 0.12)
 		elif s.reach > 0 and s.reach * zoom < size.x * 2:
 			_ellipse(a, s.reach * zoom, GREEN, 0.04)
-	for effect in game.visuals:
-		if effect.kind in ["warn","wave","ring","cast"]: _effect(effect)
 	for unit in game.units:
 		if unit == game.hero or unit == game.dummy: continue
 		_actor(unit, false)
@@ -123,10 +123,19 @@ func _draw() -> void:
 		draw_circle(pos,12,DARK)
 		draw_arc(pos,11,0,TAU,24,glow,2,true)
 		center(Rect2(pos.x-10,pos.y-10,20,20),["冰","雷","火"][orb],13,glow,true)
+	if game.state.has("tracer"):
+		var trace: Dictionary = game.state.tracer
+		var sec: float = game.clock-trace.at
+		var spot := screen(trace.origin+trace.dir*1500*sec)
+		_ellipse(spot,minf(1000,275+50*sec)*zoom,Color("7ee7ff"),0.10)
+		var marker := spot.clamp(Vector2(42,30),size-Vector2(42,30))
+		draw_circle(marker,13,Color("8eeaff"))
+		draw_circle(marker,7,WHITE)
+		center(Rect2(marker.x-50,marker.y+9,100,22),str(roundi(1500*sec)),15,WHITE,true)
 	for slug in game.state.flights:
 		draw_circle(screen(slug.pos), 5.0, Color("d996ff"))
 	for effect in game.visuals:
-		if effect.kind not in ["warn","wave","ring","cast"]: _effect(effect)
+		if effect.kind not in ["warn","wave","ring","cast","strip","zone"]: _effect(effect)
 	if game.paused:
 		panel(Rect2(0,0,size.x,size.y), Color(DARK,0.48))
 		center(Rect2(0,0,size.x,size.y), "已暂停     空格继续", 22, WHITE, true)
@@ -274,6 +283,34 @@ func _effect(e: Dictionary) -> void:
 				var axis := Vector2.from_angle(i*TAU/14.0)
 				var p := a + axis * r * sqrt(t) * Vector2(1,0.68)
 				draw_line(p, p-Vector2(0,(13+i%4*10)*(1-t)), c, 3.0, true)
+		"zone":
+			_ellipse(a,r,e.tint,0.08)
+			for i in 24:
+				var axis := Vector2.from_angle(i*TAU/24)
+				var edge := a+axis*r*Vector2(1,0.68)
+				draw_line(edge,edge-Vector2(0,10+5*sin(game.clock*7+i)),e.tint,3,true)
+		"strip":
+			var axis := a.direction_to(b).orthogonal()
+			var edge := axis*r*Vector2(1,0.68)
+			var shade := Color(e.tint,0.36)
+			var burning: bool = e.tint.r>e.tint.b
+			draw_line(a+edge,b+edge,shade,2,true)
+			draw_line(a-edge,b-edge,shade,2,true)
+			for i in 90:
+				var pt := a.lerp(b,float(i)/89.0)
+				var foot := pt+edge*0.83*sin(i*4.73)
+				var phase: float = fposmod(i*0.61+game.clock*1.9,1)
+				var height := 9+26*absf(sin(i*3.9+game.clock*7))
+				var top := foot+Vector2(6*sin(i+game.clock*9),-height)
+				if burning:
+					draw_circle(foot,15,Color("e04f2549"))
+					draw_colored_polygon(PackedVector2Array([foot-Vector2(10,0),foot+Vector2(10,0),top]),Color("ff6220b9"))
+					draw_line(foot,foot.lerp(top,0.5),Color("ffdf7390"),5)
+					draw_rect(Rect2(top+Vector2(6,-20)*phase,Vector2(3,3)),Color(e.tint,1-phase))
+				else:
+					draw_line(foot,top,shade,8,true)
+					draw_line(foot,top,e.tint,2,true)
+					draw_circle(top,2,WHITE)
 		"wave":
 			var pos := a.lerp(b,t)
 			draw_line(a,pos,Color(c,0.33*c.a),7,true)
