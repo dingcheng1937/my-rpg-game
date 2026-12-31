@@ -42,3 +42,9 @@ godot --headless --path . --script res://scenes/hero_lab/tests/test_book.gd
 ```
 
 名册测试检查所有英雄每级可学技能、技能消耗表长度、阵营和搜索索引，并用原图面板抽查。面板按整点属性计算，神杖提供全属性各 10 点、生命 200 和魔法 150。实战中的临时效果和换形由各自的战斗逻辑计算。
+
+## 可选的本机图标
+
+用带 BLP 支持的 Pillow 读取归档原图内的自定义图标，运行 `python tools/dota/practice/icons.py`。输出的 `build/HeroLab-683d/icons.bin` 包含 7 张头像、210 张技能图，供本机训练场直接使用。工具不读取客户端素材，构建包不内嵌这个文件。
+
+生成启动器及图标后，执行 `godot --headless --path . --script res://scenes/hero_lab/tests/test_reference.gd -- --local` 可在不打开客户端的情况下测试本机集成。游戏只在玩家主动点原图实测时启动本机客户端。
