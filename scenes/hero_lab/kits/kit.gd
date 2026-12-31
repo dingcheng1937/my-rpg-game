@@ -112,3 +112,75 @@ static func channel(f, duration: float, count: int, interval: float, effect: Cal
 		if g.alive(g.hero) and g.state.channel_number == token and not g.disabled(g.hero):
 			effect.call(g)
 	,first)
+
+
+static func hold(f, u: Dictionary, tag: String, duration: float) -> void:
+	f.disable(u,duration,tag,true)
+	if not u.has("channeled"): u.channeled = []
+	u.channeled.append(tag)
+
+
+static func walk_line(f, origin: Vector2, dir: Vector2, length: float, width: float,
+		speed: float, tint: Color, effect: Callable, first_only := false, team := 1) -> void:
+	var path := {"seen":[], "ended":false}
+	f.fx("wave",origin,origin+dir*length,width,tint,length/speed)
+	var steps := ceili(length / minf(50.0,width*0.6))
+	for i in range(1,steps+1):
+		var offset := length * i / steps
+		f.after(offset / speed,func(g):
+			if path.ended: return
+			var p := origin+dir*offset
+			var candidates: Array = g.around(p,width,team)
+			candidates.sort_custom(func(a,b): return p.distance_squared_to(a.pos)<p.distance_squared_to(b.pos))
+			for v in candidates:
+				if v == g.hero or v in path.seen or g.has(v,"无敌"): continue
+				path.seen.append(v)
+				effect.call(g,v,p)
+				if first_only:
+					path.ended = true
+					return
+		)
+
+
+static func shift(f, v: Dictionary, to: Vector2, duration: float) -> void:
+	var start: Vector2 = v.pos
+	var steps := maxi(1,ceili(duration*30))
+	for i in range(1,steps+1):
+		var ratio := float(i)/steps
+		f.after(duration*ratio,func(g):
+			if g.alive(v): v.pos = start.lerp(to,ratio)
+		)
+
+
+static func attribute(u: Dictionary, key: String, amount: int) -> void:
+	if not amount: return
+	var val := maxi(1-int(u.base[key]),amount)
+	u.base[key] += val
+	if key=="str":
+		u.max_hp += 19*val
+		u.hp = clampf(u.hp+19*val,1,u.max_hp) if u.hp>0 else 0
+		u.base.hp_regen += val*0.03
+	elif key=="int":
+		u.max_mp += 13*val
+		u.mp = clampf(u.mp+13*val,0,u.max_mp)
+		u.base.mp_regen += val*0.04
+	elif key=="agi":
+		u.armor += val*0.14
+	if u.player and u.attribute==key:
+		u.base.low += val
+		u.base.high += val
+
+
+static func on_off(f, name: String, mods := {}) -> bool:
+	if f.has(f.hero,name):
+		f.hero.buffs.erase(name)
+		return false
+	f.buff(f.hero,name,99999,mods)
+	return true
+
+
+static func crit(f, source: Dictionary, amount: float, percent: float, multiplier: float) -> float:
+	if roll(f,percent):
+		f.floating(source,"暴击 ×%.1f" % multiplier,BLOOD)
+		return amount*multiplier
+	return amount

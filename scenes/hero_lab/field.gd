@@ -85,6 +85,7 @@ func learn(i: int) -> bool:
 func unit(id: String, lv: int, build: Array, team: int, pos: Vector2, staff := false, plus := 0) -> Dictionary:
 	var base := Book.stats(id, lv, build, staff, plus)
 	var u := {"code":id, "name":Book.HEROES[id].name, "team":team, "pos":pos, "level":lv, "base":base,
+		"attribute":{"力量":"str","敏捷":"agi","智力":"int"}[Book.HEROES[id].attribute],
 		"hp":float(base.hp), "max_hp":float(base.hp), "mp":float(base.mp), "max_mp":float(base.mp),
 		"armor":float(base.armor), "resist":0.25, "buffs":{}, "ready":0.0, "player":true,
 		"dir":Vector2.RIGHT if team == 0 else Vector2.LEFT, "until":0.0, "kind":"英雄"}
@@ -181,6 +182,10 @@ func around(at: Vector2, radius: float, team := 1) -> Array:
 		if alive(u) and (team == -1 or u.team == team) and at.distance_squared_to(u.pos) <= radius * radius + EPS:
 			targets.append(u)
 	return targets
+
+
+func enemies_of(u: Dictionary, radius: float) -> Array:
+	return around(u.pos,radius,1-u.team)
 
 
 func nearest(at: Vector2, team := 1, radius := 99999.0, exclude := []) -> Dictionary:
@@ -411,6 +416,9 @@ func stop() -> void:
 	walking = false
 	state.channel_until = -1.0
 	state.channel_number = state.get("channel_number", 0) + 1
+	for u in units:
+		for tag in u.get("channeled", []): u.buffs.erase(tag)
+		u.erase("channeled")
 
 
 func move(point: Vector2) -> void:
@@ -448,6 +456,10 @@ func attack_period(u: Dictionary) -> float:
 	return u.base.bat / clampf(1.0 + (u.base.agi + stat(u, "ias")) / 100.0, 0.2, 6.0)
 
 
+func attack_damage(u: Dictionary, roll: float, bonus := 0.0) -> float:
+	return (roll+stat(u,"dmg")+bonus) * maxf(0.0,1.0+stat(u,"attack"))
+
+
 func attack() -> bool:
 	if not alive(hero) or not alive(dummy): return fail("请先重置训练")
 	if paused or disabled(hero) or has(hero, "缴械"): return fail("当前不能攻击")
@@ -466,7 +478,7 @@ func strike(source: Dictionary, v: Dictionary, extra_damage := 0.0, trigger := t
 		roll = b.low - data.ua1d
 		for die in data.ua1d:
 			roll += random.randi_range(1, data.ua1s)
-	var amount: float = (roll + stat(source, "dmg") + extra_damage) * maxf(0.0, 1.0 + stat(source, "attack"))
+	var amount := attack_damage(source,roll,extra_damage)
 	if trigger: amount = Kits.attack(self, source, v, amount)
 	var travel: float = source.pos.distance_to(v.pos) / Kits.projectile(self, source) if b.reach > 200.0 else 0.0
 	fx("shot" if travel > 0 else "slash", source.pos, v.pos, 22, NORMAL, travel if travel > 0 else 0.25)
@@ -504,7 +516,7 @@ func advance(frames: int) -> void:
 					if hero.pos.is_equal_approx(move_to): walking = false
 				if not action.is_empty() and _approach(TICK) and not action.is_empty() and clock + EPS >= action.release:
 					_release()
-			elif (u == dummy and counter) or u.get("auto", false):
+			elif (u == dummy and counter) or u.get("auto", false) or has(u,"嘲讽"):
 				_auto(u)
 		if ticks % 6 == 0:
 			Kits.pulse(self)
@@ -517,7 +529,7 @@ func advance(frames: int) -> void:
 func _auto(u: Dictionary) -> void:
 	if disabled(u) or has(u, "缴械") or u.base.high <= 0: return
 	var hidden := [hero] if has(hero,"幽灵漫步") or has(hero,"隐身") else []
-	var v := nearest(u.pos, 1 - u.team,99999,hidden)
+	var v := hero if has(u,"嘲讽") and alive(hero) else nearest(u.pos, 1 - u.team,99999,hidden)
 	if v.is_empty(): return
 	var diff: Vector2 = v.pos - u.pos
 	u.dir = diff.normalized()

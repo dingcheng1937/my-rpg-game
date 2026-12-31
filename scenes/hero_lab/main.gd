@@ -381,9 +381,10 @@ func _profile() -> void:
 		button(Rect2(853+42*i,86,38,32),str(PROFILES[i]),"level",PROFILES[i],PROFILES[i]==field.level,14)
 	button(Rect2(1030,86,103,32),"手动加点" if field.manual else "自动加点","panel","learn",field.manual,14)
 	button(Rect2(1143,86,106,32),"神杖已装备" if field.scepter else "装备神杖","staff",0,field.scepter,14)
-	var bonus := roundi(field.stat(hero,"dmg"))
+	var low := roundi(field.attack_damage(hero,base.low))
+	var high := roundi(field.attack_damage(hero,base.high))
 	var items := [["力量",str(base.str),ACCENT["力量"]],["敏捷",str(base.agi),ACCENT["敏捷"]],
-		["智力",str(base.int),ACCENT["智力"]],["攻击","%d – %d" % [base.low+bonus,base.high+bonus],WHITE],
+		["智力",str(base.int),ACCENT["智力"]],["攻击","%d – %d" % [low,high],WHITE],
 		["护甲","%.2f" % field.armor(hero),WHITE],["射程",str(roundi(base.reach + field.stat(hero,"reach"))),WHITE],
 		["移速",str(roundi(field.speed(hero))),WHITE],["攻击间隔","%.2f 秒" % field.attack_period(hero),WHITE]]
 	var x := 323

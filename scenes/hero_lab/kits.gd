@@ -9,6 +9,14 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"Edem": preload("res://scenes/hero_lab/kits/duelist.gd"),
+	"Huth": preload("res://scenes/hero_lab/kits/duelist.gd"),
+	"Ewar": preload("res://scenes/hero_lab/kits/duelist.gd"),
+	"Hjai": preload("res://scenes/hero_lab/kits/duelist.gd"),
+	"Opgh": preload("res://scenes/hero_lab/kits/vanguard.gd"),
+	"U00F": preload("res://scenes/hero_lab/kits/vanguard.gd"),
+	"H000": preload("res://scenes/hero_lab/kits/vanguard.gd"),
+	"H001": preload("res://scenes/hero_lab/kits/vanguard.gd"),
 	"Nbbc": preload("res://scenes/hero_lab/kits/blade.gd"),
 	"H00I": preload("res://scenes/hero_lab/kits/blade.gd"),
 	"H00U": preload("res://scenes/hero_lab/kits/invoke.gd"),
