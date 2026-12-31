@@ -135,8 +135,6 @@ func reset(gap := -1) -> void:
 	message = ""
 	random.seed = 683
 	hero = unit(code, level, ranks, 0, Vector2.ZERO, scepter, bonus)
-	for item_id in hero_items:
-		Gear.equip(self, item_id, hero, false)
 	dummy = unit(target_code, 10, Book.ranks(target_code, 10), 1, Vector2(distance, 0))
 	dummy.ready = 1.0
 	if immune: buff(dummy, "魔免", 99999.0)
@@ -148,6 +146,8 @@ func reset(gap := -1) -> void:
 		var friend := unit("H001", 6, Book.ranks("H001", 6), 0, Vector2(-140, 145))
 		friend.hp *= 0.5
 	Kits.start(self)
+	for item_id in hero_items:
+		Gear.equip(self, item_id, hero, false)
 	refresh_commands()
 
 

@@ -30,16 +30,21 @@ func run() -> void:
 		f.advance(90)
 		check(f.clock==0,c.title+" pause")
 		f.paused = false
-		f.advance(250)
+		var ticks_needed: int = maxi(250, ceili((float(c.get("settle", 0.5)) + 1.5 + c.steps.size() * 0.9) * 60.0))
+		f.advance(ticks_needed)
 		check(Samples.result(f)=="与样例一致",c.title+" demo "+Samples.result(f)+" "+str(f.total)+" "+str(f.state.trial))
 		Samples.setup(f,i,false)
-		f.advance(250)
+		f.advance(120)
 		check(f.hits==0 and not f.state.has("last"),c.title+" manual awaits player")
 		for j in c.steps:
-			check(f.cast(j),c.title+" cast")
-			f.advance(57)
-		f.advance(120)
-		check(Samples.result(f)=="与样例一致",c.title+" manual "+Samples.result(f))
+			if j < 0:
+				check(f.use_item(-j - 1), c.title + " manual item")
+				f.advance(45)
+			else:
+				check(f.cast(j),c.title+" cast")
+				f.advance(60)
+		f.advance(maxi(120, ceili((float(c.get("settle", 0.5)) + 0.8) * 60.0)))
+		check(Samples.result(f)=="与样例一致",c.title+" manual "+Samples.result(f)+" total="+str(f.total))
 		if c.has("cast_time"):
 			check(f.state.trial.delays.size()==c.steps.size(),"records each release")
 			f.state.trial.delays[0] = c.cast_time+0.05

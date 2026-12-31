@@ -9,6 +9,7 @@ var target_preview
 var app
 var actions := []
 var log_page := 0
+var sample_page := 0
 var gear_cat := "全部"
 var gear_page := 0
 
@@ -21,6 +22,7 @@ func _ready() -> void:
 func show_view(which: String) -> void:
 	view = which
 	log_page = 0
+	sample_page = 0
 	target_preview = app.Field.new(app.field.target_code,10) if which=="target_cast" and not app.field.opponent else null
 	actions.clear()
 	show()
@@ -42,6 +44,9 @@ func click(point: Vector2) -> void:
 		match b.action:
 			"close": hide()
 			"browse": browse(b.value)
+			"sample_page":
+				var spages := ceili(app.Samples.CASES.size() / 8.0)
+				sample_page = clampi(sample_page + int(b.value), 0, maxi(0, spages - 1))
 			"launch": app.launch_map()
 			"demo", "practice": app.sample(b.value,b.action=="demo")
 			"enable":
@@ -95,20 +100,29 @@ func _draw() -> void:
 	var h: Dictionary = Book.HEROES[f.code]
 	match view:
 		"samples":
-			write(267,199,"试放会自动发出指令。手动只载入条件，按对应经典键位重试。",15,WHITE,750)
-			for i in app.Samples.CASES.size():
+			write(267,199,"试放会自动发出指令。手动只载入条件，按对应经典键位重试。",15,WHITE,540)
+			var total_cases: int = app.Samples.CASES.size()
+			var spages := maxi(1, ceili(total_cases / 8.0))
+			var start_idx := sample_page * 8
+			if spages > 1:
+				if sample_page > 0: btn(Rect2(796,177,64,28),"上页","sample_page",-1)
+				center(Rect2(862,177,74,28),"%d / %d" % [sample_page + 1, spages],14,GOLD)
+				if sample_page < spages - 1: btn(Rect2(938,177,72,28),"下页","sample_page",1)
+			for row_i in mini(8, total_cases - start_idx):
+				var i := start_idx + row_i
 				var c: Dictionary = app.Samples.CASES[i]
-				var y: int = 211+i*42
+				var y: int = 211+row_i*42
 				panel(Rect2(267,y,744,39),PLATE)
 				draw_picture(app.Stage.figure(c.hero),Rect2(274,y+1,36,36))
-				write(318,y+27,c.title,16,WHITE,176)
-				write(501,y+27,"Lv. %d" % c.lv,14,MUTED,47)
-				write(554,y+27,str(c.gap)+" 距离",14,MUTED,73)
-				write(632,y+27,c.keys,14,GOLD,68)
-				write(704,y+27,"原图"+app.Samples.expectation(c),14,GREEN,144)
+				write(318,y+27,c.title,16,WHITE,186)
+				write(506,y+27,"Lv.%d" % c.lv,14,MUTED,44)
+				write(554,y+27,str(c.gap)+" 距",14,MUTED,62)
+				write(620,y+27,c.keys,14,GOLD,76)
+				var src_tag: String = c.get("source","原图")
+				write(700,y+27,src_tag + " " + app.Samples.expectation(c),13,GREEN if src_tag=="原图实测" else BLUE,150)
 				btn(Rect2(854,y+3,68,33),"手动","practice",i)
 				btn(Rect2(930,y+3,74,33),"试放","demo",i,true)
-			write(267,569,"原图值取自本机 6.83d Open 练习。出手时间按本轮 / 原图显示，允许相差一帧。",15,GOLD,742)
+			write(267,569,"第 1 页 8 组来自本机 6.83d 客户端实测；后续页覆盖高频英雄与装备连招（可一键进原图复测）。",14,GOLD,744)
 			write(267,596,"本轮用训练场实际结算。按 F5 重试，Esc 退出对照。右上角可进入原图复测。",14,MUTED,744)
 		"target_cast":
 			var side = f.opponent if f.opponent else target_preview

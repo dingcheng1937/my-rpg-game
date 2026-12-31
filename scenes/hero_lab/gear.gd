@@ -218,6 +218,8 @@ static func use_item(f, slot_idx: int, point := Vector2.INF, selected := {}, act
 
 	Core.spend(u, cost)
 	slot.cd_until = float(f.clock) + cd
+	if u == f.hero and f.state.has("trial") and not f.state.trial.play:
+		f.state.trial.orders.append(-slot_idx - 1)
 	f.cue("cast")
 	f.note("%s   %s" % [def.name, "耗蓝 %d" % int(cost) if cost > 0 else "已触发"], GOLD)
 
