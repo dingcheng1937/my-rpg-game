@@ -1,4 +1,4 @@
-# Run with: pwsh -File .\scenes\wave_trial\package.ps1 [-HeroLab | -Frontline | -FirstWave | -Arena | -Hunt | -ClassicHunt | -GuardArt [-GuardRevision 2]]
+﻿# Run with: pwsh -File .\scenes\wave_trial\package.ps1 [-HeroLab | -Frontline | -FirstWave | -Arena | -Hunt | -ClassicHunt | -GuardArt [-GuardRevision 2]]
 [CmdletBinding()]
 param(
     [string] $Godot = 'D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe',
@@ -58,7 +58,7 @@ while ($pending.Count -gt 0) {
     $relative = $pending.Dequeue()
     if (-not $seen.Add($relative)) { continue }
     if ($HeroLab -and $relative -match '^scenes/' -and $relative -cne $scene -and
-        $relative -cnotmatch '^scenes/(hero_lab/([a-z0-9_]+|kits/[a-z0-9_]+)|frontline/(abilities|hero_data|lane_data|arena|opening_art))\.gd$') {
+        $relative -cnotmatch '^scenes/(hero_lab/([a-z0-9_]+|(?:kits|rogue)/[a-z0-9_]+)|frontline/(abilities|hero_data|lane_data|arena|opening_art))\.gd$') {
         throw "Unexpected hero lab scene or script: $relative"
     }
     if ($GuardArt -and (($relative.EndsWith('.tscn') -and $relative -cne $scene) -or
@@ -66,7 +66,7 @@ while ($pending.Count -gt 0) {
         throw "Unexpected scene or test in the guard build: $relative"
     }
     if ($relative -match '(^|/)\.\.?(?:/|$)|[\\:]' -or
-        $relative -cnotmatch '^(combat/core\.gd|scenes/hero_lab/(main\.tscn|(?:kits/)?[a-z0-9_]+\.gd)|scenes/frontline/first_wave\.tscn|scenes/hunt/classic(\.tscn|/[A-Za-z0-9_]+\.gd)|scenes/(wave_trial|frontline|arena_trial|hunt)/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
+        $relative -cnotmatch '^(combat/core\.gd|scenes/hero_lab/(main\.tscn|(?:(?:kits|rogue)/)?[a-z0-9_]+\.gd)|scenes/frontline/first_wave\.tscn|scenes/hunt/classic(\.tscn|/[A-Za-z0-9_]+\.gd)|scenes/(wave_trial|frontline|arena_trial|hunt)/(main\.tscn|[A-Za-z0-9_]+\.gd)|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
         throw "Unexpected resource in the demo: $relative"
     }
     $source = Join-Path $root $relative

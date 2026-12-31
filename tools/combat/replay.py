@@ -82,6 +82,8 @@ def main():
     parser.add_argument("--full", action="store_true", help="Uninstrumented suite and all scene entries")
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--only", nargs="+")
+    parser.add_argument("--prune", type=int, default=0,
+                        help="Keep only the newest N runs in build/combat after passing")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.label):
         parser.error("Use a new alphanumeric label")
@@ -138,6 +140,14 @@ def main():
                 failed.append(case)
     (folder / "events.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
     print(len(results), "cases, failures:", failed)
+    if not failed and args.prune > 0:
+        runs = sorted(
+            [p for p in (ROOT / "build/combat").iterdir() if p.is_dir()],
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        for old in runs[args.prune:]:
+            shutil.rmtree(old, ignore_errors=True)
     return int(bool(failed))
 
 
