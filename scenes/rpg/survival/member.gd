@@ -12,6 +12,7 @@ func _setup_world() -> void:
 
 func _init(world, h: Dictionary, seed_value: int) -> void:
 	super(h.build,seed_value,SPAWN)
+	combat_core = world.combat_core
 	_party = weakref(world)
 	hero = h
 	item_effects = TeamItems.new()
@@ -74,8 +75,8 @@ func advance_status(dt: float) -> void:
 	item_effects.tick(self,dt)
 	sync_stats()
 	var resting := clock >= _danger_until
-	hero.hp = minf(hero.max_hp,hero.hp+(loadout.stats.hp_regen+(hero.max_hp*0.006 if resting else 0.0))*dt)
-	hero.mp = minf(hero.max_mp,hero.mp+(loadout.stats.regen+(hero.max_mp*0.019 if resting else 0.0))*dt)
+	Core.restore(hero, (loadout.stats.hp_regen+(hero.max_hp*0.006 if resting else 0.0))*dt)
+	Core.restore(hero, (loadout.stats.regen+(hero.max_mp*0.019 if resting else 0.0))*dt, true)
 
 
 func act(dt: float) -> void:

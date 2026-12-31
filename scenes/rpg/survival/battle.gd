@@ -113,8 +113,8 @@ func _sweep() -> void:
 		else: _queue_respawn(group)
 		for h in party:
 			if h.hp <= 0: continue
-			h.hp = minf(h.max_hp,h.hp+h.max_hp*0.055)
-			h.mp = minf(h.max_mp,h.mp+h.max_mp*0.12)
+			Core.restore(h, h.max_hp*0.055)
+			Core.restore(h, h.max_mp*0.12, true)
 			if cleared_squads % 3 == 0:
 				for j in 2: h.build.potions[j] += 1
 
