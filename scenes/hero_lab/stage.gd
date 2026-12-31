@@ -76,6 +76,7 @@ func _draw() -> void:
 	arena.modulate = Color("808fb3") if game.is_night() else Color("c3cec8")
 	var a := screen(left)
 	var b := screen(right)
+	for tree in game.state.get("trees",[]): _tree(screen(tree),tree in game.state.get("eyes",[]))
 	for i in 18:
 		var shade := Color(DARK, 0.58 * (1.0-i/18.0) * (1.0-i/18.0))
 		draw_rect(Rect2(0, i*3, size.x, 3), shade)
@@ -134,6 +135,21 @@ func _draw() -> void:
 		panel(card, Color(DARK, 0.86))
 		center(card, "查看面板   ·   完整技能请进原图", 15, GOLD)
 	draw_rect(Rect2(Vector2.ZERO,size).grow(-0.5), HAIR, false, 1)
+
+
+func _tree(at:Vector2,eye:bool) -> void:
+	draw_rect(Rect2(at.x-5,at.y-23,10,24),Color("362922"))
+	draw_rect(Rect2(at.x-2,at.y-23,4,21),Color("a67a52"))
+	for c in [Vector2(-11,-27),Vector2(11,-26),Vector2(0,-41)]:
+		var p: Vector2 = at+c
+		for i in 7:
+			var w := 17-3*absi(i-3)
+			draw_rect(Rect2(p.x-w,p.y+4*i-13,2*w,4),Color("102e22"))
+			draw_rect(Rect2(p.x-w+2,p.y+4*i-14,2*w-4,4),Color("508446") if i<4 else Color("255339"))
+		draw_rect(Rect2(p.x-8,p.y-8,13,5),Color("86b65c"))
+	if eye:
+		draw_circle(at-Vector2(0,29),9,GOLD)
+		draw_circle(at-Vector2(0,29),5,DARK)
 
 
 func _target_status(u: Dictionary) -> void:

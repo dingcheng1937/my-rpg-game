@@ -270,6 +270,9 @@ func disabled(u: Dictionary) -> bool:
 
 func heal(u: Dictionary, amount: float, mana := false) -> void:
 	if not alive(u) or amount <= 0: return
+	if not mana and u.has("delayed_life"):
+		u.delayed_life.heal += amount
+		return
 	var before: float = u.mp if mana else u.hp
 	Core.restore(u, amount, mana)
 	var restored: float = (u.mp if mana else u.hp) - before
@@ -297,6 +300,10 @@ func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {})
 		value *= maxf(0, 1.0 + stat(v, "taken"))
 		value = Kits.before_hit(self, v, value, source, kind)
 	if value <= 0.0: return 0.0
+	if v.has("delayed_life"):
+		v.delayed_life.damage += value
+		floating(v,"延后 %.0f" % value,PRISM)
+		return 0.0
 	var actual := core.damage(v, value)
 	var tint: Color = [SPELL, NORMAL, PURE, PRISM][kind]
 	floating(v, "−%.1f" % actual, tint)
@@ -357,7 +364,7 @@ func cast(i: int, point := Vector2.INF) -> bool:
 	if i < 0 or i >= casts.size(): return false
 	if paused: return fail("训练已暂停")
 	if not alive(hero): return fail("英雄已倒下，请重置")
-	if disabled(hero) or has(hero, "沉默"): return fail("当前被控制")
+	if (disabled(hero) or has(hero,"沉默")) and not casts[i].get("free_cast",false): return fail("当前被控制")
 	var s: Dictionary = casts[i].duplicate()
 	if s.rank == 0: return fail("请先学习 " + s.label)
 	if s.passive: return fail(s.label + " · 被动技能")
@@ -537,7 +544,9 @@ func advance(frames: int) -> void:
 			for key in u.buffs.keys():
 				if u.buffs[key].until <= clock + EPS: u.buffs.erase(key)
 			if u == hero:
-				Core.restore(hero, (hero.base.hp_regen + stat(hero, "regen")) * TICK)
+				var regen: float = (hero.base.hp_regen + stat(hero,"regen"))*TICK
+				if hero.has("delayed_life"): heal(hero,regen)
+				else: Core.restore(hero,regen)
 				Core.restore(hero, (hero.base.mp_regen + stat(hero, "mana")) * TICK, true)
 				if disabled(hero): continue
 				if walking and not has(hero, "缠绕"):
@@ -546,7 +555,7 @@ func advance(frames: int) -> void:
 					if hero.pos.is_equal_approx(move_to): walking = false
 				if not action.is_empty() and _approach(TICK) and not action.is_empty() and clock + EPS >= action.release:
 					_release()
-			elif (u == dummy and counter) or u.get("auto", false) or has(u,"嘲讽"):
+			elif (u == dummy and counter) or u.get("auto", false) or has(u,"嘲讽") or has(u,"倒戈"):
 				_auto(u)
 		if ticks % 6 == 0:
 			Kits.pulse(self)
@@ -560,6 +569,7 @@ func _auto(u: Dictionary) -> void:
 	if disabled(u) or has(u, "缴械") or u.base.high <= 0: return
 	var hidden := [hero] if has(hero,"幽灵漫步") or has(hero,"隐身") else []
 	var v := hero if has(u,"嘲讽") and alive(hero) else nearest(u.pos, 1 - u.team,99999,hidden)
+	if has(u,"倒戈") and alive(u.turn_on): v = u.turn_on
 	if v.is_empty(): return
 	var diff: Vector2 = v.pos - u.pos
 	u.dir = diff.normalized()

@@ -271,6 +271,20 @@ static func cleave(f, center: Dictionary, radius: float, raw: float, name: Strin
 		if u!=center: f.hit(u,raw,name,2)
 
 
+static func lay_trees(f) -> void:
+	f.state.trees = [Vector2(-225,110),Vector2(255,-195),f.dummy.pos+Vector2(195,140)]
+	f.state.eyes = []
+
+
+static func tree_near(f,at:Vector2,radius:float) -> Vector2:
+	var best := Vector2.INF
+	for p in f.state.get("trees",[]):
+		if at.distance_to(p)<=radius:
+			radius = at.distance_to(p)
+			best = p
+	return best
+
+
 static func purge(u: Dictionary) -> void:
 	for key in u.buffs.keys():
 		var info: Dictionary = u.buffs[key].mods

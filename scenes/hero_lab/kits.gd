@@ -9,6 +9,15 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"Hamg": preload("res://scenes/hero_lab/kits/mystic.gd"),
+	"Harf": preload("res://scenes/hero_lab/kits/mystic.gd"),
+	"Udea": preload("res://scenes/hero_lab/kits/mystic.gd"),
+	"N01W": preload("res://scenes/hero_lab/kits/mystic.gd"),
+	"E01A": preload("res://scenes/hero_lab/kits/mystic.gd"),
+	"Oshd": preload("res://scenes/hero_lab/kits/mystic.gd"),
+	"U00E": preload("res://scenes/hero_lab/kits/mystic.gd"),
+	"N0MD": preload("res://scenes/hero_lab/kits/mystic.gd"),
+	"N0M7": preload("res://scenes/hero_lab/kits/mystic.gd"),
 	"N016": preload("res://scenes/hero_lab/kits/brawler.gd"),
 	"Naka": preload("res://scenes/hero_lab/kits/brawler.gd"),
 	"Hlgr": preload("res://scenes/hero_lab/kits/brawler.gd"),
