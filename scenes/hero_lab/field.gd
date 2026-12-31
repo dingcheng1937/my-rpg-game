@@ -1,0 +1,527 @@
+extends RefCounted
+
+## Distances are Warcraft map units. A cast spends mana and starts its cooldown
+## on release. The scene only draws the events emitted by this fixed-step clock.
+const Book := preload("res://scenes/hero_lab/book.gd")
+const Core := preload("res://combat/core.gd")
+const Kits := preload("res://scenes/hero_lab/kits.gd")
+const TICK := 1.0 / 60.0
+const EPS := 0.000001
+const TYPES := ["魔法", "物理", "纯粹", "移除"]
+const NORMAL := Color("e8b870")
+const SPELL := Color("71d6e5")
+const PURE := Color("ff9279")
+const HEAL := Color("72e5aa")
+const PRISM := Color("c7a0ff")
+
+var code: String
+var level: int
+var manual: bool
+var ranks: Array
+var bonus := 0
+var scepter := false
+var distance := 450
+var pack := false
+var immune := false
+var counter := false
+var night := false
+var paused := false
+var target_code := "H000"
+var hero: Dictionary
+var dummy: Dictionary
+var units := []
+var state := {}
+var casts := []
+var cooldowns := {}
+var action := {}
+var events := []
+var history := []
+var visuals := []
+var clock := 0.0
+var ticks := 0
+var total := 0.0
+var hits := 0
+var last_hit := 0.0
+var message := ""
+var move_to := Vector2.ZERO
+var walking := false
+var generation := 0
+var random := RandomNumberGenerator.new()
+var core := Core.new()
+
+
+func _init(id := "Nfir", start_level := 16, choose := false) -> void:
+	select(id, start_level, choose)
+
+
+func select(id: String, start_level: int, choose: bool) -> void:
+	if not Book.HEROES.has(id): return
+	code = id
+	level = clampi(start_level, 1, 25)
+	manual = choose
+	ranks = Book.ranks(code, level, manual)
+	bonus = 0
+	reset()
+
+
+func free_points() -> int:
+	return level - bonus - ranks[0] - ranks[1] - ranks[2] - ranks[3]
+
+
+func learn(i: int) -> bool:
+	if i < 0 or i > 4 or free_points() <= 0: return false
+	if i == 4:
+		if bonus >= 10 or code == "H00U": return false
+		bonus += 1
+	else:
+		var required := Book.need(Book.HEROES[code].skills[i], ranks[i])
+		if required == 0 or level < required: return false
+		ranks[i] += 1
+	reset()
+	return true
+
+
+func unit(id: String, lv: int, build: Array, team: int, pos: Vector2, staff := false, plus := 0) -> Dictionary:
+	var base := Book.stats(id, lv, build, staff, plus)
+	var u := {"code":id, "name":Book.HEROES[id].name, "team":team, "pos":pos, "level":lv, "base":base,
+		"hp":float(base.hp), "max_hp":float(base.hp), "mp":float(base.mp), "max_mp":float(base.mp),
+		"armor":float(base.armor), "resist":0.25, "buffs":{}, "ready":0.0, "player":true,
+		"dir":Vector2.RIGHT if team == 0 else Vector2.LEFT, "until":0.0, "kind":"英雄"}
+	units.append(u)
+	return u
+
+
+func reset(gap := -1) -> void:
+	if gap > 0: distance = gap
+	ticks = 0
+	clock = 0.0
+	generation += 1
+	events.clear()
+	units.clear()
+	casts.clear()
+	history.clear()
+	visuals.clear()
+	state = {}
+	action = {}
+	cooldowns = {}
+	hits = 0
+	last_hit = 0.0
+	total = 0.0
+	paused = false
+	walking = false
+	message = ""
+	random.seed = 683
+	hero = unit(code, level, ranks, 0, Vector2.ZERO, scepter, bonus)
+	dummy = unit(target_code, 10, Book.ranks(target_code, 10), 1, Vector2(distance, 0))
+	dummy.ready = 1.0
+	if immune: buff(dummy, "魔免", 99999.0)
+	if pack:
+		for i in [-1, 1]:
+			var add := summon("近战兵", 1, dummy.pos + Vector2(105, 135 * i), 550, 21, 99999, 128)
+			add.armor = 2.0
+			add.resist = 0.0
+		var friend := unit("H001", 6, Book.ranks("H001", 6), 0, Vector2(-140, 145))
+		friend.hp *= 0.5
+	Kits.start(self)
+	refresh_commands()
+
+
+func refresh_commands() -> void:
+	casts = []
+	for i in 4:
+		var s: Dictionary = Book.HEROES[code].skills[i]
+		var n: int = ranks[i]
+		var j := maxi(0, n - 1)
+		var d := {"id":s.id, "label":s.name, "key":s.key, "slot":i, "rank":n,
+			"cost":float(s.mp[j]), "cd":float(s.cd[j]), "reach":float(s.reach[j]),
+			"point":float(hero.base.cast), "passive":s.key == "", "tip":"", "target":"unit"}
+		casts.append(d)
+	Kits.commands(self)
+
+
+func extra(id: String, label: String, key: String, rank: int, cost: float, cd: float, reach := 0.0, point := 0.0) -> void:
+	casts.append({"id":id, "label":label, "key":key, "rank":rank, "slot":-1, "cost":cost,
+		"cd":cd, "reach":reach, "point":point, "passive":false, "tip":"", "target":"unit"})
+
+
+func rank(id: String) -> int:
+	for i in 4:
+		if Book.HEROES[code].skills[i].id == id: return ranks[i]
+	return 0
+
+
+func alive(u: Dictionary) -> bool:
+	return not u.is_empty() and u.hp > 0 and (u.until <= 0 or u.until > clock)
+
+
+func summon(label: String, team: int, pos: Vector2, hp: float, damage: float, duration: float, reach := 128.0, period := 1.5) -> Dictionary:
+	var u := unit("H000", 1, [0,0,0,0], team, pos)
+	u.name = label
+	u.kind = "单位"
+	u.player = false
+	u.max_hp = hp
+	u.hp = hp
+	u.base.low = damage
+	u.base.high = damage
+	u.base.reach = reach
+	u.base.bat = period
+	u.base.agi = 0
+	u.base.speed = 320
+	u.armor = 0.0
+	u.resist = 0.0
+	u.ready = clock + 0.35
+	u.until = clock + duration
+	return u
+
+
+func around(at: Vector2, radius: float, team := 1) -> Array:
+	var targets := []
+	for u in units:
+		if alive(u) and (team == -1 or u.team == team) and at.distance_squared_to(u.pos) <= radius * radius + EPS:
+			targets.append(u)
+	return targets
+
+
+func nearest(at: Vector2, team := 1, radius := 99999.0, exclude := []) -> Dictionary:
+	var best := {}
+	var limit := radius
+	for u in units:
+		if u.team != team or not alive(u) or u in exclude: continue
+		var d := at.distance_to(u.pos)
+		if d <= limit:
+			limit = d
+			best = u
+	return best
+
+
+func ally() -> Dictionary:
+	for u in units:
+		if u.team == 0 and u != hero and u.player and alive(u): return u
+	return hero
+
+
+func gap() -> float:
+	return hero.pos.distance_to(dummy.pos)
+
+
+func note(line: String, color := NORMAL) -> void:
+	message = line
+	history.push_front({"when":clock, "text":line, "tint":color})
+	if history.size() > 60: history.pop_back()
+
+
+func fx(kind: String, a: Vector2, b: Vector2, radius := 0.0, tint := SPELL, duration := 0.4, label := "") -> void:
+	visuals.append({"kind":kind, "a":a, "b":b, "radius":radius, "tint":tint, "start":clock,
+		"duration":maxf(duration, TICK), "label":label})
+	if visuals.size() > 140: visuals.pop_front()
+
+
+func floating(u: Dictionary, text: String, tint: Color) -> void:
+	var at: Vector2 = u.pos
+	fx("text", at, at, 0, tint, 0.95, text)
+
+
+func after(delay: float, perform: Callable) -> void:
+	if delay <= EPS:
+		perform.call(self)
+	else:
+		events.append({"at":clock + delay, "do":perform})
+
+
+func every(count: int, interval: float, perform: Callable, first := -1.0) -> void:
+	for i in count:
+		after((interval if first < 0.0 else first) + interval * i, perform)
+
+
+func buff(u: Dictionary, tag: String, duration: float, mods := {}) -> void:
+	if not alive(u): return
+	u.buffs[tag] = {"until":clock + duration, "mods":mods}
+
+
+func has(u: Dictionary, tag: String) -> bool:
+	return not u.is_empty() and u.buffs.has(tag) and u.buffs[tag].until > clock + EPS
+
+
+func stat(u: Dictionary, tag: String) -> float:
+	var value := 0.0
+	for key in u.buffs:
+		var entry: Dictionary = u.buffs[key]
+		if entry.until > clock + EPS: value += entry.mods.get(tag, 0)
+	return value
+
+
+func disable(v: Dictionary, duration: float, tag := "眩晕", pierce := false) -> void:
+	if duration <= 0 or not alive(v) or (has(v, "魔免") and not pierce) or has(v, "无敌"): return
+	buff(v, tag, duration)
+	if v == hero and tag in ["眩晕", "变羊", "吹起", "睡眠"]: stop()
+
+
+func disabled(u: Dictionary) -> bool:
+	for tag in ["眩晕", "变羊", "吹起", "睡眠", "冻结", "禁锢"]:
+		if has(u, tag): return true
+	return false
+
+
+func heal(u: Dictionary, amount: float, mana := false) -> void:
+	if not alive(u) or amount <= 0: return
+	var before: float = u.mp if mana else u.hp
+	Core.restore(u, amount, mana)
+	var restored: float = (u.mp if mana else u.hp) - before
+	if restored >= 1.0: floating(u, "+%d" % roundi(restored), SPELL if mana else HEAL)
+
+
+func armor(u: Dictionary) -> float:
+	return u.armor + stat(u, "armor") + Kits.armor(self, u)
+
+
+func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {}) -> float:
+	if amount <= 0 or not alive(v): return 0.0
+	if has(v, "无敌") or has(v, "吹起") or has(v, "禁锢"): return 0.0
+	if (kind == 0 and has(v, "魔免")) or (kind == 1 and has(v, "虚无")):
+		note(label + " · 已免疫", PRISM)
+		return 0.0
+	var source: Dictionary = hero if attacker.is_empty() else attacker
+	var value := amount
+	if kind == 0:
+		var reduction := clampf(v.resist + stat(v, "resist"), -2.0, 1.0)
+		value *= (1.0 - reduction) * maxf(0, 1.0 + stat(v, "magic_amp"))
+	elif kind == 1:
+		value *= Core.armor_multiplier(armor(v))
+	if kind != 3:
+		value *= maxf(0, 1.0 + stat(v, "taken"))
+		value = Kits.before_hit(self, v, value, source, kind)
+	if value <= 0.0: return 0.0
+	var actual := core.damage(v, value)
+	var tint: Color = [SPELL, NORMAL, PURE, PRISM][kind]
+	floating(v, "−%.1f" % actual, tint)
+	if v == dummy:
+		last_hit = actual
+		total += actual
+		hits += 1
+		note("%s   %s  %.2f" % [label, TYPES[kind], actual], tint)
+	Kits.on_hit(self, v, actual, source, kind, label)
+	if not alive(v):
+		note(v.name + " 倒下", PURE)
+		Kits.death(self, v, source)
+	return actual
+
+
+func area(at: Vector2, radius: float, amount: float, label: String, kind := 0, stun := 0.0, tint := SPELL) -> void:
+	fx("ring", at, at, radius, tint)
+	for v in around(at, radius):
+		hit(v, amount, label, kind)
+		disable(v, stun)
+
+
+func blast(v: Dictionary, amount: float, label: String, kind := 0, stun := 0.0, speed := 0.0, tint := SPELL) -> void:
+	if not alive(v): return
+	var flight: float = hero.pos.distance_to(v.pos) / speed if speed > 0 else 0.0
+	fx("bolt" if speed <= 0 else "shot", hero.pos, v.pos, 30, tint, flight if flight > 0 else 0.32)
+	after(flight, func(g):
+		g.hit(v, amount, label, kind)
+		g.disable(v, stun)
+	)
+
+
+func line(o: Dictionary, length: float, width: float, amount: float, speed: float, label: String,
+		kind := 0, stun := 0.0, tint := SPELL, end_width := 0.0) -> void:
+	var end: Vector2 = o.origin + o.dir * length
+	fx("wave", o.origin, end, width, tint, length / maxf(1.0, speed))
+	for v in around(o.origin, length + width):
+		var progress: float = clampf((v.pos - o.origin).dot(o.dir), 0.0, length)
+		var radius := lerpf(width, end_width, progress / length) if end_width > 0 else width
+		var center: Vector2 = o.origin + o.dir * progress
+		after(progress / maxf(1.0, speed), func(g):
+			if v.pos.distance_to(center) <= radius + EPS:
+				g.hit(v, amount, label, kind)
+				g.disable(v, stun)
+		)
+
+
+func remaining(id: String) -> float:
+	return maxf(0, cooldowns.get(id, 0.0) - clock)
+
+
+func fail(reason: String) -> bool:
+	message = reason
+	return false
+
+
+func cast(i: int, point := Vector2.INF) -> bool:
+	if i < 0 or i >= casts.size(): return false
+	if paused: return fail("训练已暂停")
+	if not alive(hero): return fail("英雄已倒下，请重置")
+	if disabled(hero) or has(hero, "沉默"): return fail("当前被控制")
+	var s: Dictionary = casts[i].duplicate()
+	if s.rank == 0: return fail("请先学习 " + s.label)
+	if s.passive: return fail(s.label + " · 被动技能")
+	if not Kits.supported(self, s.id): return fail("此技能可在右上角原图实测")
+	if remaining(s.id) > EPS: return fail("%s 还需 %.1f 秒" % [s.label, remaining(s.id)])
+	if not Core.can_pay(hero, s.cost): return fail("魔法不足，还需 %d" % ceili(s.cost - hero.mp))
+	if point == Vector2.INF: point = dummy.pos
+	var v := nearest(point)
+	if v.is_empty():
+		if s.target == "unit": return fail("需要存活的目标，请重置")
+		v = dummy
+	var aim: Vector2 = v.pos if s.target == "unit" else point
+	var o := {"skill":s, "name":s.label, "rank":s.rank, "id":s.id, "slot":s.slot, "victim":v,
+		"point":aim, "reach":s.reach, "delay":s.point, "start":clock, "kind":"skill"}
+	if not Kits.allow(self, o): return false
+	return _queue(o)
+
+
+func _queue(o: Dictionary) -> bool:
+	action = o
+	walking = false
+	if not _approach(0.0):
+		message = "走入射程 · " + o.name
+	return true
+
+
+func _approach(dt: float) -> bool:
+	var o := action
+	if o.is_empty() or o.has("release"): return true
+	if o.kind == "attack" or o.skill.target == "unit":
+		if not alive(o.victim):
+			stop()
+			return false
+		o.point = o.victim.pos
+	var diff: Vector2 = o.point - hero.pos
+	if o.reach > 0 and diff.length() > o.reach + EPS:
+		if has(hero, "缠绕"): return false
+		if dt > 0: hero.pos = hero.pos.move_toward(o.point, minf(diff.length() - o.reach, speed(hero) * dt))
+		hero.dir = diff.normalized()
+		return false
+	if diff.length() > EPS and (o.kind == "attack" or o.skill.target not in ["self", "facing"]):
+		hero.dir = diff.normalized()
+	o.origin = hero.pos
+	o.dir = hero.dir
+	o.release = clock + o.delay
+	o.at = clock
+	message = o.name + " · 准备出手"
+	if o.delay <= EPS: _release()
+	return true
+
+
+func stop() -> void:
+	if not action.is_empty(): message = action.name + " · 已取消"
+	action = {}
+	walking = false
+	state.channel_until = -1.0
+	state.channel_number = state.get("channel_number", 0) + 1
+
+
+func move(point: Vector2) -> void:
+	if paused or not alive(hero): return
+	stop()
+	move_to = point
+	walking = true
+
+
+func _release() -> void:
+	var o := action
+	action = {}
+	if o.kind == "attack":
+		hero.ready = o.at + attack_period(hero)
+		strike(hero, o.victim)
+		return
+	if o.skill.target == "unit" and not alive(o.victim): return
+	if not Core.can_pay(hero, o.skill.cost) or not Kits.allow(self, o): return
+	var before: float = hero.mp
+	Core.spend(hero, o.skill.cost)
+	cooldowns[o.id] = clock + o.skill.cd
+	var event := {"time":clock, "name":o.name, "delay":clock - o.at, "before":before, "after":hero.mp, "cost":o.skill.cost}
+	state.last = event
+	note("%s   %.2f 秒   %d → %d 蓝" % [o.name, event.delay, roundi(before), roundi(hero.mp)])
+	fx("cast", hero.pos, hero.pos, 55, PRISM, 0.28)
+	Kits.cast(self, o)
+	refresh_commands()
+
+
+func speed(u: Dictionary) -> float:
+	return clampf((u.base.speed + stat(u, "speed")) * (1.0 + stat(u, "move")), 100, 522)
+
+
+func attack_period(u: Dictionary) -> float:
+	return u.base.bat / clampf(1.0 + (u.base.agi + stat(u, "ias")) / 100.0, 0.2, 6.0)
+
+
+func attack() -> bool:
+	if not alive(hero) or not alive(dummy): return fail("请先重置训练")
+	if paused or disabled(hero) or has(hero, "缴械"): return fail("当前不能攻击")
+	if hero.ready > clock + EPS: return fail("还未到攻击间隔")
+	var reach: float = hero.base.reach + stat(hero, "reach")
+	return _queue({"kind":"attack", "victim":dummy, "point":dummy.pos, "name":"普通攻击",
+		"reach":reach, "delay":hero.base.hit * attack_period(hero) / hero.base.bat})
+
+
+func strike(source: Dictionary, v: Dictionary, extra_damage := 0.0, trigger := true) -> void:
+	if not alive(source) or not alive(v) or has(source, "缴械"): return
+	var b: Dictionary = source.base
+	var roll: float = random.randi_range(roundi(b.low), roundi(b.high))
+	if source == hero:
+		var data: Dictionary = Book.HEROES[code].stats
+		roll = b.low - data.ua1d
+		for die in data.ua1d:
+			roll += random.randi_range(1, data.ua1s)
+	var amount: float = (roll + stat(source, "dmg") + extra_damage) * maxf(0.0, 1.0 + stat(source, "attack"))
+	if trigger: amount = Kits.attack(self, source, v, amount)
+	var travel: float = source.pos.distance_to(v.pos) / Kits.projectile(self, source) if b.reach > 200.0 else 0.0
+	fx("shot" if travel > 0 else "slash", source.pos, v.pos, 22, NORMAL, travel if travel > 0 else 0.25)
+	after(travel, func(g):
+		if not g.alive(v): return
+		if g.random.randf() < maxf(g.stat(v, "evade"), g.stat(source, "miss")):
+			g.floating(v, "闪避", PRISM)
+			return
+		var dealt: float = g.hit(v, amount, "普攻" if source == g.hero else source.name, 1, source)
+		if trigger and dealt > 0.0: Kits.landed(g, source, v, dealt)
+	)
+
+
+func advance(frames: int) -> void:
+	for frame in frames:
+		if paused: return
+		ticks += 1
+		clock = ticks * TICK
+		Kits.tick(self)
+		for e in events.duplicate():
+			if e.at <= clock + EPS:
+				events.erase(e)
+				e.do.call(self)
+		for u in units:
+			if not alive(u): continue
+			for key in u.buffs.keys():
+				if u.buffs[key].until <= clock + EPS: u.buffs.erase(key)
+			if u == hero:
+				Core.restore(hero, (hero.base.hp_regen + stat(hero, "regen")) * TICK)
+				Core.restore(hero, (hero.base.mp_regen + stat(hero, "mana")) * TICK, true)
+				if disabled(hero): continue
+				if walking and not has(hero, "缠绕"):
+					hero.dir = hero.pos.direction_to(move_to)
+					hero.pos = hero.pos.move_toward(move_to, speed(hero) * TICK)
+					if hero.pos.is_equal_approx(move_to): walking = false
+				if not action.is_empty() and _approach(TICK) and not action.is_empty() and clock + EPS >= action.release:
+					_release()
+			elif (u == dummy and counter) or u.get("auto", false):
+				_auto(u)
+		if ticks % 6 == 0:
+			Kits.pulse(self)
+			for i in range(units.size() - 1, 1, -1):
+				if not alive(units[i]): units.remove_at(i)
+		for i in range(visuals.size() - 1, -1, -1):
+			if visuals[i].start + visuals[i].duration < clock: visuals.remove_at(i)
+
+
+func _auto(u: Dictionary) -> void:
+	if disabled(u) or has(u, "缴械") or u.base.high <= 0: return
+	var v := nearest(u.pos, 1 - u.team)
+	if v.is_empty(): return
+	var diff: Vector2 = v.pos - u.pos
+	u.dir = diff.normalized()
+	var reach: float = u.base.reach + stat(u, "reach")
+	if diff.length() > reach + EPS:
+		if not has(u, "缠绕") and not u.get("static", false):
+			u.pos = u.pos.move_toward(v.pos, speed(u) * TICK)
+	elif clock >= u.ready:
+		u.ready = clock + attack_period(u)
+		strike(u, v)
