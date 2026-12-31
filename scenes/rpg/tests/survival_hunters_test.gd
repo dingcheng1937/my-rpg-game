@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_spawn()
 	_clock_and_camera()
 	_observers()
+	_corner_pursuit()
 	_rotation()
 	_focus_and_cover()
 	_rescue_timing()
@@ -93,6 +94,45 @@ func _observers() -> void:
 	b.clock += 0.5
 	b._schedule()
 	_check(b.hunts==2 and b.next_boss_at==540 and b.boss_count==2,"retry does not shift the next deadline")
+
+
+func _corner_pursuit() -> void:
+	# The first global placement pass used to put these waves more than
+	# 2,000 px away, despite clear sites inside the normal pursuit ring.
+	for scenario in [[1048,Vector2(369,258)],[1267,Vector2(370,2814)]]:
+		var b := Battle.new(scenario[0],false,6)
+		for h in b.party:
+			h.pos = b._outside(scenario[1]+h.pos-b.SPAWN,b.SPAWN)
+			b.command_for(h,"guard")
+		var focus := b._squad_focus()
+		b.clock = 168
+		b._schedule()
+		var site := b.incoming
+		_check(site!=Vector2.ZERO and site.distance_to(focus)<=1020 and b._outside_sight(site,true),"nearby but unseen site at the map edge")
+		# With every nearby site observed, keep the distant option. Extra
+		# placement rolls must not advance the world's random stream.
+		var covered := Battle.new(scenario[0],false,6)
+		for h in covered.party: h.pos = b.party[h.party_index].pos
+		for i in 12:
+			var ward := focus+Vector2.from_angle(i*TAU/12)*820
+			covered.actors[0].supplies.wards.append({"pos":ward,"until":200,"item":200})
+		covered.clock = 168
+		covered._schedule()
+		var far := covered.incoming
+		_check(far!=Vector2.ZERO and far.distance_to(focus)>1020 and covered._outside_sight(far,true),"distant fallback instead of revealing the escort")
+		_check(covered._rng.state==b._rng.state,"placement retries leave subsequent rolls alone")
+		var g := _launch(b,1)
+		_check(g.boss and g.home==site and g.members.all(func(u): return not b.visible_at(u.pos)),"honor warning without spawning on screen")
+		var leader: Dictionary = g.members.front()
+		var target := b._victim(leader)
+		var reached := false
+		for i in 60*20:
+			b.clock += b.DT
+			b._update_groups(b.DT)
+			if leader.pos.distance_to(target.pos)<=240 and not b.is_blocked(leader.pos,target.pos):
+				reached = true
+				break
+		_check(reached,"pursuit passes obstacles and reaches the defending squad")
 
 
 func _launch(b: Battle, wave: int) -> Dictionary:

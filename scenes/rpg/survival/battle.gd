@@ -321,12 +321,22 @@ func _outside_sight(p: Vector2, boss: bool) -> bool:
 
 
 func _location(boss: bool, old: Vector2) -> Vector2:
-	var context := {"hero":{"pos":_squad_focus()},"squads":squads,"obstacles":obstacles}
+	var focus := _squad_focus()
+	var context := {"hero":{"pos":focus},"squads":squads,"obstacles":obstacles}
+	var fallback := Vector2.ZERO
+	var roll := _rng
 	for attempt in 12:
-		var p := Groups.location(context,_rng,boss,old)
-		if p == Vector2.ZERO: continue
-		if _outside_sight(p,boss): return p
-	return Vector2.ZERO
+		var p := Groups.location(context,roll,boss,old)
+		if p == Vector2.ZERO or not _outside_sight(p,boss): continue
+		if not boss or p.distance_to(focus)<=1020.0: return p
+		# Near a corner the global sampler can miss the local ring. Retain
+		# a safe fallback and retry without rerolling subsequent camps.
+		if fallback == Vector2.ZERO:
+			roll = RandomNumberGenerator.new()
+			roll.seed = _rng.state
+		if fallback == Vector2.ZERO or p.distance_to(focus)<fallback.distance_to(focus):
+			fallback = p
+	return fallback
 
 
 func _retire_hunt() -> void:
