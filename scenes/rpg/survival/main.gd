@@ -7,11 +7,10 @@ const SurvivalField = preload("res://scenes/rpg/survival/field.gd")
 const Gear = preload("res://scenes/hunt/gear_panel.gd")
 const Book = Survival.Book
 const Items = Survival.Items
-const CAST_KEYS := [KEY_Q,KEY_W,KEY_E,KEY_R]
-const USE_KEYS := [KEY_Z,KEY_X,KEY_C,KEY_V,KEY_N,KEY_M]
+const Bindings = preload("res://scenes/rpg/survival/bindings.gd")
+var bindings := Bindings.new()
 const DOUBLE_TAP_MS := 330
 const EDGE_WIDTH := 14.0
-const EDGE_SPEED := 850.0
 const ORDER_CLICK = preload("res://Audio/Sounds/Menu/Move2.wav")
 var attack_aim := false
 var _last_select := -1
@@ -47,17 +46,23 @@ func _ready() -> void:
 			seed_override = maxi(0,int(arg.trim_prefix("--seed=")))
 	super()
 	add_child(gear)
-	gear.gear_keys = SurvivalHud.GEAR_KEYS
+	gear.gear_keys = bindings.names(4,6)
 	gear.closed.connect(_close_gear)
 	get_window().title = "烬林小队 · 无尽生存"
 	print_verbose("EmberSurvival ready ",battle.mode," ",battle.party.size())
 
 
 func _read_record() -> void:
+	if record_path.is_empty(): return
 	var cfg := ConfigFile.new()
-	if record_path.is_empty() or cfg.load(record_path) != OK: return
-	best = maxi(0,int(cfg.get_value("survival","best",0)))
-	unlocked = cfg.get_value("survival","seal",false) == true
+	if cfg.load(record_path)==OK:
+		best = maxi(0,int(cfg.get_value("survival","best",0)))
+		unlocked = cfg.get_value("survival","seal",false) == true
+	if cfg.load(record_path.get_basename()+"_controls.cfg")!=OK: return
+	bindings.restore(cfg.get_value("controls","hotkeys",[]))
+	bindings.pan_speed = clampi(int(cfg.get_value("controls","edge_speed",850)),400,1600)
+	bindings.edge_enabled = cfg.get_value("controls","edge_enabled",true)==true
+	_muted = cfg.get_value("controls","muted",false)==true
 
 
 func _save_record() -> void:
@@ -67,6 +72,17 @@ func _save_record() -> void:
 	cfg.set_value("survival","seal",unlocked)
 	save_failed = cfg.save(record_path) != OK
 	if save_failed: _notify("本机记录保存失败")
+
+
+func _save_controls() -> void:
+	if record_path.is_empty(): return
+	var cfg := ConfigFile.new()
+	cfg.set_value("controls","hotkeys",bindings.codes)
+	cfg.set_value("controls","edge_speed",bindings.pan_speed)
+	cfg.set_value("controls","edge_enabled",bindings.edge_enabled)
+	cfg.set_value("controls","muted",_muted)
+	if cfg.save(record_path.get_basename()+"_controls.cfg")!=OK:
+		bindings.message = "设置仅本次生效，未能保存到本机"
 
 
 func _new_battle(_mode: String, _size: int):
@@ -152,6 +168,7 @@ func _hot_select(key: Key, indices: Array) -> void:
 
 
 func _edge_scroll(dt: float) -> void:
+	if not bindings.edge_enabled: return
 	if _dragging or _map_drag or not _pointer_in_window or box_start != Vector2.INF: return
 	var size := Vector2(VIEW.size.x,720)
 	if not Rect2(Vector2.ZERO,size).has_point(cursor) or Hud.MAP.has_point(cursor): return
@@ -162,7 +179,7 @@ func _edge_scroll(dt: float) -> void:
 		return
 	if not hud.action_at(cursor).is_empty(): return
 	_following = false
-	var delta := velocity.limit_length()*EDGE_SPEED*minf(dt,0.05)+_pan_fraction
+	var delta := velocity.limit_length()*bindings.pan_speed*minf(dt,0.05)+_pan_fraction
 	_pan_fraction = delta-delta.round()
 	_pan(field.position+delta.round())
 
@@ -280,6 +297,10 @@ func _back() -> void:
 			if chosen >= 0: chosen = -1
 			else: _show("")
 		"help": _show("")
+		"bindings":
+			bindings.message = ""
+			if bindings.capture>=0: bindings.capture = -1
+			else: _show("help")
 		"abandon": _show("help")
 
 
@@ -299,7 +320,24 @@ func _menu_action(action: Array) -> void:
 			_notify(_opening_hint("survival"))
 		"reset": start_run("survival",3)
 		"abandon": _show("abandon")
-		"sound": _muted = not _muted
+		"sound":
+			_muted = not _muted
+			_save_controls()
+		"bindings": _show("bindings")
+		"capture":
+			bindings.capture = action[1]
+			bindings.message = ""
+		"preset":
+			bindings.preset(action[1])
+			gear.gear_keys = bindings.names(4,6)
+			_save_controls()
+		"edge":
+			bindings.edge_enabled = not bindings.edge_enabled
+			_save_controls()
+		"speed":
+			if bindings.edge_enabled:
+				bindings.pan_speed = clampi(bindings.pan_speed+action[1],400,1600)
+				_save_controls()
 		"card":
 			if action[1] in battle.growth.choices:
 				chosen = action[1]
@@ -410,6 +448,10 @@ func _menu_key(key: Key) -> void:
 		return
 	var n := int(key)-KEY_1
 	match panel:
+		"bindings":
+			if bindings.bind(key):
+				gear.gear_keys = bindings.names(4,6)
+				_save_controls()
 		"start":
 			if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]: _action(["begin"])
 			elif key == KEY_TAB: _action(["seal"])
@@ -427,7 +469,7 @@ func _menu_key(key: Key) -> void:
 		"library":
 			if key == KEY_K: _show("")
 			elif n >= 0 and n < 3: _action(["reader",n])
-			elif key in CAST_KEYS: _swap(CAST_KEYS.find(key))
+			elif key in bindings.codes.slice(0,4): _swap(bindings.codes.find(key))
 
 
 func _keyboard(key: Key) -> void:
@@ -446,8 +488,7 @@ func _keyboard(key: Key) -> void:
 			aim_slot = -1
 			box_start = Vector2.INF
 			attack_aim = true
-	elif key in CAST_KEYS: _prime(CAST_KEYS.find(key))
-	elif key in USE_KEYS: _prime(USE_KEYS.find(key)+4)
+	elif key in bindings.codes: _prime(bindings.codes.find(key))
 	elif key >= KEY_F1 and key <= KEY_F6:
 		var i := int(key)-KEY_F1
 		if i < battle.party.size() and battle.party[i].hp > 0: _hot_select(key,[i])

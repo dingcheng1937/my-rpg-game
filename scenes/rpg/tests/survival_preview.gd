@@ -26,6 +26,9 @@ func _initialize() -> void:
 	game._keyboard(KEY_ESCAPE)
 	game._keyboard(KEY_ESCAPE)
 	await _shot("help")
+	game._action(["bindings"])
+	await _shot("bindings")
+	game._keyboard(KEY_ESCAPE)
 	game._keyboard(KEY_ESCAPE)
 	for u in b.squads.front().members.duplicate():
 		game._issue("attack",u.pos,u.id)

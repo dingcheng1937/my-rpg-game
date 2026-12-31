@@ -5,8 +5,6 @@ const GearArt = preload("res://scenes/hunt/gear_panel.gd")
 const MAGIC := Color("93cfff")
 const AMBER := Color("ffae65")
 const PLUM := Color("cea3ff")
-const CAST_NAMES := ["Q","W","E","R","被","被"]
-const GEAR_KEYS := ["Z","X","C","V","N","M"]
 const NAMES_BY_TYPE := {"self":"自身","enemy":"点选敌人","direction":"指定方向","ground":"指定地点",
 	"passive":"被动","facing":"当前朝向","point":"指定地点"}
 const PAUSE_RECT := Rect2(1028,12,112,38)
@@ -30,6 +28,10 @@ func _member(i: int, _count: int) -> Rect2:
 
 func _socket(i: int, item := false) -> Rect2:
 	return Rect2(504+i*52,612+(52 if item else 0),47,47)
+
+
+func _ability_key(i: int) -> String:
+	return game.bindings.label(i) if i<4 else "被"
 
 
 func _quick(i: int) -> Rect2:
@@ -194,11 +196,11 @@ func _actions(b) -> void:
 	for i in 6:
 		var id: int = l.slots[i]
 		var icon: Texture2D = Book.ALL[id].icon if id >= 0 else null
-		_socket_art(_socket(i),icon,CAST_NAMES[i],MAGIC if i<4 else PLUM,b.hero.cd[i] if i<4 else 0.0,
+		_socket_art(_socket(i),icon,_ability_key(i),MAGIC if i<4 else PLUM,b.hero.cd[i] if i<4 else 0.0,
 			i<4 and game.aim_slot==i,str(l.learned_rank(id)) if id>=0 else "")
 		var item: int = l.gear[i]
 		var amount: int = l._worn[i].get("charges",0)
-		_socket_art(_socket(i,true),Items.icon(item) if item>=0 else null,GEAR_KEYS[i],BRASS,
+		_socket_art(_socket(i,true),Items.icon(item) if item>=0 else null,game.bindings.label(i+4),BRASS,
 			l.item_cd(i) if item>=0 else 0.0,game.aim_slot==i+4,str(amount) if amount>0 else "")
 		var r := _quick(i)
 		var p := r.get_center()
@@ -333,7 +335,7 @@ func _prompt(b) -> void:
 			if not reason.is_empty(): hint = title+"  ·  "+reason+"    右键取消"
 	elif not b.nearest_chest().is_empty() and hint.is_empty(): hint = "F  开启附近宝箱    ·    任选一件战利品"
 	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    按 P 同时执行"
-	elif hint.is_empty() and b.kills == 0: hint = "右键移动或集火    ·    Tab 切换主控    ·    Q 施法"
+	elif hint.is_empty() and b.kills == 0: hint = "右键移动或集火    ·    Tab 切换主控    ·    %s 施法" % _ability_key(0)
 	if _hover(MAP): hint = "左键确认攻击移动    ·    右键取消" if game.attack_aim else "左键拖动查看  ·  右键前往       铜点营地  ·  金色宝箱  ·  红色追兵"
 	if _hover(MARCH): hint = "A 后左键点地    ·    沿途遇敌就打，清完继续前进"
 	if _hover(STOP): hint = "S 取消移动和未出手的攻击或施法    ·    随后恢复警戒"
@@ -359,7 +361,7 @@ func _prompt(b) -> void:
 				break
 			var info := "被动  ·  穿戴生效"
 			if Items.active(id):
-				info = "%s 施放  ·  %s  ·  %d 法力  ·  %s 秒冷却" % [GEAR_KEYS[i],NAMES_BY_TYPE.get(Items.target(id),"主动"),Items.cost(id),Items.cooldown(id)]
+				info = "%s 施放  ·  %s  ·  %d 法力  ·  %s 秒冷却" % [game.bindings.label(i+4),NAMES_BY_TYPE.get(Items.target(id),"主动"),Items.cost(id),Items.cooldown(id)]
 			_tip(Items.title(id),l.item_description(id),info,GOLD)
 			return
 		if _hover(_quick(i)):

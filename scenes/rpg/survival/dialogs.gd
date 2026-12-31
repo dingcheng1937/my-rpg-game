@@ -4,9 +4,10 @@ const BEGIN := Rect2(104,469,324,56)
 const ALT := Rect2(98,415,336,42)
 const CLOSE_BOOK := Rect2(963,90,120,40)
 const BACK := Rect2(532,550,216,43)
-const CONTINUE := Rect2(731,544,247,48)
-const ABANDON := Rect2(302,544,186,48)
-const SOUND := Rect2(502,544,215,48)
+const CONTINUE := Rect2(822,544,218,48)
+const ABANDON := Rect2(242,544,154,48)
+const SOUND := Rect2(406,544,189,48)
+const BINDINGS := Rect2(605,544,207,48)
 const AGAIN := Rect2(500,555,280,52)
 const CANCEL := Rect2(439,406,183,43)
 const ACCEPT := Rect2(658,406,183,43)
@@ -51,6 +52,8 @@ func action_at(p: Vector2) -> Array:
 			if CONTINUE.has_point(p): return ["back"]
 			if ABANDON.has_point(p): return ["abandon"]
 			if SOUND.has_point(p): return ["sound"]
+			if BINDINGS.has_point(p): return ["bindings"]
+		"bindings": return game.bindings.action_at(p)
 		"abandon":
 			if ACCEPT.has_point(p): return ["reset"]
 			if CANCEL.has_point(p): return ["back"]
@@ -97,6 +100,7 @@ func _draw() -> void:
 			else: _replacement(b)
 		"library": _library(b)
 		"help": _manual(b)
+		"bindings": game.bindings.draw(self)
 		"abandon": _confirm_reset()
 		"rescue": _revive(b)
 		"result": _report(b)
@@ -236,7 +240,7 @@ func _replacement(b) -> void:
 		var old: int = h.build.slots[slots[i]]
 		_plate(r,WASH,GOLD if r.has_point(game.cursor) else RIM)
 		_ability_icon(old,r.position+Vector2(38,40),44)
-		_label("%d   换下 %s" % [i+1,CAST_NAMES[slots[i]]],r.get_center().x+30,477,15,MIST)
+		_label("%d   换下 %s" % [i+1,_ability_key(slots[i])],r.get_center().x+30,477,15,MIST)
 		_label(Book.ALL[old].name,r.get_center().x+30,507,18,IVORY,true)
 	_button(BACK,"返回原牌面  Esc")
 
@@ -268,7 +272,7 @@ func _library(b) -> void:
 		if id>=0:
 			draw_texture_rect(Book.ALL[id].icon,Rect2(p-Vector2(18,31),Vector2(36,36)),false)
 			if _hover(r): preview = id
-		_label(CAST_NAMES[i],p.x-42,p.y-25,14,GOLD,true)
+		_label(_ability_key(i),p.x-42,p.y-25,14,GOLD,true)
 		_label(Book.ALL[id].name if id>=0 else "空槽",p.x,p.y+23,14,IVORY if id>=0 else RIM)
 	_plate(Rect2(760,155,323,264),INK,RIM)
 	var row: Dictionary = Book.ALL[preview]
@@ -291,8 +295,8 @@ func _manual(b) -> void:
 		["Ctrl 数字  /  数字","保存编队  /  调出编队"],
 		["P  /  Shift","暂停布令  /  追加指令"],
 		["S  /  H","取消前摇  /  守位攻击，不追击"],
-		["Q W E R","主控施法，右键取消瞄准"],
-		["Z X C V N M","主控使用对应槽的装备"],
+		[" ".join(game.bindings.names(0,4)),"主控施法，右键取消瞄准"],
+		[" ".join(game.bindings.names(4,6)),"主控使用对应槽的装备"],
 		["D  /  T  /  F","血药  /  蓝药  /  开箱"],
 		["B  /  G  /  K","背包  /  合成  /  技能库"],
 		["中键  /  空格","拖图或边缘推屏  /  跟随主控"],
@@ -306,6 +310,7 @@ func _manual(b) -> void:
 	_label("脱战后按 K 换槽，按 L 切换 6 倍速。遇敌或收到追兵预警时自动恢复正常速度。",640,501,16,MINT)
 	_button(ABANDON,"放弃本局")
 	_button(SOUND,"音效已关闭" if game._muted else "音效已开启")
+	_button(BINDINGS,"键位与镜头")
 	_primary(CONTINUE,"继续    Esc")
 	_label("种子 %d     ·     最佳生存 %s" % [b.seed_used,_duration(game.best)],640,615,13,MIST)
 

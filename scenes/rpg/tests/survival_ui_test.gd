@@ -44,10 +44,50 @@ func _initialize() -> void:
 	var first: int = game.battle.seed_used
 	game.start_run("survival",3)
 	_check(game.battle.seed_used!=first and game.battle.party[2].build.known=={Book.SEAL:1},"normal restart rerolls map")
+	_bindings()
+	game.queue_free()
+	await process_frame
+	_spawn()
+	_check(game.bindings.label(0)=="U" and game.bindings.label(4)=="N7" and not game.bindings.edge_enabled,"saved combat controls reload")
+	_check(game.best==252 and game.unlocked,"key settings preserve existing unlocks and score")
 	game.queue_free()
 	await process_frame
 	print("Survival UI: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
+
+
+func _bindings() -> void:
+	_key(KEY_ENTER)
+	_key(KEY_ESCAPE)
+	_click(game.hud.BINDINGS)
+	var keys = game.bindings
+	_check(game.panel=="bindings","settings in help")
+	_click(keys.CLASSIC_BUTTON)
+	_click(keys._button(0))
+	_key(KEY_A)
+	_check(not keys.message.is_empty() and keys.capture==0 and not game.attack_aim,"reserve attack command")
+	_key(KEY_KP_7)
+	_check(keys.capture==0 and keys.label(0)=="Q","no duplicate bindings")
+	_key(KEY_U)
+	_click(keys.EDGE)
+	_check(keys.label(0)=="U" and game.gear.gear_keys[0]=="N7","ability and keypad labels")
+	_key(KEY_ESCAPE)
+	_key(KEY_ESCAPE)
+	var before: Vector2 = game.field.position
+	game.cursor = Vector2(0,320)
+	game._process(0.1)
+	_check(game.field.position==before,"disable edge scrolling")
+	_key(KEY_Q)
+	_check(game.aim_slot<0,"old key unbound")
+	_key(KEY_U)
+	_check(game.aim_slot==0,"custom ability key targets")
+	_key(KEY_ESCAPE)
+	game.battle.hero.build.claim(104,0)
+	_key(KEY_KP_7)
+	_check(game.aim_slot==4 and not game.groups.has(7),"classic item key does not recall group")
+	_key(KEY_ESCAPE)
+	_key(KEY_7,true)
+	_check(game.groups.has(7),"number row remains a group shortcut")
 
 
 func _key(code: Key, ctrl := false, shift := false) -> void:
