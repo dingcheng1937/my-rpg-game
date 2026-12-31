@@ -2,7 +2,7 @@ extends "res://scenes/hero_lab/paint.gd"
 
 const Book := preload("res://scenes/hero_lab/book.gd")
 const BOX := Rect2(235, 100, 810, 520)
-const LABELS := {"help":"训练场操作", "target_cast":"靶子施法", "reference":"6.83d 原图实测", "log":"本轮战斗日志", "learn":"技能加点", "skills":"英雄技能"}
+const LABELS := {"samples":"对照样例","help":"训练场操作", "target_cast":"靶子施法", "reference":"6.83d 原图实测", "log":"本轮战斗日志", "learn":"技能加点", "skills":"英雄技能"}
 var view := ""
 var target_preview
 var app
@@ -32,6 +32,7 @@ func click(point: Vector2) -> void:
 		match b.action:
 			"close": hide()
 			"launch": app.launch_map()
+			"demo", "practice": app.sample(b.value,b.action=="demo")
 			"foe":
 				hide()
 				app.cast_foe(b.value)
@@ -66,6 +67,23 @@ func _draw() -> void:
 	var f = app.field
 	var h: Dictionary = Book.HEROES[f.code]
 	match view:
+		"samples":
+			write(267,199,"试放会自动发出指令。手动只载入条件，按对应经典键位重试。",15,WHITE,750)
+			for i in app.Samples.CASES.size():
+				var c: Dictionary = app.Samples.CASES[i]
+				var y: int = 214+i*47
+				panel(Rect2(267,y,744,43),PLATE)
+				draw_picture(app.Stage.figure(c.hero),Rect2(272,y+1,40,40))
+				write(318,y+27,c.title,16,WHITE,176)
+				write(501,y+27,"Lv. %d" % c.lv,14,MUTED,47)
+				write(554,y+27,str(c.gap)+" 距离",14,MUTED,73)
+				write(632,y+27,c.keys,14,GOLD,68)
+				var source := "计算" if c.get("calculated",false) else "原图"
+				write(704,y+27,source+app.Samples.expectation(c),14,GREEN,144)
+				btn(Rect2(854,y+5,68,33),"手动","practice",i)
+				btn(Rect2(930,y+5,74,33),"试放","demo",i,true)
+			write(267,569,"原图值取自本机 6.83d Open 练习副本。影魔一行按伤害和魔抗计算。",15,GOLD,742)
+			write(267,596,"本轮用训练场实际结算。按 F5 重试，Esc 退出对照。右上角可进入原图复测。",14,MUTED,744)
 		"target_cast":
 			var side = f.opponent if f.opponent else target_preview
 			write(268,207,"%s   ·   Lv. 10    魔法 %d / %d" % [f.dummy.name,f.dummy.mp,f.dummy.max_mp],19,GOLD,550)

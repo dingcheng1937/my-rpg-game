@@ -5,6 +5,7 @@ const Field := preload("res://scenes/hero_lab/field.gd")
 const Stage := preload("res://scenes/hero_lab/stage.gd")
 const Reference := preload("res://scenes/hero_lab/reference.gd")
 const Detail := preload("res://scenes/hero_lab/detail.gd")
+const Samples := preload("res://scenes/hero_lab/samples.gd")
 const Symbols := preload("res://scenes/hero_lab/symbols.gd")
 const Art := preload("res://scenes/frontline/opening_art.gd")
 const FIELD := Rect2(304, 161, 960, 278)
@@ -111,7 +112,19 @@ func choose(id: String) -> void:
 		select(id)
 
 
+func sample(index:int,play:bool) -> void:
+	modal.hide()
+	_action("tab","heroes")
+	classic = true
+	Samples.setup(field,index,play)
+	offset = clampi(filtered.find(field.code)-4,0,filtered.size()-ROWS)
+	stage.aim = Vector2.INF
+	accumulator = 0
+	shortcut = -1
+
+
 func select(id: String) -> void:
+	if id!=field.code: field.scepter = false
 	field.select(id, field.level, field.manual)
 	stage.aim = Vector2.INF
 	toast_time = 0
@@ -138,6 +151,7 @@ func hotkey(i: int) -> String:
 
 
 func cast_foe(i:int) -> void:
+	field.state.erase("trial")
 	toast_time = 0
 	if not field.cast_target(i): notify(field.message,1.8)
 
@@ -151,23 +165,26 @@ func activate(i: int) -> void:
 	elif s.passive:
 		open_panel("skills")
 	else:
+		Samples.cancel(field)
 		field.cast(i,stage.aim,stage.locked)
 
 
 func _key(code: Key) -> void:
 	if modal.visible:
-		if code in [KEY_ESCAPE, KEY_F1, KEY_TAB]: modal.hide()
+		if code in [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_TAB]: modal.hide()
 		return
 	if search_box.has_focus():
 		if code == KEY_ESCAPE: search_box.release_focus()
 		return
 	match code:
 		KEY_F1: open_panel("help")
+		KEY_F2: open_panel("samples")
 		KEY_F3: open_panel("target_cast")
-		KEY_F5: reset_field()
+		KEY_F5: _action("reset")
 		KEY_TAB: _action("distance", DISTANCES[(DISTANCES.find(field.distance)+1)%3])
 		KEY_SPACE: _action("pause")
 		KEY_ESCAPE:
+			field.state.erase("trial")
 			field.stop()
 			stage.aim = Vector2.INF
 		KEY_SLASH: search_box.grab_focus()
@@ -220,6 +237,7 @@ func _input(event: InputEvent) -> void:
 		if left:
 			notify(stage.mark(mouse-FIELD.position),1.5)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			Samples.cancel(field)
 			field.move(point)
 		return
 	if left:
@@ -257,12 +275,21 @@ func _action(action: String, value = 0) -> void:
 			field.scepter = not field.scepter
 			reset_field()
 		"souls": field.Kits.set_souls(field, 36 if field.state.souls == 0 else 0)
-		"attack": field.attack(stage.aim,stage.locked)
+		"attack":
+			field.state.erase("trial")
+			field.attack(stage.aim,stage.locked)
 		"cancel":
+			Samples.cancel(field)
 			field.stop()
 			stage.aim = Vector2.INF
 		"pause": field.paused = not field.paused
-		"reset": reset_field()
+		"reset":
+			if field.state.has("trial"):
+				var index: int = field.state.trial.index
+				Samples.setup(field,index,false)
+				stage.aim = Vector2.INF
+				accumulator = 0
+			else: reset_field()
 		"classic": classic = not classic
 		"skill": activate(value)
 		"panel": open_panel(value)
@@ -313,6 +340,7 @@ func _draw() -> void:
 	draw_line(Vector2(39,12),Vector2(39,48),GOLD,2)
 	write(75,40,"城镇训练场",25,WHITE,152,HORIZONTAL_ALIGNMENT_LEFT,true)
 	write(243,38,"DOTA 1     /     6.83d",16,GOLD)
+	button(Rect2(413,13,132,34),"对照样例   F2","panel","samples",field.state.has("trial"),15)
 	button(Rect2(555,13,138,34),"靶子施法   F3","panel","target_cast",field.opponent!=null,15)
 	button(Rect2(703,13,110,34), "经典键位" if classic else "Q W E R", "classic",0,classic)
 	button(Rect2(823,13,78,34), "日志", "panel", "log")
@@ -473,11 +501,25 @@ func _summary() -> void:
 	if shortcut >= 0 and shortcut < field.casts.size() and field.casts[shortcut].tip != "":
 		info = field.casts[shortcut].tip
 	if toast_time > 0: info = toast
-	write(439,646,info,15,WHITE,532)
+	var trial: Dictionary = field.state.get("trial",{})
+	var verdict := ""
+	if not trial.is_empty() and toast_time<=0 and shortcut<0:
+		var c: Dictionary = Samples.CASES[trial.index]
+		var mode := "计算" if c.get("calculated",false) else "原图"
+		verdict = Samples.result(field)
+		info = "%s   ·   %s%s   ·   %s" % [c.title,mode,Samples.expectation(c),verdict]
+	write(439,646,info,15,GREEN if verdict=="与样例一致" else WHITE,532)
 	var sub := "靶子  %s   ·   护甲 %.2f   ·   魔抗 %d%%" % [field.dummy.name,field.armor(field.dummy),roundi(field.dummy.resist*100)]
 	if field.state.has("last"):
 		var e: Dictionary = field.state.last
 		sub = "%s    出手 %.3f 秒    耗蓝 %d    命中 %d 次" % [e.name,e.delay,e.cost,field.hits]
+	if not trial.is_empty():
+		var c: Dictionary = Samples.CASES[trial.index]
+		var keys: String = c.keys if classic else ""
+		if not classic:
+			for i in c.steps: keys += hotkey(i)+" "
+		var suffix := "攻击 +%d" % field.stat(field.hero,"dmg") if c.has("attack") else "命中 %d 次" % field.hits
+		sub = "%s     耗蓝 %d / %d     %s     F5 重试    Esc 退出" % [keys,trial.spent,c.mana,suffix]
 	write(439,676,sub,14,MUTED,534)
 	draw_line(Vector2(981,629), Vector2(981,689), HAIR)
 	for i in 2:

@@ -510,6 +510,9 @@ func _release() -> void:
 	cooldowns[o.id] = clock + o.skill.cd
 	var event := {"time":clock, "name":o.name, "delay":clock - o.at, "before":before, "after":hero.mp, "cost":o.skill.cost}
 	state.last = event
+	if state.has("trial"):
+		state.trial.spent += event.cost
+		state.trial.orders.append(Kits.RAZES.find(o.id) if o.id in Kits.RAZES else o.slot)
 	if owner_field: Secondary.announce(self,o)
 	elif target_code=="E02X": Secondary.record_spell(prepare_opponent(),self,o)
 	note("%s   %.2f 秒   %d → %d 蓝" % [("靶子 · " if reversed else "")+o.name, event.delay, roundi(before), roundi(hero.mp)])
