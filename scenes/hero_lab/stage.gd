@@ -20,7 +20,7 @@ var aim := Vector2.INF:
 		locked = {}
 		aim = value
 var hovered := -1
-var proposed := false
+
 
 
 func _ready() -> void:
@@ -139,10 +139,6 @@ func _draw() -> void:
 	if game.paused:
 		panel(Rect2(0,0,size.x,size.y), Color(DARK,0.48))
 		center(Rect2(0,0,size.x,size.y), "已暂停     空格继续", 22, WHITE, true)
-	if proposed:
-		var card := Rect2(size.x * 0.5 - 127, 15, 254, 31)
-		panel(card, Color(DARK, 0.86))
-		center(card, "查看面板   ·   完整技能请进原图", 15, GOLD)
 	draw_rect(Rect2(Vector2.ZERO,size).grow(-0.5), HAIR, false, 1)
 
 

@@ -61,14 +61,13 @@ func _ready() -> void:
 	add_child(search_box)
 	search_box.text_changed.connect(func(_value): filter_roster())
 	search_box.text_submitted.connect(func(_value):
-		if not filtered.is_empty(): select(filtered[0])
+		if not filtered.is_empty(): choose(filtered[0])
 		search_box.release_focus()
 	)
 	modal.app = self
 	modal.size = Vector2(1280,720)
 	modal.hide()
 	add_child(modal)
-	stage.proposed = not field.Kits.supported(field,"")
 	set_process_input(true)
 
 
@@ -114,7 +113,6 @@ func choose(id: String) -> void:
 func select(id: String) -> void:
 	field.select(id, field.level, field.manual)
 	stage.aim = Vector2.INF
-	stage.proposed = not field.Kits.supported(field,"")
 	toast_time = 0
 	queue_redraw()
 
@@ -151,8 +149,6 @@ func activate(i: int) -> void:
 		open_panel("learn")
 	elif s.passive:
 		open_panel("skills")
-	elif not field.Kits.supported(field, s.id):
-		open_panel("reference")
 	else:
 		field.cast(i,stage.aim)
 
@@ -471,7 +467,6 @@ func _summary() -> void:
 	panel(Rect2(304,614,960,90),PANEL,HAIR)
 	button(Rect2(319,630,100,55),"技能详情","panel","skills",false,15)
 	var info := field.message if field.message != "" else "点技能或按快捷键施放，右键移动，左键选落点"
-	if stage.proposed: info = "已载入原图属性和技能。点击「原图实测」操作这名英雄。"
 	if shortcut >= 0 and shortcut < field.casts.size() and field.casts[shortcut].tip != "":
 		info = field.casts[shortcut].tip
 	if toast_time > 0: info = toast

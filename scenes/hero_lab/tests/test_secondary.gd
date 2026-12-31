@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Field := preload("res://scenes/hero_lab/field.gd")
+const Commands := preload("res://scenes/hero_lab/tests/commands.gd")
 var failures := 0
 
 
@@ -66,7 +67,6 @@ func run() -> void:
 	f.reset()
 	var count := 0
 	for id in f.Book.HEROES:
-		if not f.Kits.ROUTES.has(id) and id not in ["Nfir","H004"]: continue
 		f.target_code = id
 		for i in 4:
 			f.reset(200)
@@ -74,10 +74,14 @@ func run() -> void:
 			var s: Dictionary = side.casts[i]
 			if s.passive or not s.rank: continue
 			f.dummy.mp = maxf(f.dummy.max_mp,s.cost)
-			f.cast_target(i)
-			f.advance(105)
+			var point := Commands.prepare(f,side,s)
+			f.state.erase("foe_last")
+			check(f.cast_target(i,point),id+" "+s.id+" "+f.message)
+			f.advance(155)
+			check(f.state.get("foe_last",{}).get("id","")==s.id,id+" "+s.id+" no release")
 			check(f.hero.team==0 and f.dummy.team==1 and is_finite(f.hero.hp),id+" team integrity")
 			count += 1
+	check(count==370,"target roster coverage")
 	print("Opponent trials ",count)
 	print("secondary: failures=",failures)
 	quit(int(failures>0))

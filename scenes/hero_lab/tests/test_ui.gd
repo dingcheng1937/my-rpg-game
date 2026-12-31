@@ -89,6 +89,7 @@ func run() -> void:
 	lab._action("tab", "target")
 	lab.search_box.text = "剑圣"
 	lab.filter_roster()
+	lab.search_box.text_submitted.emit("剑圣")
 	check(lab.field.code == "H004" and lab.field.target_code == "Nbbc", "target selection")
 	lab._action("tab","heroes")
 	lab.field.manual = false

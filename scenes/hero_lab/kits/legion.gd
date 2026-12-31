@@ -3,7 +3,7 @@ extends "res://scenes/hero_lab/kits/kit.gd"
 func start(f) -> void:
 	match f.code:
 		"UC42","Uktl":
-			if not f.pack: bench_creep(f,1)
+			if creep(f,1,f.dummy.pos).is_empty(): bench_creep(f,1)
 		"E01C": f.state.bonds = []
 		"U006":
 			f.state.webs = []

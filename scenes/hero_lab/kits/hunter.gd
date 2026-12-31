@@ -5,7 +5,7 @@ func start(f) -> void:
 		"HC92": f.state.fade = 10-2*f.ranks[1]
 		"Ubal": f.state.trail = []
 		"U00C":
-			if not f.pack: bench_creep(f,1)
+			if creep(f,1,f.dummy.pos).is_empty(): bench_creep(f,1)
 		"E002":
 			if f.ranks[2]: f.buff(f.hero,"不稳定电流",99999,{"move":0.04*f.ranks[2]})
 	pulse(f)

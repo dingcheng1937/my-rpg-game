@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Field := preload("res://scenes/hero_lab/field.gd")
+const Commands := preload("res://scenes/hero_lab/tests/commands.gd")
 var failures := 0
 
 
@@ -100,11 +101,12 @@ func run() -> void:
 	check(f.has(f.hero,"眩晕"),"own stop cannot release opponent hold")
 	f.opponent.stop()
 	check(not f.has(f.hero,"眩晕"),"opponent stops own channel")
+	f.scepter = false
 	f.select("E02X",25,false)
 	f.pack = true
 	var trials := 0
 	for id in f.Book.HEROES:
-		if not f.Kits.supported({"code":id},"") or id=="H00U": continue
+		if id=="H00U": continue
 		f.target_code = id
 		for i in 4:
 			f.reset(200)
@@ -112,16 +114,25 @@ func run() -> void:
 			var spell: Dictionary = side.casts[i]
 			if spell.passive or spell.rank<1 or spell.id=="A27H" or spell.slot<0: continue
 			f.dummy.mp = maxf(f.dummy.max_mp,spell.cost)
-			f.cast_target(i)
+			var point := Commands.prepare(f,side,spell)
+			f.cast_target(i,point)
 			f.advance(155)
-			if not f.state.has("stealable") or not f.alive(f.hero): continue
+			check(f.state.has("stealable"),id+" source command "+spell.id)
+			if not f.state.has("stealable"): continue
 			var record: Dictionary = f.state.stealable
+			# Isolate the spell from damage, silences and the source's death.
+			f.reset(200)
 			f.behavior.borrow(f,record,3)
+			if record.id=="A2QI":
+				check(f.cast(5),"borrowed stone remnant")
+				f.advance(24)
 			check(f.casts.size()>4 and f.casts[4].rank==record.rank,id+" borrowed rank "+record.id)
-			f.cast(4)
-			f.advance(100)
+			check(f.cast(4,point),id+" blocked "+record.id+" "+f.message)
+			f.advance(160)
+			check(f.state.has("last"),id+" no borrowed release "+record.id)
 			check(f.hero.team==0 and f.dummy.team==1 and f.hero.code=="E02X",id+" identity")
 			trials += 1
+	check(trials==365,"borrowable coverage")
 	print("Borrowed spell trials ",trials)
 	print("link: failures=",failures)
 	quit(int(failures>0))

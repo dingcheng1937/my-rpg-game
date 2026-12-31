@@ -4,7 +4,7 @@ func start(f) -> void:
 	match f.code:
 		"Emns": lay_trees(f)
 		"H00A","Emoo":
-			if not f.pack: bench_creep(f,1)
+			if creep(f,1,f.dummy.pos).is_empty(): bench_creep(f,1)
 		"Npbm":
 			f.state.last_attack = -100.0
 			if f.ranks[2]: f.buff(f.hero,"醉拳",99999,{"evade":0.05+0.05*f.ranks[2]})

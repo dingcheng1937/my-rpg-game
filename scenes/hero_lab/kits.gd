@@ -131,10 +131,6 @@ static func start(f) -> void:
 	if f.behavior: f.behavior.start(f)
 
 
-static func supported(f, _id: String) -> bool:
-	return f.code in ["Nfir", "H004"] or ROUTES.has(f.code)
-
-
 static func commands(f) -> void:
 	var s: Array = f.casts
 	if f.behavior:

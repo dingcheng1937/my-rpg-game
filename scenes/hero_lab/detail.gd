@@ -84,7 +84,7 @@ func _draw() -> void:
 				var status := "被动" if s.passive else ("未学习" if not s.rank else "")
 				if status=="" and left>0.001: status = "%.1f 秒" % left
 				if status=="" and f.dummy.mp<s.cost: status = "魔法不足"
-				if status=="" and f.has(f.dummy,"沉默"): status = "沉默中"
+				if status=="" and f.silenced(f.dummy): status = "沉默中"
 				if status=="" and f.disabled(f.dummy): status = "被控制"
 				if status=="":
 					btn(Rect2(890,y+5,107,35),"施放","foe",i,true)
