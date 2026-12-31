@@ -123,11 +123,19 @@ func _nearest(require_shot := false) -> Dictionary:
 	return team().march_target(hero)
 
 
+func item_aim_error(item: int, point: Vector2, id: int) -> String:
+	if ItemEffects.target(item)!="enemy" and (item!=169 or id<=0): return ""
+	if id<=0 and ItemEffects.aimed_at_self(item,hero.pos,point): return ""
+	var target := enemy(id)
+	if target.is_empty() or not visible_at(target.pos): return "请选择敌人或自己" if ItemEffects.can_self_cast(item) else "请选择一名敌人"
+	if target.get("item_invulnerable",false): return "目标暂时无敌"
+	return ""
+
+
 func order_item(slot: int, point: Vector2, id: int) -> bool:
 	var item: int = loadout.gear[slot]
 	var target := enemy(id)
-	if id > 0 and ItemEffects.target(item) == "enemy":
-		if target.is_empty() or not visible_at(target.pos): return false
+	if id > 0 and (ItemEffects.target(item) == "enemy" or item==169):
 		if hero.pos.distance_to(target.pos) > ItemEffects.reach(item) or is_blocked(hero.pos,target.pos):
 			var piece: Dictionary = loadout._worn[slot]
 			var reason := item_effects._invalid(self,piece,point,target,false)

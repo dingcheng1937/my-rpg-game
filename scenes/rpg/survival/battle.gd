@@ -595,7 +595,7 @@ func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int)
 		var slot := int(action.get_slice("_",1))
 		if slot<0 or slot>=6: return false
 		var id: int = h.build.gear[slot]
-		return Items.active(id) and (victim <= 0 or not enemy(victim).is_empty())
+		return Items.active(id) and a.item_aim_error(id,point,victim).is_empty()
 	if h.stun>0: return false
 	if action in ["potion","mana"]: return a.potion_cd<=EPS
 	if action == "cast" or action.begins_with("skill_"):

@@ -129,6 +129,10 @@ static func can_self_cast(id: int) -> bool:
 	return id in [104,169,174,178]
 
 
+static func aimed_at_self(id: int, origin: Vector2, point: Vector2) -> bool:
+	return can_self_cast(id) and point.distance_to(origin-Vector2(0,24))<=33
+
+
 static func cost(id: int) -> float:
 	return ACTIVE[id][1] if id in ACTIVE else 0.0
 
@@ -318,7 +322,7 @@ func use(b,slot: int,point: Vector2,enemy_id: int) -> bool:
 	var piece: Dictionary = l._worn[slot]
 	var u: Dictionary = b.enemy(enemy_id)
 	if can_self_cast(l.gear[slot]) and enemy_id <= 0 and point.is_finite():
-		if point.distance_to(b.hero.pos-Vector2(0,24))<=33:
+		if aimed_at_self(l.gear[slot],b.hero.pos,point):
 			u = b.hero
 		elif l.gear[slot]==169:
 			u = b.enemy(b.pick(point))

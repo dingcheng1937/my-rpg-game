@@ -19,6 +19,13 @@ func issue(b, h: Dictionary, order: Dictionary, append: bool, frozen: bool) -> b
 		if slot < 0 or slot >= 6 or h.build.gear[slot]<0: return false
 		saved.piece = h.build._worn[slot].uid
 		saved.item = h.build.gear[slot]
+		if not b.actors[h.party_index].item_aim_error(saved.item,saved.point,saved.target).is_empty(): return false
+		# Retain the recipient through movement. A ground target must stay a
+		# location even if the enemy under the pointer dies before execution.
+		if saved.target<=0 and b.Items.Effects.aimed_at_self(saved.item,h.pos,saved.point):
+			saved.on_self = true
+		elif b.Items.target(saved.item)!="enemy" and saved.item!=169:
+			saved.target = -1
 	elif saved.action == "cast" or saved.action.begins_with("skill_"):
 		var slot := 0 if saved.action=="cast" else int(saved.action.get_slice("_",1))
 		if slot<0 or slot>=4 or h.build.slots[slot]<0: return false
@@ -32,6 +39,7 @@ func _run(b, h: Dictionary, order: Dictionary) -> bool:
 	if order.has("piece"):
 		var slot := int(order.action.get_slice("_",1))
 		if h.build.gear[slot] != order.item or h.build._worn[slot].get("uid",-1)!=order.piece: return false
+		if order.get("on_self",false): order.point = h.pos
 	if order.has("skill"):
 		var slot := 0 if order.action == "cast" else int(order.action.get_slice("_",1))
 		if h.build.slots[slot] != order.skill: return false

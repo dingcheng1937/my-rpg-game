@@ -29,7 +29,7 @@ func _initialize() -> void:
 	await process_frame
 	path = "user://survival-ui-%d.cfg" % Time.get_ticks_usec()
 	_spawn()
-	for test in [_entry,_tactical,_camera,_targeting,_travel,_opening,_sockets,_forge,_outcome]:
+	for test in [_entry,_tactical,_camera,_targeting,_travel,_opening,_sockets,_aim_items,_forge,_outcome]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -359,6 +359,35 @@ func _sockets() -> bool:
 	_key(KEY_R)
 	_check(game.aim_slot==3 and b==game.battle,"R casts, never restarts")
 	_key(KEY_ESCAPE)
+	return true
+
+
+func _aim_items() -> bool:
+	for quick in [false,true]:
+		game.start_run("survival",3)
+		_key(KEY_ENTER)
+		_key(KEY_F3)
+		var b = game.battle
+		var h: Dictionary = b.hero
+		h.build.claim(104,0)
+		b.current().sync_stats()
+		h.mp = h.max_mp
+		var start: Vector2 = h.pos
+		_click(start+game.field.position+Vector2.DOWN*112,true)
+		_key(KEY_Z)
+		_click(Vector2(140,120),false,true)
+		_check(game.aim_slot==4 and game.plans_for(2).is_empty(),"a missed staff click stays in targeting and never queues a location")
+		if quick: _key(KEY_Z,false,true)
+		else: _click(start+game.field.position-Vector2(0,24),false,true)
+		_check(game.aim_slot<0 and game.plans_for(2).size()==1 and h.order=="move","self target queued without cancelling movement")
+		_key(KEY_F2)
+		for i in 90: game._process(1.0/60)
+		_check(h.pos.distance_to(start)>80 and h.get("item_cyclone",false) and h.build.item_cd(0)>0,"staff follows original caster after walking away")
+		_check(not b.hero.get("item_cyclone",false) and game.plans_for(2).is_empty(),"self cast cannot transfer to new selection")
+		_key(KEY_A)
+		b.hero.hp = 0
+		game._process(0.05)
+		_check(not game.attack_aim and game.aim_slot<0,"losing the selected unit clears targeting")
 	return true
 
 

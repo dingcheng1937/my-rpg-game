@@ -382,8 +382,10 @@ func _prompt(b) -> void:
 		var title: String = Book.ALL[l.slots[i]].name if i<4 else Items.title(l.gear[i-4])
 		var target: String = Book.ALL[l.slots[i]].target if i<4 else Items.target(l.gear[i-4])
 		hint = "%s  ·  %s    左键%s    右键取消" % [b.hero.name,title,NAMES_BY_TYPE.get(target,"确认")]
+		if i>=4 and Items.Effects.can_self_cast(l.gear[i-4]):
+			hint = "%s  ·  左键%s    双按 %s 对自己使用    右键取消" % [title,"点敌或地面" if l.gear[i-4]==169 else "点敌或自己",game.bindings.label(i)]
 		if i<4 and VIEW.has_point(game.cursor):
-			var reason: String = b.aim_error(i,game.cursor-game.field.position,game.field.hover_id)
+			var reason: String = b.current().aim_error(i,game.cursor-game.field.position,game.field.hover_id)
 			if not reason.is_empty(): hint = title+"  ·  "+reason+"    右键取消"
 	elif not b.nearest_chest().is_empty() and hint.is_empty(): hint = "F  开启附近宝箱    ·    任选一件战利品"
 	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    按 P 同时执行"

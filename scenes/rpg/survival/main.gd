@@ -13,6 +13,7 @@ const DOUBLE_TAP_MS := 330
 const EDGE_WIDTH := 14.0
 const ORDER_CLICK = preload("res://Audio/Sounds/Menu/Move2.wav")
 var attack_aim := false
+var _aim_started := 0
 var _last_select := -1
 var _last_tap := 0
 var _map_drag := false
@@ -293,7 +294,9 @@ func _process(dt: float) -> void:
 		return
 	_edge_scroll(dt)
 	field.tick_feedback(dt)
+	var lead: int = battle.hero.id
 	super(dt)
+	if lead != battle.hero.id: attack_aim = false
 	_check_events()
 
 
@@ -447,11 +450,13 @@ func _hero_selected() -> bool:
 func _prime(slot: int) -> void:
 	attack_aim = false
 	if not _hero_selected(): return
+	var h: Dictionary = battle.hero
 	if aim_slot == slot:
 		aim_slot = -1
+		if slot>=4 and Time.get_ticks_msec()-_aim_started<=DOUBLE_TAP_MS and Items.Effects.can_self_cast(h.build.gear[slot-4]):
+			_personal("item_%d" % (slot-4),h.pos,-1,_shift)
 		return
 	aim_slot = -1
-	var h: Dictionary = battle.hero
 	if slot < 4:
 		var id: int = h.build.slots[slot]
 		if id < 0:
@@ -469,6 +474,7 @@ func _prime(slot: int) -> void:
 		if Items.target(id) == "self":
 			_personal("item_%d" % (slot-4),h.pos,-1,_shift)
 			return
+	_aim_started = Time.get_ticks_msec()
 	aim_slot = slot
 
 
@@ -650,11 +656,11 @@ func _input(event: InputEvent) -> void:
 			if left and aim_slot >= 0 and VIEW.has_point(cursor):
 				var point := cursor-field.position
 				var target: int = battle.pick(point)
-				if aim_slot < 4:
-					var reason: String = battle.current().aim_error(aim_slot,point,target)
-					if not reason.is_empty():
-						_notify(reason)
-						return
+				var a = battle.current()
+				var reason: String = a.aim_error(aim_slot,point,target) if aim_slot < 4 else a.item_aim_error(a.loadout.gear[aim_slot-4],point,target)
+				if not reason.is_empty():
+					_notify(reason)
+					return
 				var name_key := "skill_%d" % aim_slot if aim_slot < 4 else "item_%d" % (aim_slot-4)
 				_personal(name_key,point,target,_shift or event.shift_pressed)
 				return
