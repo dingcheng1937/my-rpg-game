@@ -30,13 +30,11 @@ func click(point: Vector2) -> bool:
 
 
 func _handle(action: String, value) -> void:
+	if not app.rogue_mode: return
 	match action:
-		"start_hero":
-			run.start_run(value, run.seed_value)
-			app.stage.aim = Vector2.INF
-			app.accumulator = 0.0
-		"start_current":
-			run.start_run(app.field.code, run.seed_value)
+		"start_hero", "start_current":
+			if run.phase != "draft": return
+			run.start_run(app.lab_field.code if action == "start_current" else value, run.seed_value)
 			app.stage.aim = Vector2.INF
 			app.accumulator = 0.0
 		"reroll_seed":
@@ -62,8 +60,11 @@ func _handle(action: String, value) -> void:
 		"retry_seed":
 			run.start_run(run.hero_code, run.seed_value)
 			app.stage.aim = Vector2.INF
+			app.accumulator = 0.0
 		"new_draft":
 			run.prepare_draft(run.seed_value + 31)
+			app.stage.aim = Vector2.INF
+			app.accumulator = 0.0
 		"to_lab":
 			app.inspect_rogue_in_lab()
 		"use_item":
@@ -189,7 +190,7 @@ func _draw_draft() -> void:
 		_btn(Rect2(card.position.x + 26, card.end.y - 54, 238, 40), "选择 %s 出战" % h.name, "start_hero", code, false, 15, i == 0)
 
 	# Option to launch with ANY hero currently selected in Training Lab
-	var cur: Dictionary = Book.HEROES[app.field.code]
+	var cur: Dictionary = Book.HEROES[app.lab_field.code]
 	panel(Rect2(334, 560, 906, 114), DARK, HAIR)
 	write(356, 596, "想验证全部 112 名英雄中的特定角色？", 16, GOLD, 480)
 	write(356, 626, "可先切回「训练场」选定任意英雄，再点右侧按钮直接带入 8 关试炼（3 级起步 + 625 金）。", 14, MUTED, 580)

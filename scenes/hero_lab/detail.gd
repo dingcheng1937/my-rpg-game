@@ -41,6 +41,7 @@ func click(point: Vector2) -> void:
 	var f = app.field
 	for b in actions:
 		if not b.r.has_point(point): continue
+		if app.rogue_mode and b.action not in ["close", "browse", "page"]: return
 		match b.action:
 			"close": hide()
 			"browse": browse(b.value)
@@ -93,7 +94,8 @@ func _draw() -> void:
 	panel(Rect2(0,0,1280,720),Color("04090fce"))
 	panel(BOX,PANEL,Color("617a80"))
 	panel(Rect2(235,100,810,3),GOLD)
-	write(267,145,LABELS[view],24,WHITE,451,HORIZONTAL_ALIGNMENT_LEFT,true)
+	var title: String = "试炼操作" if app.rogue_mode and view == "help" else LABELS[view]
+	write(267,145,title,24,WHITE,451,HORIZONTAL_ALIGNMENT_LEFT,true)
 	btn(Rect2(925,117,93,37),"关闭   Esc","close")
 	draw_line(Vector2(266,169),Vector2(1015,169),HAIR)
 	var f = app.field
@@ -154,6 +156,17 @@ func _draw() -> void:
 			write(268,551,"靶子默认瞄准你的英雄。左键先选落点，可指定地面技能的位置。Esc 恢复默认。",15,WHITE,747)
 			write(268,581,"可单独开启被动和光环。首次施法也会启用英雄能力，F5 恢复普通靶子。",15,GOLD,747)
 		"help":
+			if app.rogue_mode:
+				_lines([
+					["切换模式","F7 往返训练场，离开期间试炼会冻结，返回后保留原来的暂停状态。"],
+					["复核本关","点击带配置复核，把英雄、等级、技能和装备复制到训练场。"],
+					["战斗","右键移动或攻击，左键选目标或落点，A 普攻，S 停止，空格暂停。"],
+					["技能","升级自动加点，点击技能或按 1–6 施放，也可使用经典或 QWER 键位。"],
+					["补给","按 ~ 使用魔瓶，每关两口。按 Alt + 1–6 使用已有装备。"],
+					["整备","通关后选择奖励，在商店购买或合成装备。点击左侧装备可半价出售。"],
+				])
+				write(267,579,"切换模式保留进度。选择「重选英雄 / 新开一局」会结束当前试炼。",16,GOLD)
+				return
 			_lines([
 				["搜索与选择","按 / 搜索中文、英文、别名、技能或编号。滚轮翻页，方向键选人。"],
 				["站位","右键移动，左键选自己、友军、敌人或落点。Esc 恢复默认。Tab 切换站距。"],
@@ -189,8 +202,11 @@ func _draw() -> void:
 			if local: btn(Rect2(775,544,241,48),"启动单人练习   ↗","launch",0,true)
 			else: btn(Rect2(775,544,241,48),"回到训练场","close")
 		"learn":
-			btn(Rect2(267,187,142,39),"自动加点","auto",0,not f.manual)
-			btn(Rect2(419,187,142,39),"手动加点","manual",0,f.manual)
+			if app.rogue_mode:
+				write(267,214,"试炼随等级自动加点，可在训练场尝试其他加点。",15,WHITE,400)
+			else:
+				btn(Rect2(267,187,142,39),"自动加点","auto",0,not f.manual)
+				btn(Rect2(419,187,142,39),"手动加点","manual",0,f.manual)
 			write(675,214,"Lv. %d       剩余点数   %d" % [f.level,f.free_points()],17,GOLD,332,HORIZONTAL_ALIGNMENT_RIGHT)
 			for i in 5:
 				var y := 250+i*55
@@ -207,9 +223,9 @@ func _draw() -> void:
 				var hint := "已满级" if need==0 else ("需 %d 级" % need if need>f.level else "可学习")
 				if not f.manual: hint = "自动" if i<4 else "保留点数"
 				write(731,y+26,hint,15,MUTED)
-				if f.manual and need > 0 and need<=f.level and f.free_points()>0:
+				if not app.rogue_mode and f.manual and need > 0 and need<=f.level and f.free_points()>0:
 					btn(Rect2(907,y,96,38),"+ 1", "learn",i,true)
-			btn(Rect2(267,542,152,45),"重置为未加点","rebuild")
+			if not app.rogue_mode: btn(Rect2(267,542,152,45),"重置为未加点","rebuild")
 			btn(Rect2(861,542,151,45),"完成","close",0,true)
 		"skills":
 			write(267,205,"%s   ·   %s   ·   %s" % [h.name,h.title,f.code],19,GOLD,720)
@@ -228,7 +244,7 @@ func _draw() -> void:
 				elif f.casts[i].tip != "": line = f.casts[i].tip
 				write(454,y+54,line,14,MUTED,540)
 			write(268,582,"技能表按原图学习顺序排列。神杖与形态变化以实际技能栏为准。",15,MUTED,548)
-			btn(Rect2(872,553,136,42),"调整加点","page","learn")
+			btn(Rect2(872,553,136,42),"查看加点" if app.rogue_mode else "调整加点","page","learn")
 		"log":
 			if f.history.is_empty():
 				center(Rect2(260,300,760,80),"尚无记录，试着施放技能或普通攻击。",18,MUTED)

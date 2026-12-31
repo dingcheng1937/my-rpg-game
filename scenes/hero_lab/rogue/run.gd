@@ -27,7 +27,7 @@ const XP_TABLE := [
 	18420, 20180, 22020, 23940, 25940,
 ]
 
-var field: Field
+var field := Field.new()
 var rng := RandomNumberGenerator.new()
 var seed_value := 683
 var phase := "draft" # draft | combat | reward | victory | defeat
@@ -55,8 +55,7 @@ var stage_log := []
 var last_notice := ""
 
 
-func _init(use_field: Field = null) -> void:
-	field = use_field if use_field != null else Field.new()
+func _init() -> void:
 	prepare_draft(683)
 
 
@@ -70,6 +69,10 @@ func prepare_draft(new_seed := 683) -> void:
 	level = 3
 	bottle = 2
 	manual_learn = false
+	if field.encounter_mode:
+		field.hero_items.clear()
+		field.scepter = false
+		field.select(hero_code, level, false)
 	boons.clear()
 	aegis_ready = false
 	boon_mods = {"hp": 0.0, "mp": 0.0, "mana": 0.0, "ias": 0.0, "speed": 0.0, "armor": 0.0, "dmg": 0.0}
@@ -95,7 +98,8 @@ func prepare_draft(new_seed := 683) -> void:
 
 func start_run(code: String, new_seed := -1) -> bool:
 	if not Book.HEROES.has(code): return false
-	if new_seed >= 0: prepare_draft(new_seed)
+	if new_seed >= 0 or phase != "draft":
+		prepare_draft(new_seed if new_seed >= 0 else seed_value)
 	hero_code = code
 	level = 3
 	xp = XP_TABLE[2]

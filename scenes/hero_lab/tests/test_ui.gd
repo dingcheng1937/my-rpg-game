@@ -34,6 +34,109 @@ func click(point: Vector2) -> void:
 	lab._input(event)
 
 
+func check_rogue_switches() -> void:
+	var trial = lab.rogue_run
+	lab.select("H004")
+	var training = lab.field
+	training.paused = true
+	lab._key(KEY_F7)
+	check(lab.rogue_mode and trial.phase == "draft", "enter rogue draft via F7")
+	await snapshot("rogue_draft")
+	click(Vector2(1080,612))
+	var fight = trial.field
+	check(fight != training and lab.field == fight and lab.stage.game == fight, "independent trial field")
+	check(trial.phase == "combat" and trial.hero_code == "H004" and not fight.paused, "start with training hero only")
+	lab._key(KEY_1)
+	trial.step(75)
+	lab._key(KEY_QUOTELEFT)
+	var ticks: int = fight.ticks
+	var cd: float = fight.remaining("A01F")
+	check(cd > 0 and trial.bottle == 1, "combat has cooldown and spent bottle")
+	lab._key(KEY_F7)
+	check(lab.field == training and training.paused and not training.encounter_mode, "F7 restores paused practice")
+	lab._key(KEY_F5)
+	lab.select("Nfir")
+	lab._process(0.2)
+	lab._key(KEY_F7)
+	check(lab.field == fight and fight.encounter_mode and fight.code == "H004" and not fight.paused, "resume running trial")
+	check(fight.ticks == ticks and fight.remaining("A01F") == cd and trial.bottle == 1, "lab time leaves trial untouched")
+	await snapshot("rogue_combat")
+	for foe in lab.Enemies.living_enemies(fight):
+		fight.hit(foe, 99999.0, "清关测试", 3)
+	trial.step(1)
+	check(trial.phase == "reward", "rogue clears stage into reward UI")
+	await snapshot("rogue_reward")
+	var offers: Array = trial.reward_offers.duplicate(true)
+	var gold: int = trial.gold
+	click(Vector2(130,615))
+	check(not lab.rogue_mode and lab.field.code == "H004" and lab.field.level == trial.level, "inspect reward build")
+	lab._action("staff")
+	lab._key(KEY_F7)
+	check(trial.phase == "reward" and not trial.reward_claimed and trial.reward_offers == offers, "keep reward choices")
+	check(trial.gold == gold and fight.hero_items.is_empty() and not fight.scepter, "lab gear does not enter shop")
+	check(trial.claim_reward(0) and trial.buy_item("boots"), "claim reward and buy boots")
+	lab.inspect_rogue_in_lab()
+	check(not lab.rogue_mode and lab.field.hero_items == ["boots"], "export purchased gear to training lab")
+	lab._key(KEY_F7)
+	check(trial.reward_claimed and not trial.claim_reward(1), "inspection does not reopen reward")
+	trial.next_stage()
+	for foe in lab.Enemies.living_enemies(fight):
+		fight.hit(foe, 99999.0, "清关测试", 3)
+	trial.step(1)
+	trial.next_stage()
+	trial.step(90)
+	lab._key(KEY_SPACE)
+	await snapshot("rogue_paused")
+	var enemies: Array = lab.Enemies.living_enemies(fight)
+	check(trial.stage == 2 and enemies.size() == 3, "third encounter")
+	var before := [fight.generation, fight.ticks, fight.hero.hp, fight.hero.mp, fight.hero.pos, fight.random.state, trial.gold]
+	lab.classic = false
+	lab.stage.locked = enemies.back()
+	for k in [KEY_F5, KEY_TAB, KEY_DOWN, KEY_UP, KEY_SLASH, KEY_F2, KEY_F3]:
+		lab._key(k)
+		check(not lab.modal.visible and not lab.search_box.has_focus(), "training input blocked: " + OS.get_keycode_string(k))
+	var foe_key := InputEventKey.new()
+	foe_key.pressed = true
+	foe_key.keycode = KEY_1
+	foe_key.shift_pressed = true
+	lab._input(foe_key)
+	click(Vector2(1194,102))
+	await snapshot("rogue_learn")
+	check(lab.modal.visible and lab.modal.view == "learn", "inspect automatic skill build")
+	click(Vector2(490,205))
+	click(Vector2(344,564))
+	check(not fight.manual and fight.encounter_mode, "skill inspection cannot rebuild encounter")
+	lab._key(KEY_F7)
+	check(not lab.modal.visible, "close trial panel on switch")
+	lab.sample(1,false)
+	lab._key(KEY_F7)
+	await snapshot("rogue_resumed")
+	check(fight.paused and fight.encounter_mode and fight.opponent == null, "F7 preserves pause and enemy AI")
+	check(not lab.classic and lab.stage.game == fight and is_same(lab.stage.locked, enemies.back()), "restore key layout and selected enemy")
+	click(Vector2(1150,466))
+	check(not lab.rogue_mode and lab.field.code == "H004" and lab.field.hero_items == ["boots"], "combat review button copies build")
+	lab.sample(0,true)
+	lab._key(KEY_F7)
+	check(before == [fight.generation, fight.ticks, fight.hero.hp, fight.hero.mp, fight.hero.pos, fight.random.state, trial.gold], "third stage stays frozen")
+	check(fight.paused and lab.Enemies.living_enemies(fight) == enemies and fight.hero_items == ["boots"], "third stage foes and items survive review")
+	lab._key(KEY_SPACE)
+	trial.step(1)
+	check(fight.ticks == before[1] + 1 and trial.phase == "combat", "resume exact next tick")
+	await snapshot("rogue_running")
+	click(Vector2(132,664))
+	check(trial.phase == "draft" and trial.gold == 625 and fight.hero.items.is_empty(), "new draft clears previous equipment")
+	var draft: Array = trial.draft_choices.duplicate()
+	await snapshot("rogue_new_draft")
+	click(Vector2(350,27))
+	check(not lab.rogue_mode and lab.field == training and training.state.has("trial"), "top tab restores training sample")
+	await snapshot("lab_restored")
+	click(Vector2(451,28))
+	check(lab.rogue_mode and trial.phase == "draft" and trial.draft_choices == draft, "top tab keeps draft")
+	lab._key(KEY_F1)
+	await snapshot("rogue_help")
+	lab._key(KEY_ESCAPE)
+
+
 func run() -> void:
 	capture = "--capture" in OS.get_cmdline_user_args()
 	if capture:
@@ -295,21 +398,7 @@ func run() -> void:
 	var start_id: String = lab.field.code
 	lab._key(KEY_F4)
 	check(lab.field.code == start_id and current_scene == lab, "no old mode shortcut")
-	# Roguelike Trial UI flow: enter draft, launch hero, fight, reward, buy, and export back to Lab
-	lab._key(KEY_F7)
-	check(lab.rogue_mode and lab.rogue_run.phase == "draft", "enter rogue draft via F7")
-	await snapshot("rogue_draft")
-	lab.rogue_run.start_run("H004", 683)
-	await snapshot("rogue_combat")
-	for foe in lab.Enemies.living_enemies(lab.field):
-		lab.field.hit(foe, 99999.0, "清关测试", 3)
-	lab.rogue_run.step(1)
-	check(lab.rogue_run.phase == "reward", "rogue clears stage into reward UI")
-	await snapshot("rogue_reward")
-	check(lab.rogue_run.claim_reward(0), "claim reward in UI")
-	check(lab.rogue_run.buy_item("boots"), "buy boots in reward shop")
-	lab.inspect_rogue_in_lab()
-	check(not lab.rogue_mode and lab.field.code == "H004" and "boots" in lab.field.hero_items, "export rogue state back to training lab")
+	await check_rogue_switches()
 	print("UI: selection, inputs, targets, levels, all hero cards, map dialog, rogue flow, failures=",failures)
 	lab.queue_free()
 	await process_frame
