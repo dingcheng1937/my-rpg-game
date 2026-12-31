@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## One instance per hunt. Slots contain persistent item instances; statuses
 ## and summoned companions live on this battle clock only.
 const SCALE := preload("res://scenes/frontline/abilities.gd").SCALE
@@ -243,7 +245,7 @@ func tick(b,dt: float) -> void:
 			b.destination = h.pos
 			b.cue.emit("move",h.pos,h.pos,0.0)
 	if _urn_left>0:
-		h.hp = minf(h.max_hp,h.hp+50.0*minf(dt,_urn_left))
+		Core.restore(h, 50.0*minf(dt,_urn_left))
 		_urn_left = maxf(0.0,_urn_left-dt)
 	for id in _buffs.keys():
 		if _buffs[id] > b.clock and not (id == 66 and (b.moving or h.moving or 66 not in b.loadout.gear)): continue
@@ -255,11 +257,11 @@ func tick(b,dt: float) -> void:
 	_refresh(b)
 	if _armlet: h.hp = maxf(1.0,h.hp-40*dt)
 	if 136 in b.loadout.gear and b.clock-_last_damage >= (4.0 if b.loadout.melee else 6.0):
-		h.hp = minf(h.max_hp,h.hp+h.max_hp*0.02*dt)
+		Core.restore(h, h.max_hp*0.02*dt)
 	for piece: Dictionary in b.loadout._worn:
 		if piece.is_empty(): continue
 		piece.cd = maxf(piece.cd,_family_cd.get(_family(piece.item),0.0)-b.clock)
-		if piece.get("item",-1) == 156: h.mp = minf(h.max_mp,h.mp+piece.charges*dt)
+		if piece.get("item",-1) == 156: Core.restore(h, piece.charges*dt, true)
 	if _radiance and b.clock >= _next_burn:
 		_next_burn = b.clock+1.0
 		for u: Dictionary in _near(b,h.pos,700*SCALE): b.deal(u,50.0)
@@ -271,7 +273,7 @@ func _heal(b,amount: float) -> void:
 	var h: Dictionary = b.hero
 	var restored := minf(amount,h.max_hp-h.hp)
 	if restored <= 0: return
-	h.hp += restored
+	Core.restore(h, restored)
 	b.cue.emit("heal",h.pos,h.pos,restored)
 
 
@@ -327,8 +329,9 @@ func use(b,slot: int,point: Vector2,enemy_id: int) -> bool:
 		return false
 	var id: int = piece.item
 	var h: Dictionary = b.hero
-	h.mp -= cost(id)
-	spent_mana(cost(id))
+	var mana := cost(id)
+	Core.spend(h, mana)
+	spent_mana(mana)
 	piece.cd = cooldown(id)
 	if id != 66:
 		_buffs.erase(66)
@@ -383,7 +386,7 @@ func _cast_self(b,slot: int,piece: Dictionary,point: Vector2) -> void:
 				_buffs[66] = INF
 		70,167:
 			_heal(b,15*piece.charges)
-			h.mp = minf(h.max_mp,h.mp+15*piece.charges)
+			Core.restore(h, 15*piece.charges, true)
 			piece.charges = 0
 		72,73,74:
 			piece.item = 72+(id-71)%3
@@ -394,7 +397,7 @@ func _cast_self(b,slot: int,piece: Dictionary,point: Vector2) -> void:
 			h.item_teleport = b.clock+3.0
 			_travel_origin = h.pos
 			_travel_target = point
-		78: h.mp = minf(h.max_mp,h.mp+135)
+		78: Core.restore(h, 135, true)
 		85,134,186: piece.toggle = not piece.get("toggle",true)
 		107: _heal(b,250)
 		115:
@@ -427,7 +430,7 @@ func _cast_self(b,slot: int,piece: Dictionary,point: Vector2) -> void:
 				b.deal(u,200)
 		171: _barrier = 400.0
 		176:
-			h.hp -= 150
+			b.combat_core.damage(h, 150.0)
 			_refresh(b)
 			_mana_credit = 150
 			h.mp += 150
@@ -650,7 +653,7 @@ func on_attack(b,u: Dictionary,actual: float) -> void:
 		var burn := 25.0
 		if u.has("mp"):
 			burn = minf(burn,u.mp)
-			u.mp -= burn
+			Core.spend(u, burn)
 		else:
 			u.next_cast = maxf(b.clock,u.next_cast)+burn*0.025
 		b.deal(u,burn,"physical")
@@ -690,12 +693,12 @@ func modify_hit(b,u: Dictionary,amount: float,damage_type: String) -> float:
 		# Battle resolves base armor immediately after this hook. Compensate
 		# once, without mutating shared monster stats or allowing negative HP.
 		if armor != u.armor or armor < 0.0:
-			amount *= 1.0+0.06*u.armor
-			amount *= 1.0/(1.0+0.06*armor) if armor>=0 else 2.0-pow(0.94,-armor)
+			amount *= Core.armor_divisor(u.armor)
+			amount *= Core.armor_multiplier(armor)
 	if "orchid" in effects:
 		# Count hits after mitigation. A healer can restore the victim's HP
 		# during silence without cancelling the damage already accumulated.
-		var actual: float = amount/(1.0+0.06*u.armor) if damage_type=="physical" else amount
+		var actual: float = amount / Core.armor_divisor(u.armor) if damage_type=="physical" else amount
 		u.orchid_damage += clampf(actual,0,u.hp)
 	return amount
 
@@ -711,7 +714,7 @@ func block_profile(l,source: Dictionary) -> Vector2:
 func physical_multiplier(b) -> float:
 	if 69 in _buffs or 104 in _buffs or b.clock<_manta_until: return 0.0
 	var armor: float = b.loadout.stats.armor
-	var multiplier := 1.0/(1.0+0.06*armor) if armor>=0 else 2.0-pow(0.94,-armor)
+	var multiplier := Core.armor_multiplier(armor)
 	return multiplier * (1.3 if 102 in _buffs else 1.0)
 
 

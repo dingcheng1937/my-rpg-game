@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Core = preload("res://combat/core.gd")
+
 # Target type, mana, cooldown, cast range in field pixels, and in-game description.
 const USE := {
 	187:["self",0,0,0,"启用动物信使，每 12 秒可代取 250 范围内的宝箱"],
@@ -69,8 +71,8 @@ func _near_tree(b) -> int:
 
 func _heal(b,hp: float,mp: float) -> void:
 	var h: Dictionary = b.hero
-	h.hp = minf(h.hp+hp,h.max_hp)
-	h.mp = minf(h.mp+mp,h.max_mp)
+	Core.restore(h, hp)
+	Core.restore(h, mp, true)
 
 
 func use(b,slot: int,point: Vector2,_id: int) -> bool:
@@ -97,7 +99,7 @@ func use(b,slot: int,point: Vector2,_id: int) -> bool:
 	if item == 195 and channel > 0: return b._reject("正在引导回城")
 	if item == 195 and (b.clock < tp_ready or b.item_effects.travel_cd(b)>0):
 		return b._reject("传送物品冷却中")
-	h.mp -= spec[1]
+	Core.spend(h, spec[1])
 	b.item_effects.spent_mana(float(spec[1]))
 	piece.cd = float(spec[2])
 	b.item_effects.share_cooldown(b,item,piece.cd)

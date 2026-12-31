@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## Wilderness telegraphs and hit tests share their geometry. Only the archer
 ## tracks during the wind-up, and even that aim freezes before the shot.
 const RUSH_WIDTH := 26.0
@@ -222,7 +224,7 @@ static func _rush(b, u: Dictionary, dt: float) -> void:
 		u.cast_left = u.cast_time
 	var from: Vector2 = u.pos
 	u.pos = from.move_toward(u.aim,640.0*dt)
-	u.cast_left = maxf(0,u.cast_left-dt)
+	Core.tick_status(u, "cast_left", dt)
 	var hero := feet(b)
 	if not u.rush_hit and Geometry2D.get_closest_point_to_segment(hero,from,u.pos).distance_to(hero) <= RUSH_WIDTH:
 		u.rush_hit = true
@@ -256,7 +258,7 @@ static func advance(b, u: Dictionary, dt: float) -> void:
 		"heal":
 			var ally: Dictionary = b.enemy(u.cast_id)
 			var amount := minf(ally.max_hp-ally.hp, u.spell_power)
-			ally.hp += amount
+			Core.restore(ally, amount)
 			if amount > 0: b.cue.emit("heal",ally.pos,ally.pos,amount)
 		"snipe":
 			var hit := Geometry2D.get_closest_point_to_segment(hero,u.pos,u.aim).distance_to(hero) <= SHOT_WIDTH

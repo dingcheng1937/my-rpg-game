@@ -172,8 +172,8 @@ func _pursue_as_hero(u: Dictionary, group: Dictionary, dt: float) -> void:
 	u.moving = false
 	Combat.tick_skills(u,dt)
 	_sync_pursuer(u)
-	u.hp = minf(u.max_hp,u.hp+run.stats.hp_regen*dt)
-	u.mp = minf(u.max_mp,u.mp+run.stats.regen*dt)
+	Core.restore(u, run.stats.hp_regen*dt)
+	Core.restore(u, run.stats.regen*dt, true)
 	if u.stun>0 or u.get("item_invulnerable",false): return
 	var visible := sees(u,hero)
 	if u.cast!="":

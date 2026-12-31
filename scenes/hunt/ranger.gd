@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## The ranger plays at bow range, using a short vault to escape and fire again.
 const PORTRAIT := preload("res://Sprites/Actor/Characters/Hunter/Faceset.png")
 const BASE := {
@@ -67,4 +69,4 @@ static func release(b, slot: int) -> void:
 			b.stun_enemy(u, 0.7 if index == 1 else 1.0)
 		total += b.deal(u, damage, "physical")
 	if b.loadout.stats.spell_leech > 0:
-		h.hp = minf(h.max_hp, h.hp + total * b.loadout.stats.spell_leech)
+		Core.restore(h, total * b.loadout.stats.spell_leech)

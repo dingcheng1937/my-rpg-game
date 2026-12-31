@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## Per-battle state. Nothing here changes a shared definition in the book.
 const Book = preload("res://scenes/hunt/skill_book.gd")
 const Mage = Book.Mage
@@ -58,7 +60,7 @@ static func _heal(b, amount: float) -> void:
 	var h: Dictionary = b.hero
 	var gained := minf(h.max_hp-h.hp, amount)
 	if gained <= 0 or h.hp <= 0: return
-	h.hp += gained
+	Core.restore(h, gained)
 	b.cue.emit("heal", h.pos, h.pos, gained)
 
 
@@ -66,7 +68,7 @@ static func _mana(b, amount: float) -> void:
 	var h: Dictionary = b.hero
 	var gained := minf(h.max_mp-h.mp, amount)
 	if gained <= 0: return
-	h.mp += gained
+	Core.restore(h, gained, true)
 	b.cue.emit("mana", h.pos, h.pos, gained)
 
 

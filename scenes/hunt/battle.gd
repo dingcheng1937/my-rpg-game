@@ -521,7 +521,7 @@ func hostile_hit(h: Dictionary, amount: float, skill: String, pure: bool) -> voi
 
 
 func death_hit(u: Dictionary, amount: float) -> void:
-	if u.has("hero_id"): amount *= 1.0-u.build.stats.resistance
+	if u.has("hero_id"): amount = Core.mitigate(amount, Core.Mitigation.RESISTANCE, u.build.stats.resistance)
 	_apply_damage(u,amount,"magic")
 
 
@@ -700,7 +700,7 @@ func _update_groups(dt: float) -> void:
 				_mob_step(u,dt)
 				_attacker = {}
 			else:
-				u.hp = minf(u.max_hp,u.hp + u.max_hp*dt*0.16)
+				Core.restore(u, u.max_hp*dt*0.16)
 				_walk(u,u.home,u.speed*1.25,dt)
 				if u.moving or u.hp<u.max_hp: returned = false
 		if not group.active and returned: group.state = "idle"
@@ -737,7 +737,7 @@ func _resolve_hit(u: Dictionary, amount: float, spell: bool, shot: Dictionary) -
 	if actual <= 0.0: return
 	if critical: cue.emit("critical",u.pos,hero.pos,actual)
 	var drain: float = loadout.stats.get("spell_leech" if spell else "leech",0.0)
-	if drain>0.0: hero.hp = minf(hero.max_hp,hero.hp+actual*drain)
+	if drain>0.0: Core.restore(hero, actual*drain)
 	if not spell:
 		spells.on_hit(self,u,actual,shot)
 		item_effects.on_attack(self,u,actual)
@@ -749,7 +749,7 @@ func deal(u: Dictionary, amount: float, damage_type := "magic") -> float:
 	if hero.hp <= 0: return 0.0
 	if u.has("hero_id") and damage_type=="magic":
 		if u.get("immune",0.0)>0: return 0.0
-		amount *= 1.0-u.build.stats.resistance
+		amount = Core.mitigate(amount, Core.Mitigation.RESISTANCE, u.build.stats.resistance)
 	var dealt := _apply_damage(u,amount,damage_type)
 	if dealt>0: hits += 1
 	return dealt
@@ -832,7 +832,7 @@ func _hurt(amount: float, source: String, spell: bool) -> void:
 		if hero.immune>0:
 			cue.emit("block",hero.pos,hero.pos,0.0)
 			return
-		amount *= 1.0-loadout.stats.resistance
+		amount = Core.mitigate(amount, Core.Mitigation.RESISTANCE, loadout.stats.resistance)
 	else:
 		amount *= item_effects.physical_multiplier(self)
 	_take_wound(amount,source,spell,normal)
@@ -844,7 +844,7 @@ func _take_wound(amount: float, source: String, spell: bool, normal: bool) -> vo
 	amount = minf(hero.hp,supplies.incoming(self,amount,source,spell))
 	if amount<=0: return
 	_danger_until = clock+6.0
-	hero.hp -= amount
+	combat_core.damage(hero, amount)
 	hero.flash = 0.16
 	damage_taken[source] = damage_taken.get(source,0.0)+amount
 	last_event = "%s造成 %d 点伤害" % [source,roundi(amount)]
@@ -875,8 +875,8 @@ func _sweep() -> void:
 			_queue_respawn(group)
 		if cleared_squads % 3 == 0:
 			for j in 2: loadout.potions[j] += 1
-		hero.hp = minf(hero.max_hp,hero.hp+hero.max_hp*0.055)
-		hero.mp = minf(hero.max_mp,hero.mp+hero.max_mp*0.12)
+		Core.restore(hero, hero.max_hp*0.055)
+		Core.restore(hero, hero.max_mp*0.12, true)
 
 
 func _queue_respawn(group: Dictionary) -> void:
@@ -921,8 +921,8 @@ func _tick(dt: float) -> void:
 	_tick_actor(hero,dt)
 	Combat.tick_skills(hero,dt)
 	var resting := clock >= _danger_until
-	hero.hp = minf(hero.max_hp,hero.hp+(loadout.stats.hp_regen+(hero.max_hp*0.006 if resting else 0.0))*dt)
-	hero.mp = minf(hero.max_mp,hero.mp+(loadout.stats.regen+(hero.max_mp*0.019 if resting else 0.0))*dt)
+	Core.restore(hero, (loadout.stats.hp_regen+(hero.max_hp*0.006 if resting else 0.0))*dt)
+	Core.restore(hero, (loadout.stats.regen+(hero.max_mp*0.019 if resting else 0.0))*dt, true)
 	_update_groups(dt)
 	_advance_spells(dt)
 	_advance_bolts(dt)

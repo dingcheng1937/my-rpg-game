@@ -136,7 +136,7 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 			_cancel(u)
 			u.stomp_left = -1.0
 			u.stomp_cd = STOMP.cooldown
-			u.mp -= STOMP.cost
+			Core.spend(u, STOMP.cost)
 			stomps += 1
 			cue.emit("earth",u.pos,hero.pos,STOMP.radius*SCALE)
 			if distance <= STOMP.radius*SCALE and hero.immune<=0 and not hero.get("item_cyclone",false):

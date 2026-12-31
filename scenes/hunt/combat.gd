@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
 ## Shared 60 Hz resolution for hero orders. The player and AI supply targets;
 ## neither the caller nor the actor's identity selects a timing implementation.
 const Build = preload("res://scenes/hunt/loadout.gd")
@@ -19,7 +21,7 @@ static func face(u: Dictionary, direction: Vector2, dt: float) -> bool:
 
 
 static func tick_skills(u: Dictionary, dt: float) -> void:
-	for slot in u.cd.size(): u.cd[slot] = maxf(0.0,u.cd[slot]-dt)
+	Core.tick_cooldowns(u.cd, dt)
 	if u.stacks>0:
 		u.stack_left = maxf(0.0,u.stack_left-dt)
 		if u.stack_left<=EPS:
@@ -70,7 +72,7 @@ static func cast_step(b, u: Dictionary, dt: float) -> bool:
 	if u.stun>0 or u.get("item_silence",0.0)>0 or (run.free_build and run.slots[slot]!=action):
 		b._cancel(u)
 		return false
-	u.cast_left = maxf(0.0,u.cast_left-dt)
+	Core.tick_status(u, "cast_left", dt)
 	if u.cast_left>EPS: return false
 	var rank: int = run.ranks[slot]
 	if rank<=0:
@@ -81,8 +83,7 @@ static func cast_step(b, u: Dictionary, dt: float) -> bool:
 	if u.mp<cost or blocked or (player and b._mobility_spell(slot) and u.get("item_root",0.0)>0):
 		b._cancel(u)
 		return false
-	u.mp -= cost
-	u.cd[slot] = run.skill_rows[action].cd[rank-1]
+	b.combat_core.release(u, u.cd, slot, cost, run.skill_rows[action].cd[rank-1])
 	if player: b.cue.emit("cast_"+u.cast,u.pos,u.aim,0.0)
 	else: b.item_effects.on_threat(b,u)
 	b.magic.release(b,u,action,victim)
@@ -93,9 +94,7 @@ static func cast_step(b, u: Dictionary, dt: float) -> bool:
 
 
 static func damage(rng: RandomNumberGenerator, profile: Dictionary, average: float) -> float:
-	var result: float = average-profile.dice*(profile.sides+1)*0.5
-	for die in profile.dice: result += rng.randi_range(1,profile.sides)
-	return result
+	return Core.roll_damage(rng, profile, average)
 
 
 static func attack(b, u: Dictionary, target: Dictionary, dt: float) -> void:
@@ -107,11 +106,7 @@ static func attack(b, u: Dictionary, target: Dictionary, dt: float) -> void:
 	var stats: Dictionary = u.build.stats if is_hero else u
 	var speed: float = u.get("item_attack_speed",1.0)
 	var point: float = stats.attack_point
-	u.windup = maxf(0,u.windup)+dt*speed/point
-	if u.windup<1.0-0.000001: return
-	u.windup = -1.0
-	var cycle := ceili(stats.period/dt-0.000001)
-	u.timer = (cycle-ceili(point/dt-0.000001)+1)*dt
+	if not Core.attack(u, dt, point, stats.period, 1.0-Core.TICK_EPS, true, speed): return
 	u.released_at = b.clock
 	var roll: Dictionary = u.build.profile.roll if is_hero else u.roll
 	var amount := damage(b.roll,roll,stats.dmg)
