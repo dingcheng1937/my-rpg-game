@@ -6,6 +6,7 @@ const Battle = preload("res://scenes/rpg/survival/battle.gd")
 const Book = Battle.Book
 const Items = Battle.Items
 const SEED := 3558
+const MAIL := 42
 var checks := 0
 var failures := 0
 var route: int
@@ -15,6 +16,7 @@ var boxes: int
 var bought: float
 var countered: bool
 var activated: bool
+var armored := false
 var arrival: int
 var healing_target := {}
 var first_map: Array = []
@@ -44,6 +46,7 @@ func _play(id: int) -> bool:
 	boxes = 0
 	countered = false
 	activated = false
+	armored = false
 	arrival = 0
 	healing_target = {}
 	var b := Battle.new(SEED)
@@ -67,7 +70,7 @@ func _play(id: int) -> bool:
 	print("%s + %s · bought %.1fs · %d chests · Lv.%d at 180s · cleared %.1fs · %d kills · counter %s · used %s" % [
 		Book.ALL[id].name,Items.title(equipment),bought,boxes,arrival,b.clock,b.kills,countered,activated])
 	_check(b.growth.picks==b.loadout.level-1,"one pick per level")
-	_check(bought>0 and bought<180 and boxes>0,"crafted before pursuit")
+	_check(armored and bought>0 and bought<180 and boxes>0,"armor and route item funded before pursuit")
 	_check(activated and countered,"equipment used and healer interrupted")
 	_check(b.phase=="fight" and b.defeated_hunts==1 and b.boss_kills==1,"cleared whole pursuit, still fighting")
 	return true
@@ -108,6 +111,14 @@ func _choices(b: Battle) -> bool:
 
 
 func _prepare(b: Battle) -> void:
+	# Both paths protect the front rank from the first clear. Waiting for
+	# late-game health items can leave no living tank for the first hunt.
+	if not armored and b.cleared_squads>0:
+		var tank := b.actors[0]
+		var build = tank.loadout
+		if build.forge(MAIL) and build.equip(build.bag.size()-1,5):
+			armored = true
+			tank.sync_stats()
 	var l = b.party[owner].build
 	var chest := b.nearest_chest()
 	if chest.is_empty(): return
@@ -119,6 +130,7 @@ func _prepare(b: Battle) -> void:
 		if Items.price(option)>Items.price(item): item = option
 	l.claim(item,-1,true)
 	if bought>=0: return
+	# Use the shop's default protection so both routes keep the same armor.
 	var quote: Dictionary = l.offer(equipment)
 	var index: int = l.bag.size()-1
 	if index not in quote.bag: l.sell(index)
@@ -182,6 +194,12 @@ func _on_mage(kind: String, pos: Vector2, _to: Vector2, _value: float) -> void:
 func _attack(b: Battle, a, foe: Dictionary, healer: Dictionary) -> void:
 	var h: Dictionary = a.hero
 	var dist: float = h.pos.distance_to(foe.pos)
+	# Take a flanking position *before* the heal begins. An attack on a
+	# nearer escort can otherwise leave the staff just outside cast range.
+	if route==Book.SPLASH and h.party_index==2 and not healer.is_empty() and not countered:
+		if healer.cast!="heal" and h.pos.distance_to(healer.pos)>Items.reach(equipment)-15:
+			b.command_for(h,"move",healer.pos)
+			return
 	# Let the healer start its cast to exercise the actual interrupt. A
 	# further volley into nearby escorts can otherwise kill it first.
 	if route==Book.SPLASH and h.party_index==1 and not healer.is_empty() and not countered:

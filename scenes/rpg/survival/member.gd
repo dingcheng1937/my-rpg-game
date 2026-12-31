@@ -3,6 +3,8 @@ extends "res://scenes/hunt/battle.gd"
 ## Only the party advances time, enemies, pursuit, drops and victory checks.
 const TeamItems = preload("res://scenes/rpg/survival/party_items.gd")
 var _party: WeakRef
+var _resume_alert := false
+var _item_order := {}
 
 
 func _setup_world() -> void:
@@ -61,6 +63,99 @@ func _take_wound(amount: float, source: String, spell: bool, normal: bool) -> vo
 	super(amount,source,spell,normal)
 	hero.taken += maxf(0.0,before-hero.hp)
 	team().last_event = hero.name+"  ·  "+last_event
+	if hero.hp < before and hero.hp > 0 and not _attacker.is_empty():
+		_retaliate(_attacker)
+
+
+func _retaliate(attacker: Dictionary) -> void:
+	# Being hit must never steal a manual move, hold, cast or queued order.
+	if hero.hold or moving or chasing or halted or hero.windup >= 0: return
+	if hero.cast != "" or not approach.is_empty() or not queued_cast.is_empty() or not _item_order.is_empty(): return
+	if not team().command_queue.plans_for(hero.party_index).is_empty(): return
+	if attacker.hp <= 0 or not visible_at(attacker.pos) or hero.get("item_hidden",false): return
+	if supplies.smoked(self) or attacker.get("item_invulnerable",false): return
+	target_id = attacker.id
+	chasing = true
+
+
+func stop() -> void:
+	super()
+	_resume_alert = false
+	hero.hold = false
+	_item_order.clear()
+
+
+func stand(hold: bool) -> void:
+	stop()
+	target_id = -1
+	hero.hold = hold
+	# S discards this swing and gives the player a clean interrupt tick.
+	# H stays planted and can immediately start a new swing in range.
+	halted = not hold
+	_resume_alert = not hold
+
+
+func move_to(point: Vector2) -> void:
+	super(point)
+	target_id = -1
+
+
+func pursue(id: int) -> void:
+	# A new target cancels an unreleased spell. Repeated clicks on the same
+	# enemy still go through the shared attack-progress check.
+	if hero.cast != "" or not queued_cast.is_empty() or not approach.is_empty() or not _item_order.is_empty(): stop()
+	if hero.windup >= 0 and hero.get("attack_id",-1)==id: target_id = id
+	hero.hold = false
+	_resume_alert = false
+	super(id)
+
+
+func _nearest(require_shot := false) -> Dictionary:
+	if not require_shot or not _attack_move: return super(require_shot)
+	if supplies.smoked(self): return {}
+	return team().march_target(hero)
+
+
+func order_item(slot: int, point: Vector2, id: int) -> bool:
+	var item: int = loadout.gear[slot]
+	var target := enemy(id)
+	if id > 0 and ItemEffects.target(item) == "enemy":
+		if target.is_empty() or not visible_at(target.pos): return false
+		if hero.pos.distance_to(target.pos) > ItemEffects.reach(item) or is_blocked(hero.pos,target.pos):
+			var piece: Dictionary = loadout._worn[slot]
+			var reason := item_effects._invalid(self,piece,point,target,false)
+			if not reason.is_empty(): return _reject(reason)
+			stop()
+			halted = false
+			target_id = id
+			_item_order = {"slot":slot,"uid":piece.uid,"item":item,"target":id,"point":target.pos}
+			return true
+	if not use_item(slot,point,id): return false
+	if not _item_order.is_empty():
+		_item_order.clear()
+		target_id = -1
+	return true
+
+
+func _approach_item(dt: float) -> void:
+	hero.moving = false
+	var order := _item_order
+	var target := enemy(order.target)
+	if target.is_empty() or target.hp <= 0 or not visible_at(target.pos) or target.get("item_invulnerable",false) \
+			or loadout._worn[order.slot].get("uid",-1)!=order.uid or loadout.gear[order.slot]!=order.item:
+		_item_order.clear()
+		target_id = -1
+		notice.emit(hero.name+" 的道具指令已失效")
+		return
+	if hero.stun > 0: return
+	order.point = target.pos
+	if hero.pos.distance_to(target.pos) > ItemEffects.reach(order.item) or is_blocked(hero.pos,target.pos):
+		_walk(hero,target.pos,loadout.stats.speed*SCALE,dt)
+		return
+	if not Combat.face(hero,hero.pos.direction_to(target.pos),dt): return
+	_item_order = {}
+	use_item(order.slot,target.pos,order.target)
+	target_id = -1
 
 
 func advance_status(dt: float) -> void:
@@ -82,12 +177,34 @@ func advance_status(dt: float) -> void:
 func act(dt: float) -> void:
 	magic.advance(self,dt)
 	if hero.hp <= 0: return
+	if not _item_order.is_empty():
+		_approach_item(dt)
+		project_order()
+		return
 	var target := enemy(target_id)
-	if target.is_empty() or not visible_at(target.pos):
+	if target.is_empty() or target.hp <= 0 or not visible_at(target.pos):
 		if chasing: hero.windup = -1.0
 		chasing = false
 		target_id = -1
+		if _attack_move: moving = true
+	# Hunt converts attack-move to pursuit on acquisition. Keep the march
+	# until the final waypoint, including while this target is being chased.
+	var marching := _attack_move
+	var casting: bool = hero.cast != "" or not approach.is_empty()
+	var previous_shots := shots
 	_hero_step(dt)
+	hero.attacks += shots-previous_shots
+	if marching:
+		# A melee hit can kill its target inside _hero_step itself.
+		_attack_move = moving or chasing or hero.pos.distance_to(destination) >= 0.05
+	if _resume_alert:
+		halted = false
+		_resume_alert = false
+	if casting and hero.cast == "" and approach.is_empty() and queued_cast.is_empty() \
+			and not team().command_queue.plans_for(hero.party_index).is_empty():
+		# Shift after a spell should run on release, even if it interrupted a chase.
+		chasing = false
+		target_id = -1
 	project_order()
 
 
@@ -97,10 +214,14 @@ func project_order() -> void:
 	hero.potions = loadout.potions[0]
 	hero.potion_left = potion_cd
 	hero.stopped = halted
-	if not approach.is_empty() or hero.cast != "" or not queued_cast.is_empty():
+	if not _item_order.is_empty():
+		hero.order = "cast"
+		hero.goal = _item_order.point
+	elif not approach.is_empty() or hero.cast != "" or not queued_cast.is_empty():
 		hero.order = "cast"
 		hero.goal = approach.get("point",hero.aim)
-	elif moving: hero.order = "attack_move" if _attack_move else "move"
+	elif _attack_move: hero.order = "attack_move"
+	elif moving: hero.order = "move"
 	elif chasing: hero.order = "attack"
 	elif supplies.channel>0 or hero.get("item_teleport",0.0)>clock: hero.order = "channel"
 	else: hero.order = "idle"

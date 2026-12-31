@@ -41,6 +41,7 @@ func _survive() -> bool:
 	print("Endurance %.1fs · Lv.25 at %.1f · %d kills · %d chests · %d/%d hunts · peak %d enemies" % [
 		b.clock,cap_at,b.kills,boxes,b.defeated_hunts,b.hunts,peak])
 	_check(b.hunts==ROUNDS and b.defeated_hunts==ROUNDS and b.boss_kills==ROUNDS,"ten hunts cleared")
+	_check(armored and bought>0 and bought<b.BOSS_INTERVAL,"fund both early armor and a first-wave interrupt")
 	_check(b.phase=="fight" and b.clock>ROUNDS*b.BOSS_INTERVAL and b.boss_count==0,"open ended after ten")
 	_check(b.loadout.level==25 and b.growth.picks==24 and not b.blocked(),"no more drafts after cap")
 	_check(b.order_log.size()<=512 and b.enemies.size()<=b.Groups.CAMPS*5,"bounded orders and enemies")
@@ -61,6 +62,7 @@ func _spend(b: Battle) -> void:
 	var build = actor.loadout
 	var id: int = purchases[0][1]
 	var slot: int = build.gear.find(-1)
+	if slot<0: slot = build.gear.find(MAIL)
 	if actor.hero.hp<=0 or slot<0 or build.offer(id).price>l.gold: return
 	if build.forge(id) and build.equip(l.bag.size()-1,slot):
 		actor.sync_stats()

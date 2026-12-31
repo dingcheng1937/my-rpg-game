@@ -285,7 +285,7 @@ func _near(b,center: Vector2,radius: float) -> Array[Dictionary]:
 	return units
 
 
-func _invalid(b,piece: Dictionary,point: Vector2,u: Dictionary) -> String:
+func _invalid(b,piece: Dictionary,point: Vector2,u: Dictionary,check_distance := true) -> String:
 	var id: int = piece.get("item",-1)
 	if id not in ACTIVE: return "该物品没有主动技能"
 	if b.phase != "fight" or b.hero.hp <= 0: return "战斗中才能使用物品"
@@ -308,7 +308,7 @@ func _invalid(b,piece: Dictionary,point: Vector2,u: Dictionary) -> String:
 		if u.is_empty() or u.hp <= 0 or u.get("item_invulnerable",false): return "请选择可攻击的敌人"
 		if id in [86,101] and (u.captain or u.boss): return "只能对普通小队的随从使用"
 		point = u.pos
-	if reach(id) > 0 and b.hero.pos.distance_to(point) > reach(id): return "超出物品施放距离"
+	if check_distance and reach(id) > 0 and b.hero.pos.distance_to(point) > reach(id): return "超出物品施放距离"
 	return ""
 
 

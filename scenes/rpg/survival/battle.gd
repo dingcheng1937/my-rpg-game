@@ -221,6 +221,21 @@ func visible_at(point: Vector2) -> bool:
 	return false
 
 
+func march_target(h: Dictionary) -> Dictionary:
+	if h.get("item_hidden",false) or h.get("item_disarm",false): return {}
+	var best := {}
+	# Melee must notice the pack before walking straight through its front rank.
+	var limit := maxf(h.range,ALERT_RANGE)
+	var nearest := limit*limit
+	for u in enemies:
+		if u.hp <= 0 or u.get("item_invulnerable",false): continue
+		var d: float = h.pos.distance_squared_to(u.pos)
+		if d > nearest or is_blocked(h.pos,u.pos) or not visible_at(u.pos): continue
+		nearest = d
+		best = u
+	return best
+
+
 func _victim(u: Dictionary) -> Dictionary:
 	var best := {}
 	var distance := INF
@@ -365,10 +380,7 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 	if not can_command_for(h,action,point,victim): return false
 	var a := actors[h.party_index]
 	match action:
-		"guard","stance","stop":
-			a.stop()
-			a.target_id = -1
-			a.halted = action == "stop"
+		"guard","stance","stop": a.stand(action != "stop")
 		"move","attack_move":
 			a.move_to(point)
 			a._attack_move = action == "attack_move"
@@ -379,7 +391,7 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 		_:
 			var slot := 0 if action == "cast" else int(action.get_slice("_",1))
 			if action.begins_with("item_"):
-				if not a.use_item(slot,point,victim): return false
+				if not a.order_item(slot,point,victim): return false
 				# Instant item kills can level the team outside a physics tick.
 				growth.deal(party)
 			elif not a.cast_at(slot,point,victim): return false
