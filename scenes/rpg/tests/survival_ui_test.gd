@@ -90,6 +90,10 @@ func _bindings() -> void:
 	_check(game.groups.has(7),"number row remains a group shortcut")
 
 
+func _send(event: InputEvent) -> void:
+	game._input(event)
+
+
 func _key(code: Key, ctrl := false, shift := false) -> void:
 	for down in [true,false]:
 		var e := InputEventKey.new()
@@ -97,7 +101,7 @@ func _key(code: Key, ctrl := false, shift := false) -> void:
 		e.pressed = down
 		e.ctrl_pressed = ctrl
 		e.shift_pressed = shift
-		game._input(e)
+		_send(e)
 
 
 func _click(rect, right := false, shift := false) -> void:
@@ -107,7 +111,7 @@ func _click(rect, right := false, shift := false) -> void:
 		event.button_index = MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT
 		event.pressed = down
 		event.shift_pressed = shift
-		game._input(event)
+		_send(event)
 
 
 func _entry() -> bool:
