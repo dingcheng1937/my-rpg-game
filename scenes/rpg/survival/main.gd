@@ -185,6 +185,46 @@ func _hot_select(key: Key, indices: Array) -> void:
 	_last_tap = now
 
 
+func _group_key(key: Key) -> void:
+	var number := int(key)-KEY_0
+	if _ctrl:
+		_last_select = -1
+		_control_group(number,true)
+	elif _shift:
+		_last_select = -1
+		var merged: Array = groups.get(number,[]).duplicate()
+		for index in selected:
+			if index not in merged: merged.append(index)
+		groups[number] = merged
+		_notify("编队 %d 已合并选区  ·  %d 个单位" % [number,merged.size()])
+	elif groups.has(number): _hot_select(key,groups[number])
+	else: _control_group(number,false)
+
+
+func _select_kind(point: Vector2, extend: bool) -> bool:
+	# Only pick bodies in this camera. An illusion is always its own type,
+	# even though it borrows the appearance of the hero that spawned it.
+	var nearby: Array[Dictionary] = []
+	var closest := 35.0
+	var hit := {}
+	for h in battle.command_units():
+		var screen: Vector2 = h.pos+field.position-Vector2(0,22)
+		if h.hp<=0 or not VIEW.has_point(screen): continue
+		nearby.append(h)
+		if screen.distance_to(point)<closest:
+			closest = screen.distance_to(point)
+			hit = h
+	if hit.is_empty(): return false
+	var indices: Array = selected.duplicate() if extend else []
+	for h in nearby:
+		if h.kind!=hit.kind or h.get("hero_id","")!=hit.get("hero_id",""): continue
+		if h.kind=="illusion" and battle.party[h.owner_index].hero_id!=battle.party[hit.owner_index].hero_id: continue
+		if h.party_index not in indices: indices.append(h.party_index)
+	box_start = Vector2.INF
+	_choose(indices)
+	return true
+
+
 func _edge_scroll(dt: float) -> void:
 	if not bindings.edge_enabled: return
 	if _dragging or _map_drag or not _pointer_in_window or box_start != Vector2.INF: return
@@ -536,11 +576,12 @@ func _keyboard(key: Key) -> void:
 	elif key in bindings.codes: _prime(bindings.codes.find(key))
 	elif key >= KEY_F1 and key <= KEY_F6:
 		var i := int(key)-KEY_F1
-		if i < battle.party.size() and battle.party[i].hp > 0: _hot_select(key,[i])
-	elif key >= KEY_1 and key <= KEY_9:
-		var number := int(key)-KEY_1+1
-		if _ctrl or not groups.has(number): _control_group(number,_ctrl)
-		else: _hot_select(key,groups[number])
+		if i < battle.party.size() and battle.party[i].hp > 0:
+			if _shift:
+				_last_select = -1
+				_choose([i],true)
+			else: _hot_select(key,[i])
+	elif key >= KEY_0 and key <= KEY_9: _group_key(key)
 	else:
 		match key:
 			KEY_F: _open_gear("chest")
@@ -586,10 +627,17 @@ func _input(event: InputEvent) -> void:
 			# translating the same point into a spell or movement order.
 			var action: Array = hud.action_at(cursor)
 			if not action.is_empty():
+				if left and event.double_click and action[0]=="select" and battle.unit_at(action[1]).get("hp",0)>0:
+					_choose([action[1]])
+					_focus()
+					_following = false
+					return
 				if left: super(event)
 				return
 			if _dragging: return
 			var on_map := Hud.MAP.has_point(cursor)
+			if left and not attack_aim and aim_slot<0 and VIEW.has_point(cursor) and (_ctrl or event.ctrl_pressed or event.double_click):
+				if _select_kind(cursor,_shift or event.shift_pressed): return
 			if left and attack_aim and (VIEW.has_point(cursor) or on_map):
 				var point: Vector2 = hud.map_target(battle,cursor) if on_map else cursor-field.position
 				var target: int = -1 if on_map else battle.pick(point)
