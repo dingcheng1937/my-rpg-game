@@ -447,6 +447,13 @@ func hit(f,v:Dictionary,value:float,source:Dictionary,_kind:int,_label:String) -
 		f.heal(source,value*(0.10+0.05*f.ranks[2]))
 
 
+func enemy_spell(f,caster:Dictionary,_cost:float) -> void:
+	var n: int = f.ranks[2]
+	if f.code=="E002" and n and f.state.foe_last.target==f.hero and f.state.foe_last.skill.target=="unit":
+		f.hit(caster,10+30*n,"不稳定电流")
+		slow(f,caster,"不稳定电流",0.3*n,1)
+
+
 func death(f,v:Dictionary,source:Dictionary) -> void:
 	if f.code=="Hvsh" and (f.has(v,"血之狂暴") or f.has(source,"血之狂暴")):
 		f.heal(source,v.max_hp*0.25)

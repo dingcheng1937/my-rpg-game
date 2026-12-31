@@ -138,6 +138,11 @@ func hotkey(i: int) -> String:
 	return ["Q","W","E","R","D","F"][i] if i < 6 else str(i+1)
 
 
+func cast_foe(i:int) -> void:
+	toast_time = 0
+	if not field.cast_target(i): notify(field.message,1.8)
+
+
 func activate(i: int) -> void:
 	if i < 0 or i >= field.casts.size(): return
 	var s: Dictionary = field.casts[i]
@@ -161,6 +166,7 @@ func _key(code: Key) -> void:
 		return
 	match code:
 		KEY_F1: open_panel("help")
+		KEY_F3: open_panel("target_cast")
 		KEY_F5: reset_field()
 		KEY_TAB: _action("distance", DISTANCES[(DISTANCES.find(field.distance)+1)%3])
 		KEY_SPACE: _action("pause")
@@ -188,7 +194,9 @@ func _key(code: Key) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if search_box.has_focus() and event.keycode != KEY_ESCAPE: return
-		_key(event.keycode)
+		if event.shift_pressed and event.keycode>=KEY_1 and event.keycode<=KEY_6 and not modal.visible:
+			cast_foe(event.keycode-KEY_1)
+		else: _key(event.keycode)
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseMotion:
@@ -308,6 +316,7 @@ func _draw() -> void:
 	draw_line(Vector2(39,12),Vector2(39,48),GOLD,2)
 	write(75,40,"城镇训练场",25,WHITE,152,HORIZONTAL_ALIGNMENT_LEFT,true)
 	write(243,38,"DOTA 1     /     6.83d",16,GOLD)
+	button(Rect2(555,13,138,34),"靶子施法   F3","panel","target_cast",field.opponent!=null,15)
 	button(Rect2(703,13,110,34), "经典键位" if classic else "Q W E R", "classic",0,classic)
 	button(Rect2(823,13,78,34), "日志", "panel", "log")
 	button(Rect2(911,13,102,34), "操作说明", "panel", "help")

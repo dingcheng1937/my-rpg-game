@@ -127,6 +127,16 @@ func run() -> void:
 	lab._key(KEY_3)
 	lab.field.advance(60)
 	await snapshot("target_trees")
+	lab.field.target_code = "H004"
+	lab.reset_field()
+	lab._key(KEY_F3)
+	await snapshot("opponent")
+	check(lab.field.opponent==null,"preview leaves target inactive")
+	click(Vector2(932,397))
+	lab.field.advance(75)
+	check(lab.field.state.get("foe_last",{}).get("id","")=="A01P","issue target skill by click")
+	lab.field.target_code = "Nbbc"
+	lab.reset_field()
 	lab.select("E00P")
 	lab._key(KEY_4)
 	lab.field.advance(75)

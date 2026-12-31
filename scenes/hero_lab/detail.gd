@@ -2,8 +2,9 @@ extends "res://scenes/hero_lab/paint.gd"
 
 const Book := preload("res://scenes/hero_lab/book.gd")
 const BOX := Rect2(235, 100, 810, 520)
-const LABELS := {"help":"训练场操作", "reference":"6.83d 原图实测", "log":"本轮战斗日志", "learn":"技能加点", "skills":"英雄技能"}
+const LABELS := {"help":"训练场操作", "target_cast":"靶子施法", "reference":"6.83d 原图实测", "log":"本轮战斗日志", "learn":"技能加点", "skills":"英雄技能"}
 var view := ""
+var target_preview
 var app
 var actions := []
 
@@ -15,6 +16,7 @@ func _ready() -> void:
 
 func show_view(which: String) -> void:
 	view = which
+	target_preview = app.Field.new(app.field.target_code,10) if which=="target_cast" and not app.field.opponent else null
 	actions.clear()
 	show()
 	queue_redraw()
@@ -30,6 +32,9 @@ func click(point: Vector2) -> void:
 		match b.action:
 			"close": hide()
 			"launch": app.launch_map()
+			"foe":
+				hide()
+				app.cast_foe(b.value)
 			"auto", "manual":
 				f.select(f.code, f.level, b.action == "manual")
 				app.stage.aim = Vector2.INF
@@ -61,6 +66,31 @@ func _draw() -> void:
 	var f = app.field
 	var h: Dictionary = Book.HEROES[f.code]
 	match view:
+		"target_cast":
+			var side = f.opponent if f.opponent else target_preview
+			write(268,207,"%s   ·   Lv. 10    魔法 %d / %d" % [f.dummy.name,f.dummy.mp,f.dummy.max_mp],19,GOLD,550)
+			write(822,205,"Shift + 数字直接施放",15,MUTED,186,HORIZONTAL_ALIGNMENT_RIGHT)
+			for i in mini(6,side.casts.size()):
+				var s: Dictionary = side.casts[i]
+				var y := 225+49*i
+				panel(Rect2(267,y,743,45),PLATE)
+				write(279,y+29,"⇧ %d" % (i+1),15,MUTED)
+				write(343,y+29,s.label,17,WHITE,190)
+				write(536,y+29,"%d 级" % s.rank,15,MUTED)
+				var left: float = side.remaining(s.id)
+				if s.rank and not s.passive:
+					write(616,y+29,"耗蓝 %d" % ceili(s.cost),15,BLUE)
+					write(728,y+29,"冷却 %.1f 秒" % s.cd,15,MUTED,138)
+				var status := "被动" if s.passive else ("未学习" if not s.rank else "")
+				if status=="" and left>0.001: status = "%.1f 秒" % left
+				if status=="" and f.dummy.mp<s.cost: status = "魔法不足"
+				if status=="" and f.has(f.dummy,"沉默"): status = "沉默中"
+				if status=="" and f.disabled(f.dummy): status = "被控制"
+				if status=="":
+					btn(Rect2(890,y+5,107,35),"施放","foe",i,true)
+				else: center(Rect2(890,y,107,45),status,15,MUTED)
+			write(268,551,"靶子向你的英雄施放所选技能，增益默认给靶子自己。技能和普攻反击可分别使用。",15,WHITE,747)
+			write(268,581,"首次发出指令会激活靶子的英雄能力。按 F5 恢复普通靶子。",15,GOLD,747)
 		"help":
 			_lines([
 				["搜索与选择","按 / 搜索中文、英文、别名、技能或编号。滚轮翻页，方向键选人。"],
@@ -68,7 +98,7 @@ func _draw() -> void:
 				["施放","点击技能、按对应字母或按 1–6。可在顶部切换经典与 QWER 键位。"],
 				["取消与重试","A 普攻一次，S 停止，空格暂停。F5 重置血蓝、站位和战斗记录。"],
 				["技能加点","选择自动或手动加点。手动加点在面板中完成，修改后重置训练。"],
-				["实测范围","训练场记录靶子受到的伤害。群体模式增加两名敌兵和一名受伤友军。"],
+				["实测范围","F3 选择靶子的技能。Shift + 1–6 让靶子施法。累计伤害只记录主靶失血。"],
 				["原图对照","右上角可用本机 Warcraft III 运行单人练习，测试完整技能与原始模型。"],
 			])
 			write(267,579,"切换英雄、等级、距离、靶子或训练条件会重新开始当前练习。",16,GOLD)

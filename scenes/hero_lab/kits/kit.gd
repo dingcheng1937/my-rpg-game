@@ -44,6 +44,10 @@ func death(_f, _v: Dictionary, _source: Dictionary) -> void:
 	pass
 
 
+func enemy_spell(_f,_caster:Dictionary,_cost:float) -> void:
+	pass
+
+
 func pulse(_f) -> void:
 	pass
 

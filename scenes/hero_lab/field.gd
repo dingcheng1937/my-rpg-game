@@ -5,6 +5,7 @@ extends RefCounted
 const Book := preload("res://scenes/hero_lab/book.gd")
 const Core := preload("res://combat/core.gd")
 const Kits := preload("res://scenes/hero_lab/kits.gd")
+const Secondary := preload("res://scenes/hero_lab/secondary.gd")
 const TICK := 1.0 / 60.0
 const EPS := 0.000001
 const TYPES := ["魔法", "物理", "纯粹", "移除"]
@@ -49,6 +50,10 @@ var generation := 0
 var random := RandomNumberGenerator.new()
 var core := Core.new()
 var behavior
+var opponent
+var copied
+var owner_field: WeakRef
+var reversed := false
 
 
 func _init(id := "Nfir", start_level := 16, choose := false) -> void:
@@ -98,6 +103,8 @@ func reset(gap := -1) -> void:
 	ticks = 0
 	clock = 0.0
 	generation += 1
+	opponent = null
+	copied = null
 	events.clear()
 	units.clear()
 	casts.clear()
@@ -126,6 +133,16 @@ func reset(gap := -1) -> void:
 		friend.hp *= 0.5
 	Kits.start(self)
 	refresh_commands()
+
+
+func prepare_opponent():
+	if not opponent: opponent = Secondary.create(self,true)
+	return opponent
+
+
+func cast_target(index:int,point:=Vector2.INF) -> bool:
+	if paused or not alive(dummy): return fail("请继续或重置训练")
+	return Secondary.issue(self,prepare_opponent(),index,point)
 
 
 func refresh_commands() -> void:
@@ -286,6 +303,13 @@ func armor(u: Dictionary) -> float:
 
 func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {}) -> float:
 	if amount <= 0 or not alive(v): return 0.0
+	if owner_field:
+		var field = owner_field.get_ref()
+		if not field: return 0.0
+		Secondary.flip(self)
+		var dealt: float = field.hit(v,amount,label,kind,hero if attacker.is_empty() else attacker)
+		Secondary.flip(self)
+		return dealt
 	if has(v, "无敌") or has(v, "吹起") or has(v, "禁锢"): return 0.0
 	if (kind == 0 and has(v, "魔免")) or (kind == 1 and has(v, "虚无")):
 		note(label + " · 已免疫", PRISM)
@@ -300,6 +324,7 @@ func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {})
 	if kind != 3:
 		value *= maxf(0, 1.0 + stat(v, "taken"))
 		value = Kits.before_hit(self, v, value, source, kind)
+		if opponent: value = Secondary.incoming(self,v,value,source,kind)
 	if value <= 0.0: return 0.0
 	if v.has("delayed_life"):
 		v.delayed_life.damage += value
@@ -314,6 +339,7 @@ func hit(v: Dictionary, amount: float, label: String, kind := 0, attacker := {})
 		hits += 1
 		note("%s   %s  %.2f" % [label, TYPES[kind], actual], tint)
 	Kits.on_hit(self, v, actual, source, kind, label)
+	if opponent: Secondary.on_hit(self,v,actual,source,kind,label)
 	if not alive(v):
 		note(v.name + " 倒下", PURE)
 		Kits.death(self, v, source)
@@ -460,7 +486,8 @@ func _release() -> void:
 	cooldowns[o.id] = clock + o.skill.cd
 	var event := {"time":clock, "name":o.name, "delay":clock - o.at, "before":before, "after":hero.mp, "cost":o.skill.cost}
 	state.last = event
-	note("%s   %.2f 秒   %d → %d 蓝" % [o.name, event.delay, roundi(before), roundi(hero.mp)])
+	if owner_field: Secondary.announce(self,o)
+	note("%s   %.2f 秒   %d → %d 蓝" % [("靶子 · " if reversed else "")+o.name, event.delay, roundi(before), roundi(hero.mp)])
 	fx("cast", hero.pos, hero.pos, 55, PRISM, 0.28)
 	Kits.cast(self, o)
 	refresh_commands()
@@ -514,6 +541,11 @@ func attack(point := Vector2.INF) -> bool:
 
 func strike(source: Dictionary, v: Dictionary, extra_damage := 0.0, trigger := true) -> void:
 	if not alive(source) or not alive(v) or has(source, "缴械"): return
+	if opponent and source==dummy:
+		Secondary.flip(opponent)
+		opponent.strike(source,v,extra_damage,trigger)
+		Secondary.flip(opponent)
+		return
 	var b: Dictionary = source.base
 	var roll: float = random.randi_range(roundi(b.low), roundi(b.high))
 	if source == hero:
@@ -531,8 +563,27 @@ func strike(source: Dictionary, v: Dictionary, extra_damage := 0.0, trigger := t
 			g.floating(v, "闪避", PRISM)
 			return
 		var dealt: float = g.hit(v, amount, "普攻" if source == g.hero else source.name, 1, source)
-		if trigger and dealt > 0.0: Kits.landed(g, source, v, dealt)
+		if trigger and dealt>0.0:
+			Kits.landed(g,source,v,dealt)
+			if g.reversed:
+				var field = g.owner_field.get_ref()
+				if field:
+					Secondary.flip(g)
+					field.Kits.landed(field,source,v,dealt)
+					Secondary.flip(g)
 	)
+
+
+func run_events() -> void:
+	for e in events.duplicate():
+		if e.at <= clock + EPS:
+			events.erase(e)
+			e.do.call(self)
+
+
+func step_order() -> void:
+	if not action.is_empty() and _approach(TICK) and not action.is_empty() and clock + EPS >= action.release:
+		_release()
 
 
 func advance(frames: int) -> void:
@@ -541,10 +592,9 @@ func advance(frames: int) -> void:
 		ticks += 1
 		clock = ticks * TICK
 		Kits.tick(self)
-		for e in events.duplicate():
-			if e.at <= clock + EPS:
-				events.erase(e)
-				e.do.call(self)
+		run_events()
+		if opponent: Secondary.tick(self,opponent)
+		if copied: Secondary.tick(self,copied)
 		for u in units:
 			if not alive(u): continue
 			for key in u.buffs.keys():
@@ -559,10 +609,12 @@ func advance(frames: int) -> void:
 					hero.dir = hero.pos.direction_to(move_to)
 					walk_step(hero,move_to,speed(hero)*TICK)
 					if hero.pos.is_equal_approx(move_to): walking = false
-				if not action.is_empty() and _approach(TICK) and not action.is_empty() and clock + EPS >= action.release:
-					_release()
-			elif (u == dummy and counter) or u.get("auto", false) or has(u,"嘲讽") or has(u,"倒戈"):
-				_auto(u)
+				step_order()
+			else:
+				if u==dummy and opponent:
+					if not opponent.action.is_empty() or opponent.state.get("channel_until",0)>clock: continue
+				if (u==dummy and counter) or u.get("auto",false) or has(u,"嘲讽") or has(u,"倒戈"):
+					_auto(u)
 		if ticks % 6 == 0:
 			Kits.pulse(self)
 			for i in range(units.size() - 1, 1, -1):
