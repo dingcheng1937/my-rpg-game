@@ -67,7 +67,7 @@ func _choose(indices: Array, extend := false) -> void:
 	var next: Array[int] = []
 	if extend: next.assign(selected)
 	for i: int in indices:
-		if i < 0 or i >= battle.party.size() or battle.party[i].hp <= 0: continue
+		if battle.unit_at(i).get("hp",0) <= 0: continue
 		if extend and next.has(i): next.erase(i)
 		elif not next.has(i): next.append(i)
 	if next.is_empty(): return
@@ -95,17 +95,19 @@ func _control_group(number: int, save: bool) -> void:
 		_notify("编队 %d 为空    Ctrl + %d 保存选区" % [number,number])
 
 func _prune() -> void:
-	for h: Dictionary in battle.party:
-		if h.hp > 0: continue
-		selected.erase(h.party_index)
-		_queue.clear(h.party_index)
-		for n in groups.keys():
-			groups[n].erase(h.party_index)
-			if groups[n].is_empty(): groups.erase(n)
+	for i in range(selected.size()-1,-1,-1):
+		if battle.unit_at(selected[i]).get("hp",0)<=0: selected.remove_at(i)
+	for n in groups.keys():
+		var group: Array = groups[n]
+		for i in range(group.size()-1,-1,-1):
+			if battle.unit_at(group[i]).get("hp",0)<=0: group.remove_at(i)
+		if group.is_empty(): groups.erase(n)
+	for h: Dictionary in battle.command_units():
+		if h.hp<=0: _queue.clear(h.party_index)
 	if battle.phase != "fight":
 		aim_slot = -1
 		box_start = Vector2.INF
-		for i in battle.party.size(): _queue.clear(i)
+		for h: Dictionary in battle.command_units(): _queue.clear(h.party_index)
 		return
 	if selected.is_empty(): selected.append(battle.hero.party_index)
 	if not battle.hero.party_index in selected: battle.select_member(selected.front())
@@ -119,7 +121,7 @@ func _finish_selection() -> void:
 	box_start = Vector2.INF
 	var indices: Array[int] = []
 	var closest := INF
-	for h: Dictionary in battle.party:
+	for h: Dictionary in battle.command_units():
 		if h.hp <= 0: continue
 		var feet: Vector2 = h.pos + field.position
 		var body := feet - Vector2(0,22)
@@ -140,7 +142,8 @@ func _issue(action: String, point := Vector2.ZERO, target := -1, append := false
 		actors.append(battle.hero)
 	else:
 		for i in selected:
-			if battle.party[i].hp > 0: actors.append(battle.party[i])
+			var unit: Dictionary = battle.unit_at(i)
+			if unit.get("hp",0)>0: actors.append(unit)
 	if actors.is_empty(): return
 	var slots := {}
 	if action in ["move","attack_move"]:
@@ -148,6 +151,7 @@ func _issue(action: String, point := Vector2.ZERO, target := -1, append := false
 	var accepted := 0
 	for h in actors:
 		var order := {"action":action, "point":slots.get(h.id,point), "target":target}
+		if slots.size()>1: order.formation = true
 		if _queue.issue(battle,h,order,append,tactical_pause): accepted += 1
 	if not accepted:
 		if action in ["item_0","item_1"]:

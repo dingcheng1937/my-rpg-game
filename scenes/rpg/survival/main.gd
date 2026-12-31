@@ -108,7 +108,8 @@ func _focus() -> void:
 
 
 func _acknowledge(h: Dictionary, action: String, point: Vector2, target: int) -> void:
-	field.confirm(h,action,point,target)
+	if not tactical_pause or action in ["stance","stop","potion","mana"]:
+		field.confirm(h,action,point,target)
 	var now := Time.get_ticks_msec()
 	if _muted or now-_clicked_at < 85: return
 	_clicked_at = now
@@ -204,6 +205,7 @@ func _check_events() -> void:
 		_save_record()
 		_show("result")
 	elif battle.rescues > 0:
+		if battle.hero.get("temporary",false): _choose([battle.hero.owner_index])
 		if panel != "rescue": _show("rescue")
 	elif not battle.growth.choices.is_empty():
 		if panel != "draft": _show("draft")
@@ -221,6 +223,7 @@ func _process(dt: float) -> void:
 
 
 func _open_gear(kind: String) -> void:
+	if not _hero_selected(): return
 	var chest := {}
 	if kind == "chest":
 		var near: Dictionary = battle.nearest_chest()
@@ -319,16 +322,25 @@ func _menu_action(action: Array) -> void:
 
 func _personal(action: String, point: Vector2, target := -1, append := false) -> void:
 	aim_slot = -1
+	if not _hero_selected(): return
 	var order := {"action":action,"point":point,"target":target}
 	var old := toast
 	if not _queue.issue(battle,battle.hero,order,append,tactical_pause):
 		if toast == old: _notify("当前无法使用，请检查目标与冷却")
 		return
+	_prune()
 	_check_events()
+
+
+func _hero_selected() -> bool:
+	if not battle.hero.get("temporary",false): return true
+	_notify("请先选择英雄    ·    Tab 切换主控")
+	return false
 
 
 func _prime(slot: int) -> void:
 	attack_aim = false
+	if not _hero_selected(): return
 	if aim_slot == slot:
 		aim_slot = -1
 		return
@@ -362,7 +374,9 @@ func _action(action: Array) -> void:
 		return
 	if battle.blocked(): return
 	match action[0]:
-		"help","library": _show(action[0])
+		"help": _show("help")
+		"library":
+			if _hero_selected(): _show("library")
 		"travel":
 			if battle.fast_travel: battle.fast_travel = false
 			elif not tactical_pause and battle.can_speed_up(): battle.fast_travel = true
@@ -372,7 +386,7 @@ func _action(action: Array) -> void:
 			super(action)
 		"bag","forge","chest": _open_gear(action[0])
 		"prime": _prime(action[1])
-		"team": _choose([0,1,2])
+		"team": _choose(battle.command_units().map(func(h): return h.party_index))
 		"attack_aim": _keyboard(KEY_A)
 		"warning":
 			_following = false
@@ -446,7 +460,7 @@ func _keyboard(key: Key) -> void:
 			KEY_F: _open_gear("chest")
 			KEY_B: _open_gear("bag")
 			KEY_G: _open_gear("forge")
-			KEY_K: _show("library")
+			KEY_K: _action(["library"])
 			KEY_L: _action(["travel"])
 			KEY_D: _action(["potion"])
 			KEY_T: _action(["mana"])

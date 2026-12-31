@@ -4,7 +4,7 @@ var eyes: Dictionary = {}
 
 func update(b) -> void:
 	var next := {}
-	for h in b.party:
+	for h in b.command_units():
 		if h.hp <= 0: continue
 		var old: Vector2 = eyes.get(h.id, Vector2.INF)
 		if old.distance_squared_to(h.pos) < 36.0:

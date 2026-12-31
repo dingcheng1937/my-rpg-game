@@ -174,6 +174,7 @@ func _draw() -> void:
 	_draw_supplies()
 	var visible_world := _view.grow(96)
 	for ally: Dictionary in b.item_effects.summons:
+		if ally.get("temporary",false): continue # Depth-sorted alongside heroes.
 		if visible_world.has_point(ally.pos): _ally(ally)
 	var nearest: Dictionary = b.nearest_chest()
 	for chest: Dictionary in b.chests:

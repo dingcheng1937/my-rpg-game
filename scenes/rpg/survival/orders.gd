@@ -6,6 +6,7 @@ signal accepted(unit: Dictionary, action: String, point: Vector2, target: int)
 
 func issue(b, h: Dictionary, order: Dictionary, append: bool, frozen: bool) -> bool:
 	if b.blocked(): return false
+	if h.get("temporary",false) and order.action not in b.Companions.ACTIONS: return false
 	var saved := order.duplicate()
 	if saved.action.begins_with("item_"):
 		var slot := int(saved.action.get_slice("_",1))
@@ -28,4 +29,6 @@ func _run(b, h: Dictionary, order: Dictionary) -> bool:
 	if order.has("skill"):
 		var slot := 0 if order.action == "cast" else int(order.action.get_slice("_",1))
 		if h.build.slots[slot] != order.skill: return false
-	return super(b,h,order)
+	if not super(b,h,order): return false
+	if order.get("formation",false): h.formation_goal = h.goal
+	return true

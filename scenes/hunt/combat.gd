@@ -13,6 +13,7 @@ static func face(u: Dictionary, direction: Vector2, dt: float) -> bool:
 	if direction.is_zero_approx(): return true
 	var angle: float = u.dir.angle_to(direction)
 	var limit: float = u.build.base.turn_rate*dt if u.has("build") else PI
+	if u.has("turn_rate"): limit = u.turn_rate*dt
 	if absf(angle) <= limit+EPS:
 		u.dir = direction.normalized()
 		return true

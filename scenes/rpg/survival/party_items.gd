@@ -4,6 +4,22 @@ extends "res://scenes/hunt/item_effects.gd"
 const AID_RADIUS := 260.0
 
 
+func _summon(b, kind: String, power: float, duration: float) -> void:
+	summons.append(b.team().add_companion(b,kind,power,duration))
+
+
+func _retire(kinds: Array) -> void:
+	for s in summons:
+		if s.kind in kinds: s.hp = 0
+	super(kinds)
+
+
+func _tick_summons(_b, _dt: float) -> void:
+	# All companions step together in the world after the heroes. The
+	# single-hero follow/teleport behaviour must not overwrite their orders.
+	pass
+
+
 func _cast_self(b, slot: int, piece: Dictionary, point: Vector2) -> void:
 	super(b,slot,piece,point)
 	if piece.item not in [78,83,107,158,171,179]: return

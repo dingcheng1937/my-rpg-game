@@ -36,6 +36,12 @@ func _quick(i: int) -> Rect2:
 	return Rect2(826+92*(i%3),615+50*floori(i/3.0),85,44)
 
 
+func _companion_box(i: int) -> Rect2:
+	var count: int = game.battle.item_effects.summons.size()
+	var pitch := minf(108.0,1256.0/maxi(1,count))
+	return Rect2(12+i*pitch,565,pitch-3,32)
+
+
 func action_at(p: Vector2) -> Array:
 	if PAUSE_RECT.has_point(p): return ["tactical_pause"]
 	if GUIDE.has_point(p): return ["help"]
@@ -50,6 +56,12 @@ func action_at(p: Vector2) -> Array:
 	if TRAVEL.has_point(p) and game.battle.incoming==Vector2.ZERO: return ["travel"]
 	for i in 3:
 		if _member(i,3).has_point(p): return ["select",i]
+	var b = game.battle
+	for i in b.item_effects.summons.size():
+		if _companion_box(i).has_point(p): return ["select",b.item_effects.summons[i].party_index]
+	if b.hero.get("temporary",false):
+		if Rect2(906,635,174,56).has_point(p): return ["select",b.hero.owner_index]
+		return []
 	for i in 6:
 		if _socket(i).has_point(p): return ["prime",i] if i<4 else ["library"]
 		if _socket(i,true).has_point(p): return ["prime",i+4]
@@ -144,8 +156,8 @@ func _portrait(h: Dictionary, r: Rect2, active: bool, compact: bool) -> void:
 		draw_rect(r.grow(-1),MINT,false,1)
 	var count: int = game.plans_for(h.party_index).size()
 	if count:
-		draw_rect(Rect2(p+Vector2(126,5),Vector2(23,21)),INK)
-		_label("+%d" % count,p.x+137,p.y+15,12,GOLD,true)
+		draw_rect(Rect2(p+Vector2(30,3),Vector2(27,20)),INK)
+		_label("+%d" % count,p.x+44,p.y+13,12,GOLD,true)
 
 
 func _socket_art(r: Rect2, icon: Texture2D, key: String, tint: Color, cd: float, active: bool, num := "") -> void:
@@ -167,6 +179,17 @@ func _socket_art(r: Rect2, icon: Texture2D, key: String, tint: Color, cd: float,
 
 
 func _actions(b) -> void:
+	if b.hero.get("temporary",false):
+		var h: Dictionary = b.hero
+		var name_tag: String = b.party[h.owner_index].name+"  ·  "+h.name
+		_plate(Rect2(504,615,592,94),INK,RIM)
+		_label(name_tag,632,639,19,MINT,true)
+		_label("%s   ·   余 %.1f 秒" % [_status(h),maxf(0,h.until-b.clock)],632,668,15,IVORY)
+		_bar(Rect2(530,685,204,12),h.hp,h.max_hp,Color("207d60"),false)
+		_label("%d / %d" % [ceili(h.hp),ceili(h.max_hp)],813,645,16,IVORY,true)
+		_label("攻击 %d" % roundi(h.power),813,678,16,GOLD)
+		_button(Rect2(906,635,174,56),"选择主人  F%d" % (h.owner_index+1))
+		return
 	var l = b.loadout
 	for i in 6:
 		var id: int = l.slots[i]
@@ -194,6 +217,9 @@ func _actions(b) -> void:
 func _map(b) -> void:
 	super(b)
 	var area := map_region(b)
+	for s in b.item_effects.summons:
+		var at := _map_pos(area,s.pos)
+		_gem(at,3,GOLD if s.id==b.hero.id else MINT)
 	for g in b.squads:
 		if g.members.is_empty(): continue
 		var at := _map_pos(area,g.members[0].pos if g.boss else g.home)
@@ -255,6 +281,9 @@ func _guide_strip(b) -> void:
 		var available: bool = not game.tactical_pause and b.can_speed_up()
 		_plate(TRAVEL,Color("30564b") if b.fast_travel else Color(INK,0.90),GOLD if _hover(TRAVEL) or b.fast_travel else RIM)
 		_label("快进 ×6    L" if b.fast_travel else "赶路快进  L",1197,93,15,GOLD if b.fast_travel else (MINT if available else RIM),true)
+	if not b.item_effects.summons.is_empty():
+		_companions(b)
+		return
 	var a = b.current()
 	var labels := PackedStringArray()
 	for text in [a.spells.status(a),a.item_effects.status(a),a.supplies.status(a)]:
@@ -264,6 +293,20 @@ func _guide_strip(b) -> void:
 		var w := minf(1050,_plain.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+26)
 		_plate(Rect2(14,565,w,29),Color(INK,0.93),RIM)
 		_label(message,14+w/2,579,14,MINT)
+
+
+func _companions(b) -> void:
+	for i in b.item_effects.summons.size():
+		var s: Dictionary = b.item_effects.summons[i]
+		var r := _companion_box(i)
+		var color := GOLD if s.id==b.hero.id else MINT
+		var selected: bool = s.party_index in game.selected
+		_plate(r,WASH if selected else INK,color if selected or _hover(r) else RIM)
+		var text: String = s.name
+		if r.size.x>=66: text = "%d·%s" % [s.owner_index+1,s.name]
+		if r.size.x>=98: text += "  %ds" % ceili(s.until-b.clock)
+		_label(text,r.get_center().x,r.position.y+13,13,color,true)
+		_bar(Rect2(r.position+Vector2(4,24),Vector2(r.size.x-8,4)),s.hp,s.max_hp,color,false)
 
 
 func _tip(title: String, body: String, notes: String, tint: Color) -> void:
@@ -297,7 +340,7 @@ func _prompt(b) -> void:
 	if _hover(HOLD_POS): hint = "H 守住当前位置    ·    只攻击射程内的敌人"
 	if _hover(NEXT): hint = "点击查看目标    ·    空格回到主控"
 	if _hover(TRAVEL) and b.incoming==Vector2.ZERO: hint = "脱战可选 6 倍速    ·    遭遇敌人或收到预警时自动恢复"
-	for i in 6:
+	for i in (0 if b.hero.get("temporary",false) else 6):
 		if _hover(_socket(i)):
 			var id: int = l.slots[i]
 			if id < 0:

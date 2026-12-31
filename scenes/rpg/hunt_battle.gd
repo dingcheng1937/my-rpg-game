@@ -76,7 +76,7 @@ func _advance_threat(u: Dictionary, dt: float) -> void:
 	var rushing: bool = u.cast=="rush"
 	var impact: bool = u.cast_left<=dt+EPS
 	if u.cast!="heal" and (impact or (rushing and u.rushing)):
-		for h in party:
+		for h in command_units():
 			if h.id == pinned.id or h.hp<=0: continue
 			if rushing and u.rush_contacts.has(h.id): continue
 			var extra := View.new(self,h)

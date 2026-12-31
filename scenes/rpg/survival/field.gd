@@ -25,6 +25,38 @@ func tick_feedback(dt: float) -> void:
 	while not marks.is_empty() and marks.front().left <= 0: marks.pop_front()
 
 
+func advance(dt: float) -> void:
+	super(dt)
+	if b == null or b.item_effects.summons.is_empty(): return
+	for unit: Dictionary in b.item_effects.summons:
+		if unit.id!=b.hero.id: _units.append(unit)
+	_units.sort_custom(func(a,c): return a.pos.y<c.pos.y)
+
+
+func _character(s: Dictionary) -> void:
+	if not s.get("temporary",false):
+		super(s)
+		return
+	var p: Vector2 = s.pos.round()
+	var owner = b.party[s.owner_index].build
+	var key := "sniper" if s.ranged else "guard"
+	if s.kind=="illusion": key = "sniper" if owner.ranger else ("vanguard" if owner.melee else "hero")
+	elif s.kind=="tamed": key = "healer"
+	var skin: Dictionary = SKINS[key]
+	var d: Vector2 = s.dir
+	var col := 1 if d.y<0 else 0
+	if absf(d.x)>absf(d.y): col = 2 if d.x<0 else 3
+	var sheet: Texture2D = skin.idle
+	var row := 0
+	if s.swing>0 or s.windup>0.3: sheet = skin.attack
+	elif s.moving:
+		sheet = skin.walk
+		row = int(_time*10)%4
+	var size := 54 if s.kind=="illusion" else 46
+	var rect := Rect2(p-Vector2(size*0.5,size),Vector2(size,size))
+	draw_texture_rect_region(sheet,rect,Rect2(col*16,row*16,16,16),Color.WHITE if s.flash>0 else Color("89f6ffda"))
+
+
 func _reticle(at: Vector2, radius: float, tint: Color) -> void:
 	for axis in [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
 		var tip: Vector2 = at+axis*radius
@@ -50,6 +82,14 @@ func _draw() -> void:
 
 
 func _base(u: Dictionary) -> void:
+	if u.get("temporary",false):
+		var p: Vector2 = u.pos.round()
+		var selected: bool = u.party_index in get_parent().selected
+		var color := SELECTED if u.id==b.hero.id else FRIEND
+		_ring(p,24 if selected else 18,color if selected else Color(AQUA,0.46),0.45)
+		if selected:
+			for side in [-1,1]: _gem(p+Vector2(side*24,0),4,color)
+		return
 	super(u)
 	if u.id>0 or u.party_index not in get_parent().selected: return
 	# The facing pip stays attached to the feet throughout a turn.
@@ -96,6 +136,16 @@ func _event_labels() -> void:
 
 
 func _bar(u: Dictionary) -> void:
+	if u.get("temporary",false):
+		var lead: bool = u.id==b.hero.id
+		var color := SELECTED if lead else FRIEND
+		var lift := 68 if u.kind=="illusion" else 60
+		var health := _place_label(Rect2(u.pos-Vector2(23,lift),Vector2(46,10)))
+		draw_rect(health,DARK)
+		draw_rect(Rect2(health.position+Vector2(2,2),Vector2(42*u.hp/u.max_hp,4)),color)
+		draw_rect(Rect2(health.position+Vector2(2,7),Vector2(42*(u.until-b.clock)/u.duration,1)),Color.WHITE)
+		if lead: _gem(health.get_center()+Vector2.UP*10,5,color)
+		return
 	super(u)
 	if u.id <= 0: return
 	var text := ""

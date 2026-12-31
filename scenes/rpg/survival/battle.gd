@@ -4,6 +4,7 @@ const Member = preload("res://scenes/rpg/survival/member.gd")
 const Growth = preload("res://scenes/rpg/survival/growth.gd")
 const Items = preload("res://scenes/hunt/items.gd")
 const Orders = preload("res://scenes/rpg/survival/orders.gd")
+const Companions = preload("res://scenes/rpg/survival/companions.gd")
 const WARNING_SECONDS := 12.0
 const TRAVEL_SPEED := 6
 var actors: Array[Member] = []
@@ -18,6 +19,7 @@ var incoming := Vector2.ZERO
 var fast_travel := false
 var loot_roll := RandomNumberGenerator.new()
 var _opening_seal := false
+var _next_unit := MAX_MEMBERS
 
 
 class TeamBuild extends Build:
@@ -56,7 +58,61 @@ func _build(index: int, seed_value: int):
 
 
 func current() -> Member:
-	return actors[hero.party_index]
+	return actors[hero.get("owner_index",hero.party_index)]
+
+
+func command_units() -> Array[Dictionary]:
+	if item_effects.summons.is_empty(): return party
+	return party + item_effects.summons
+
+
+func unit_at(index: int) -> Dictionary:
+	if index < MAX_MEMBERS: return super(index)
+	return members.get(-index-1,{})
+
+
+func select_member(index: int) -> bool:
+	if index < MAX_MEMBERS: return super(index)
+	var unit := unit_at(index)
+	if unit.get("hp",0)<=0: return false
+	hero = unit
+	# The HUD still needs the team's gold and experience. Personal commands
+	# are rejected for this unit before any build or inventory lookup.
+	loadout = current().loadout
+	_project_selection()
+	return true
+
+
+func add_companion(owner: Member, kind: String, power: float, duration: float) -> Dictionary:
+	var unit := Companions.make(self,owner,_next_unit,kind,power,duration)
+	_next_unit += 1
+	members[unit.id] = unit
+	item_effects.summons.append(unit)
+	return unit
+
+
+func _expire_companions() -> void:
+	for i in range(item_effects.summons.size()-1,-1,-1):
+		var s: Dictionary = item_effects.summons[i]
+		var owner := actors[s.owner_index]
+		if s.hp>0 and owner.hero.hp>0 and clock+EPS<s.until: continue
+		s.hp = 0
+		owner.item_effects.summons.erase(s)
+		item_effects.summons.remove_at(i)
+		command_queue.clear(s.party_index)
+		members.erase(s.id)
+		if hero.id == s.id:
+			if not select_member(s.owner_index):
+				for h in party:
+					if select_member(h.party_index): break
+		for u in enemies:
+			if u.get("victim",-1)!=s.id: continue
+			_cancel(u)
+			u.erase("victim")
+			u.erase("trail")
+			u.erase("attack_id")
+		for j in range(bolts.size()-1,-1,-1):
+			if bolts[j].target_id==s.id: bolts.remove_at(j)
 
 
 func member_cue(kind: String, pos: Vector2, to: Vector2, value: float, h: Dictionary) -> void:
@@ -71,7 +127,7 @@ func blocked() -> bool:
 
 func can_speed_up() -> bool:
 	if blocked() or in_combat or boss_count>0 or clock+EPS>=next_boss_at-WARNING_SECONDS: return false
-	for h in party:
+	for h in command_units():
 		if h.hp>0 and h.order in ["attack","cast","channel"]: return false
 	return true
 
@@ -134,6 +190,7 @@ func rescue(index: int) -> bool:
 
 
 func _check_party() -> void:
+	_expire_companions()
 	for h in party:
 		if h.hp<=0 and not h.dead:
 			command_queue.clear(h.party_index)
@@ -221,11 +278,11 @@ func visible_at(point: Vector2) -> bool:
 	return false
 
 
-func march_target(h: Dictionary) -> Dictionary:
+func march_target(h: Dictionary, approach_allowed := true) -> Dictionary:
 	if h.get("item_hidden",false) or h.get("item_disarm",false): return {}
 	var best := {}
 	# Melee must notice the pack before walking straight through its front rank.
-	var limit := maxf(h.range,ALERT_RANGE)
+	var limit: float = maxf(h.range,ALERT_RANGE) if approach_allowed else h.range
 	var nearest := limit*limit
 	for u in enemies:
 		if u.hp <= 0 or u.get("item_invulnerable",false): continue
@@ -239,10 +296,12 @@ func march_target(h: Dictionary) -> Dictionary:
 func _victim(u: Dictionary) -> Dictionary:
 	var best := {}
 	var distance := INF
-	for h in party:
+	for h in command_units():
 		if h.hp<=0: continue
 		var d: float = h.pos.distance_to(u.pos)
-		if not u.boss and (h.get("item_hidden",false) or actors[h.party_index].supplies.smoked(actors[h.party_index])): continue
+		if h.get("temporary",false):
+			if u.boss and (d>ALERT_RANGE or is_blocked(u.pos,h.pos)): continue
+		elif not u.boss and (h.get("item_hidden",false) or actors[h.party_index].supplies.smoked(actors[h.party_index])): continue
 		if not u.boss and (d>Exploration.SIGHT or is_blocked(u.pos,h.pos)): continue
 		if u.get("victim",-1)==h.id: return h
 		if d < distance:
@@ -268,8 +327,8 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 		u.windup = -1.0
 		_walk(u,v.pos,u.speed,dt)
 		return
-	var actor := actors[v.party_index]
-	if u.get("item_silence",0.0)<=0 and actor._begin_threat(u):
+	var actor = View.new(self,v) if v.get("temporary",false) else actors[v.party_index]
+	if u.get("item_silence",0.0)<=0 and _start_threat(actor,u,v):
 		u.rush_contacts = {}
 		for other in actors:
 			if other != actor and other.hero.hp>0: other.item_effects.on_threat(other,u)
@@ -281,7 +340,19 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 	elif u.get("item_disarm",0.0)<=0: _attack(u,v,dt)
 
 
+func _start_threat(actor, u: Dictionary, v: Dictionary) -> bool:
+	if not v.get("temporary",false): return actor._begin_threat(u)
+	var group: Dictionary = _by_squad[u.squad_id]
+	if u.special=="" or u.next_cast>clock or group.spell_at>clock: return false
+	var skill := EnemyAI.choose(actor,u,group)
+	if skill=="": return false
+	return EnemyAI.begin(actor,u,group,_patient(u) if skill=="heal" else v,skill)
+
+
 func wound(victim: Dictionary, amount: float, label: String, spell: bool) -> void:
+	if victim.get("temporary",false):
+		Companions.wound(self,victim,amount,_attacker)
+		return
 	var runtime := actors[victim.party_index]
 	runtime._attacker = _attacker
 	runtime._hurt(amount,label,spell)
@@ -297,7 +368,9 @@ func _advance_bolts(dt: float) -> void:
 			bolt.dir = bolt.pos.direction_to(v.pos)
 			bolt.pos = bolt.pos.move_toward(v.pos,bolt.speed*dt)
 			if bolt.pos.distance_to(v.pos)>0.1: continue
-			if bolt.friendly:
+			if bolt.friendly and bolt.attacker.get("temporary",false):
+				Companions.damage(self,bolt.attacker,v,bolt.amount)
+			elif bolt.friendly:
 				actors[bolt.attacker.party_index]._resolve_hit(v,bolt.amount,false,bolt)
 			else:
 				_attacker = bolt.attacker
@@ -308,14 +381,36 @@ func _advance_bolts(dt: float) -> void:
 
 func _project_views() -> void:
 	effects.clear()
-	item_effects.summons.clear()
 	supplies.wards.clear()
 	for actor in actors:
 		effects.append_array(actor.effects)
-		item_effects.summons.append_array(actor.item_effects.summons)
 		supplies.wards.append_array(actor.supplies.wards)
 	_project_selection()
 	exploration.update(self)
+
+
+func _settle_formation() -> void:
+	# A late frontliner can push a faster backliner off an already reached
+	# slot. Let the latter settle back at walking speed after the body passes.
+	var units := command_units()
+	for h in units:
+		if not h.has("formation_goal") or h.order!="idle": continue
+		if not h.has("settle_until"): h.settle_until = clock+1.0
+		for other in units:
+			if other.order in ["move","attack_move"] and other.pos.distance_to(h.pos)<135:
+				h.settle_until = clock+1.0
+		if h.hp<=0 or h.hold or h.windup>=0 or h.stun>0 or clock>=h.settle_until:
+			h.erase("formation_goal")
+			h.erase("settle_until")
+			continue
+		var goal: Vector2 = h.formation_goal
+		if goal.distance_to(h.pos)<0.05: continue
+		var clear := true
+		for other in units:
+			if other.id!=h.id and other.hp>0 and other.pos.distance_to(goal)<34:
+				clear = false
+				break
+		if clear: h.pos = _outside(h.pos.move_toward(goal,90.0*DT),h.pos)
 
 
 func step(dt: float) -> void:
@@ -341,6 +436,8 @@ func _tick(dt: float) -> void:
 	if _active.is_empty(): _separate()
 	_advance_bolts(dt)
 	for a in actors: a.act(dt)
+	for s in item_effects.summons: Companions.step(self,s,dt)
+	_settle_formation()
 	if _dirty: _sweep()
 	_check_party()
 	if phase != "fight": return
@@ -358,8 +455,13 @@ func _tick(dt: float) -> void:
 
 func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int) -> bool:
 	if blocked() or h.hp<=0: return false
-	var a := actors[h.party_index]
+	if h.get("temporary",false) and (action not in Companions.ACTIONS or not members.has(h.id)): return false
 	if action in ["stop","guard","stance"]: return true
+	if action == "attack":
+		var foe := enemy(victim)
+		return h.stun<=0 and not foe.is_empty() and visible_at(foe.pos) and not foe.get("item_invulnerable",false)
+	if action in ["move","attack_move"]: return h.stun<=0 and point.is_finite()
+	var a := actors[h.party_index]
 	if action.begins_with("item_"):
 		var slot := int(action.get_slice("_",1))
 		if slot<0 or slot>=6: return false
@@ -370,14 +472,19 @@ func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int)
 	if action == "cast" or action.begins_with("skill_"):
 		var slot := 0 if action=="cast" else int(action.get_slice("_",1))
 		return a.can_aim(slot) and a.aim_error(slot,point,victim).is_empty()
-	if action == "attack":
-		var foe := enemy(victim)
-		return not foe.is_empty() and visible_at(foe.pos) and not foe.get("item_invulnerable",false)
-	return action in ["move","attack_move"] and point.is_finite()
+	return false
 
 
 func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim := -1) -> bool:
 	if not can_command_for(h,action,point,victim): return false
+	if action not in ["potion","mana"]:
+		h.erase("formation_goal")
+		h.erase("settle_until")
+	if h.get("temporary",false):
+		Companions.command(self,h,action,point,victim)
+		_record(h,action,point,victim)
+		if h.id == hero.id: _project_selection()
+		return true
 	var a := actors[h.party_index]
 	match action:
 		"guard","stance","stop": a.stand(action != "stop")
@@ -392,6 +499,7 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 			var slot := 0 if action == "cast" else int(action.get_slice("_",1))
 			if action.begins_with("item_"):
 				if not a.order_item(slot,point,victim): return false
+				_expire_companions()
 				# Instant item kills can level the team outside a physics tick.
 				growth.deal(party)
 			elif not a.cast_at(slot,point,victim): return false

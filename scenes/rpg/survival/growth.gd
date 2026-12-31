@@ -26,6 +26,7 @@ func share(b, source) -> void:
 
 
 func rank_after(h: Dictionary, id: int) -> int:
+	if not h.has("build"): return 0
 	if pending.is_empty() or h.hp <= 0 or id < 0 or id >= h.build.group_count: return 0
 	var need: int = h.build.next_requirement(id)
 	if need == 0 or need > pending.front(): return 0

@@ -193,7 +193,7 @@ func _orders() -> void:
 			if _view.grow(o.radius).has_point(o.pos) and b.visible_at(o.pos):
 				draw_circle(o.pos,o.radius,Color(DARK,0.65),false,3)
 				draw_circle(o.pos,o.radius,Color(GOLD,0.85),false,1)
-	for h: Dictionary in b.party:
+	for h: Dictionary in b.command_units():
 		if h.hp <= 0: continue
 		var p: Vector2 = h.pos
 		if not b.command_queue.replaces_active(h.party_index):

@@ -41,6 +41,13 @@ func visible_at(p: Vector2) -> bool:
 	return team().visible_at(p)
 
 
+func _walk(u: Dictionary, goal: Vector2, speed: float, dt: float) -> void:
+	if u.id==hero.id:
+		var world = team()
+		goal = world.Companions.waypoint(world,u,goal)
+	super(u,goal,speed,dt)
+
+
 func _shoot(u: Dictionary, target: Dictionary, amount: float, speed: float) -> void:
 	super(u,target,amount,speed)
 	bolts.back().attacker = u

@@ -68,6 +68,24 @@ func _initialize() -> void:
 	for h in b.party: h.hp = 0
 	game._process(0.05)
 	await _shot("report")
+	game.start_run("survival",3)
+	game._keyboard(KEY_ENTER)
+	b = game.battle
+	for i in 2:
+		var h: Dictionary = b.party[i]
+		h.build.claim(124 if i==0 else 115,0)
+		b.actors[i].sync_stats()
+		h.mp = h.max_mp
+		b.command_for(h,"item_0",h.pos)
+	game._process(0.15)
+	game._action(["team"])
+	game._keyboard(KEY_P)
+	game._issue("move",b.SPAWN+Vector2(315,168))
+	game._render(0)
+	await _shot("formation")
+	game._choose([b.item_effects.summons[2].party_index])
+	game._render(0)
+	await _shot("scout")
 	game.queue_free()
 	await process_frame
 	quit(1 if failed else 0)

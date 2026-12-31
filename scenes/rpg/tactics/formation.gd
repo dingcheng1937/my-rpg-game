@@ -13,7 +13,7 @@ static func destinations(battle, actors: Array, point: Vector2) -> Dictionary:
 	var occupied: Array[Vector2] = []
 	for h in group: origin += h.pos
 	origin /= group.size()
-	for h in battle.party:
+	for h in battle.command_units():
 		if h.hp <= 0 or group.has(h): continue
 		occupied.append(h.pos)
 		if h.order in ["move", "attack_move"]: occupied.append(h.goal)
@@ -57,7 +57,28 @@ static func destinations(battle, actors: Array, point: Vector2) -> Dictionary:
 		var stay := {}
 		for h in group: stay[h.id] = h.pos
 		return stay
-	return _assign(group, slots)
+	return _assign(group, slots) if group.size()<=6 else _nearby(group,slots)
+
+
+static func _nearby(group: Array, slots: Array[Vector2]) -> Dictionary:
+	# Mixed groups can exceed six. Match nearest slots in stable unit order,
+	# then remove crossing paths without enumerating subsets of the army.
+	var result := {}
+	for h in group:
+		var best := 0
+		for i in range(1,slots.size()):
+			if h.pos.distance_squared_to(slots[i]) < h.pos.distance_squared_to(slots[best]): best = i
+		result[h.id] = slots.pop_at(best)
+	for i in group.size():
+		var a: Dictionary = group[i]
+		for j in i:
+			var c: Dictionary = group[j]
+			var p: Vector2 = result[a.id]
+			var q: Vector2 = result[c.id]
+			if (a.pos-c.pos).dot(p-q)<0:
+				result[a.id] = q
+				result[c.id] = p
+	return result
 
 
 static func _free(battle, pos: Vector2, occupied: Array[Vector2]) -> bool:

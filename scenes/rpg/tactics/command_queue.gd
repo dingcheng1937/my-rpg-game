@@ -40,7 +40,7 @@ func _run(b, h: Dictionary, order: Dictionary) -> bool:
 
 func advance(b) -> void:
 	if _pending.is_empty(): return
-	for h: Dictionary in b.party:
+	for h: Dictionary in b.command_units():
 		var i: int = h.party_index
 		if not _pending.has(i): continue
 		if h.hp <= 0:

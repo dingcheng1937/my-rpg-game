@@ -26,7 +26,9 @@ signal silent_cue(kind: String, pos: Vector2, to: Vector2, value: float)
 func _init(b, member: Dictionary) -> void:
 	world = b
 	hero = member
-	loadout = member.build
+	# A temporary target still gets a threat view, but no gear can charge
+	# from a cast against it.
+	loadout = member.get("build",{"_worn":[]})
 	clock = b.clock
 	cue = b.cue
 	obstacles = b.obstacles

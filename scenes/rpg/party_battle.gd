@@ -82,9 +82,17 @@ func remaining() -> int:
 		if u.hp>0: n += 1
 	return n
 
+## The roster owns progression and defeat. A mode can add commandable units
+## without giving them party slots, builds or a vote in the defeat check.
+func command_units() -> Array[Dictionary]:
+	return party
+
+func unit_at(index: int) -> Dictionary:
+	return party[index] if index>=0 and index<party.size() else {}
+
 func visible_at(p: Vector2) -> bool:
 	if mode == "practice": return true
-	for h in party:
+	for h in command_units():
 		if h.hp > 0 and h.pos.distance_squared_to(p) <= Exploration.SIGHT*Exploration.SIGHT:
 			return true
 	return false
@@ -362,10 +370,11 @@ func _check_party() -> void:
 	phase = "lost"
 
 func _sense() -> void:
+	var scouts := command_units()
 	for group in squads:
 		if group.members[0].get("dummy",false): continue
 		var closest := INF
-		for h in party:
+		for h in scouts:
 			if h.hp<=0: continue
 			var d: float = group.home.distance_to(h.pos)
 			closest = minf(closest,d)
@@ -411,7 +420,7 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 	else: _attack(u,v,dt)
 
 func _separate() -> void:
-	var all := party + (enemies if mode=="practice" else _active)
+	var all := command_units() + (enemies if mode=="practice" else _active)
 	for i in all.size():
 		var a: Dictionary = all[i]
 		if a.hp<=0: continue
@@ -423,10 +432,15 @@ func _separate() -> void:
 			if a.id>0:
 				spacing = 80.0 if a.kind=="boss" or b.kind=="boss" else 56.0
 			elif b.id>0:
-				spacing = 64.0 if b.kind=="boss" else (54.0 if a.build.melee else 46.0)
+				var melee: bool = a.build.melee if a.has("build") else not a.ranged
+				spacing = 64.0 if b.kind=="boss" else (54.0 if melee else 46.0)
 			if dist>=spacing: continue
 			var axis: Vector2 = a.pos.direction_to(b.pos) if dist>EPS else Vector2.RIGHT
 			var push := axis*(spacing-dist)*(0.45 if a.id<=0 and b.id>0 else 0.4)
+			if mode=="survival" and b.id<=0 and (a.hold or b.hold):
+				if not a.hold and a.cast=="": a.pos = _outside(a.pos-push*2,a.pos)
+				if not b.hold and b.cast=="": b.pos = _outside(b.pos+push*2,b.pos)
+				continue
 			if a.cast=="" and (a.id>0 or b.id<=0) and not a.get("dummy",false):
 				a.pos = _outside(a.pos-push,a.pos)
 			if b.cast=="" and not b.get("dummy",false):
