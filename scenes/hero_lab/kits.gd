@@ -9,6 +9,15 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"HC92": preload("res://scenes/hero_lab/kits/hunter.gd"),
+	"U000": preload("res://scenes/hero_lab/kits/hunter.gd"),
+	"EC45": preload("res://scenes/hero_lab/kits/hunter.gd"),
+	"Ubal": preload("res://scenes/hero_lab/kits/hunter.gd"),
+	"Hvsh": preload("res://scenes/hero_lab/kits/hunter.gd"),
+	"H071": preload("res://scenes/hero_lab/kits/hunter.gd"),
+	"U00C": preload("res://scenes/hero_lab/kits/hunter.gd"),
+	"E01B": preload("res://scenes/hero_lab/kits/hunter.gd"),
+	"E002": preload("res://scenes/hero_lab/kits/hunter.gd"),
 	"E00P": preload("res://scenes/hero_lab/kits/hazard.gd"),
 	"E02J": preload("res://scenes/hero_lab/kits/hazard.gd"),
 	"N00R": preload("res://scenes/hero_lab/kits/hazard.gd"),

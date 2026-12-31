@@ -471,11 +471,13 @@ func is_night() -> bool:
 
 
 func speed(u: Dictionary) -> float:
-	return clampf((u.base.speed + stat(u, "speed")) * (1.0 + stat(u, "move")), 100, 522)
+	var limit := 2000 if stat(u,"uncapped")>0 else 522
+	return clampf((u.base.speed+stat(u,"speed"))*(1.0+stat(u,"move")),100,limit)
 
 
 func walk_step(u: Dictionary, to: Vector2, distance_left: float) -> void:
 	var next: Vector2 = u.pos.move_toward(to,distance_left)
+	if has(u,"束缚") and u.leash.distance_to(next)>275: return
 	if state.has("fence") and state.fence.until>clock and u.team==1 and not has(u,"魔免"):
 		var ring: Dictionary = state.fence
 		if (u.pos.distance_to(ring.at)<ring.radius)!=(next.distance_to(ring.at)<ring.radius): return
@@ -574,6 +576,7 @@ func _auto(u: Dictionary) -> void:
 	var hidden := [hero] if has(hero,"幽灵漫步") or has(hero,"隐身") else []
 	var v := hero if has(u,"嘲讽") and alive(hero) else nearest(u.pos, 1 - u.team,99999,hidden)
 	if has(u,"倒戈") and alive(u.turn_on): v = u.turn_on
+	if u.has("hunt"): v = u.hunt if alive(u.hunt) else {}
 	if v.is_empty(): return
 	var diff: Vector2 = v.pos - u.pos
 	u.dir = diff.normalized()
