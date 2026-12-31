@@ -9,6 +9,14 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"O00P": preload("res://scenes/hero_lab/kits/mirror.gd"),
+	"HC49": preload("res://scenes/hero_lab/kits/mirror.gd"),
+	"Ogrh": preload("res://scenes/hero_lab/kits/mirror.gd"),
+	"H00V": preload("res://scenes/hero_lab/kits/mirror.gd"),
+	"Eevi": preload("res://scenes/hero_lab/kits/mirror.gd"),
+	"U00A": preload("res://scenes/hero_lab/kits/mirror.gd"),
+	"N0MK": preload("res://scenes/hero_lab/kits/mirror.gd"),
+	"E02H": preload("res://scenes/hero_lab/kits/mirror.gd"),
 	"HC92": preload("res://scenes/hero_lab/kits/hunter.gd"),
 	"U000": preload("res://scenes/hero_lab/kits/hunter.gd"),
 	"EC45": preload("res://scenes/hero_lab/kits/hunter.gd"),
