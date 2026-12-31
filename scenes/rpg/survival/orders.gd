@@ -4,6 +4,12 @@ extends "res://scenes/rpg/tactics/command_queue.gd"
 signal accepted(unit: Dictionary, action: String, point: Vector2, target: int)
 
 
+func _in_progress(h: Dictionary) -> bool:
+	# Guard and alert have no destination. Their current swing still owns
+	# the unit until release, without turning a stationary shot into pursuit.
+	return super(h) or h.windup >= 0
+
+
 func issue(b, h: Dictionary, order: Dictionary, append: bool, frozen: bool) -> bool:
 	if b.blocked(): return false
 	if h.get("temporary",false) and order.action not in b.Companions.ACTIONS: return false

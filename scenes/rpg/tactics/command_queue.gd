@@ -15,10 +15,13 @@ func clear(index: int) -> void:
 	_pending.erase(index)
 	_replace.erase(index)
 
+func _in_progress(h: Dictionary) -> bool:
+	return h.order != "idle"
+
 func issue(b, h: Dictionary, order: Dictionary, append: bool, frozen: bool) -> bool:
 	var i: int = h.party_index
 	if h.hp <= 0 or b.phase != "fight": return false
-	var busy: bool = h.order != "idle" or _pending.has(i)
+	var busy: bool = _in_progress(h) or _pending.has(i)
 	if not frozen and not (append and busy):
 		if not _run(b,h,order): return false
 		clear(i)
@@ -46,7 +49,7 @@ func advance(b) -> void:
 		if h.hp <= 0:
 			clear(i)
 			continue
-		if h.order != "idle" and not _replace.has(i): continue
+		if _in_progress(h) and not _replace.has(i): continue
 		var commands: Array = _pending[i]
 		if h.stun > 0 and not commands.front().action in ["stop","stance"]: continue
 		_replace.erase(i)

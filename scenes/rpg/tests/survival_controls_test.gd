@@ -16,7 +16,7 @@ func _check(ok: bool, reason: String) -> void:
 
 func _initialize() -> void:
 	await process_frame
-	for test in [_timing,_release,_spells,_approach,_march,_alert]:
+	for test in [_timing,_release,_append_swing,_spells,_approach,_march,_alert]:
 		_check(test.call()==true,test.get_method()+" completed")
 	print("Survival controls: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
@@ -108,6 +108,35 @@ func _release() -> bool:
 			_check(h.attacks==1 and b.actors[index].hits==1 and u.hp<u.max_hp and b.bolts.is_empty(),"one hit follows retreat and caster switch")
 			b.step(b.DT)
 			_check(h.attacks==2 and is_equal_approx(h.released_at-fired,cycle*b.DT),"movement cannot shorten attack cycle")
+	return true
+
+
+func _append_swing() -> bool:
+	for temporary in [false,true]:
+		for paused in [false,true]:
+			var b := _range()
+			var h := b.hero
+			if temporary:
+				h = b.add_companion(b.current(),"archer",35,10)
+				h.pos = b.SPAWN
+				b.hero.pos -= Vector2.RIGHT*400
+			b.command_for(h,"guard")
+			var duration: int = ceili(h.attack_point/b.DT-0.000001) if temporary else _point(h)
+			b.step((duration-1)*b.DT)
+			_check(h.windup>0 and h.attacks==0 and h.hold,"automatic attack started")
+			var retreat := {"action":"move","point":h.pos+Vector2.DOWN*90,"target":-1}
+			b.command_queue.issue(b,h,retreat,true,paused)
+			b.step(b.DT)
+			_check(h.attacks==1 and b.bolts.size()==1 and h.hold,"Shift lets the pending arrow leave")
+			b.step(b.DT)
+			_check(h.order=="move" and h.goal==retreat.point and h.timer>0,"Shift leaves immediately after release")
+	var b := _range()
+	var h := b.hero
+	var u := b.enemies[0]
+	b.command("attack",u.pos,u.id)
+	b.command_queue.issue(b,h,{"action":"move","point":h.pos+Vector2.DOWN*90,"target":-1},true,false)
+	b.step(1.6)
+	_check(h.attacks==2 and h.order=="attack" and b.command_queue.plans_for(1).size()==1,"explicit focus continues until target falls")
 	return true
 
 
