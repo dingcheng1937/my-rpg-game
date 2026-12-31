@@ -2,7 +2,7 @@
 
 [对战场景与测试](../../scenes/frontline/README.md) · [版本清单](manifest.json) · [地图用途与归档位置](../../docs/frontline/dota-map-catalog.md) · [112 名英雄跨版本对照](catalog/dota-heroes-26-vs-683d.csv)
 
-单路对局以 **OpenDotA 6.83d Open Ver 0.1** 为基准。修改当前玩法用 `game/`，核对地图记录用 `reference/`，查文件和英雄编号用 `catalog/`。现有可玩角色为两名，其他 110 名英雄可查编号和技能入口。
+单路对局以 **OpenDotA 6.83d Open Ver 0.1** 为基准。修改当前玩法用 `game/`，核对地图记录用 `reference/`，查文件和英雄编号用 `catalog/`。首波对线支持影魔和火女。[单人对照](../../tools/dota/practice/README.md) 可用本机原图测试全部 112 名英雄。[技能表](catalog/hero-skills-683d.json) 按 6.83d 学习面板顺序记录 448 个技能入口。
 
 ## 查数据
 
