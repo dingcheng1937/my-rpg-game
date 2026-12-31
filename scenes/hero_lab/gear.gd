@@ -328,7 +328,7 @@ static func use_item(f, slot_idx: int, point := Vector2.INF, selected := {}, act
 				ally._pipe_shield = 400.0
 				f.buff(ally, "魔法护盾", 12.0)
 		"blademail":
-			f.buff(u, "尖刺外壳", 4.5, {}, 0)
+			f.buff(u, "刃甲反伤", 4.5, {}, 0)
 			f.fx("ring", u.pos, u.pos, 90, BLOOD, 0.4)
 		"shiva":
 			f.fx("ring", u.pos, u.pos, 900, ICE, 0.7)
@@ -443,7 +443,7 @@ static func on_hit(f, v: Dictionary, actual: float, source: Dictionary, kind: in
 			s.cd_until = maxf(float(s.cd_until), f.clock + 3.0)
 	if f.has(v, "灵魂燃烧") and label != "灵魂燃烧":
 		v._orchid_dmg = float(v.get("_orchid_dmg", 0.0)) + actual
-	if f.has(v, "尖刺外壳") and label != "刃甲反弹" and f.alive(source) and source != v:
+	if f.has(v, "刃甲反伤") and label != "刃甲反弹" and f.alive(source) and source != v:
 		f.hit(source, actual, "刃甲反弹", kind, v)
 	if f.has(v, "静电护盾") and label != "静电反击" and f.alive(source) and source.team != v.team and f.random.randf() < 0.20:
 		f.fx("bolt", v.pos, source.pos, 24, ICE, 0.22)

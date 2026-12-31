@@ -101,7 +101,7 @@ func run() -> void:
 	# 9. Blade Mail reflects damage without infinite recursion
 	f.hero_items = ["blademail"]
 	f.reset(450)
-	check(f.use_item(0) and f.has(f.hero, "尖刺外壳"), "blade mail active")
+	check(f.use_item(0) and f.has(f.hero, "刃甲反伤"), "blade mail active")
 	f.hit(f.hero, 200.0, "test", 0, f.dummy)
 	check(f.received == 150.0 and is_equal_approx(f.total, 150.0 * 0.75), "blade mail reflects once")
 
