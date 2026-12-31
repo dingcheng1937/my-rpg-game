@@ -9,6 +9,14 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"H00S": preload("res://scenes/hero_lab/kits/spirit.gd"),
+	"E01Y": preload("res://scenes/hero_lab/kits/spirit.gd"),
+	"N00B": preload("res://scenes/hero_lab/kits/spirit.gd"),
+	"N0M0": preload("res://scenes/hero_lab/kits/spirit.gd"),
+	"N0MU": preload("res://scenes/hero_lab/kits/spirit.gd"),
+	"N01A": preload("res://scenes/hero_lab/kits/spirit.gd"),
+	"U00P": preload("res://scenes/hero_lab/kits/spirit.gd"),
+	"H00H": preload("res://scenes/hero_lab/kits/spirit.gd"),
 	"Hblm": preload("res://scenes/hero_lab/kits/engine.gd"),
 	"Ntin": preload("res://scenes/hero_lab/kits/engine.gd"),
 	"H00K": preload("res://scenes/hero_lab/kits/engine.gd"),
