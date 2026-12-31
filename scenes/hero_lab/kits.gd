@@ -9,6 +9,14 @@ const FIRE := Color("ff8c55")
 const DARK := Color("cb85ff")
 const GOLD := Color("ffd570")
 const ROUTES := {
+	"E005": preload("res://scenes/hero_lab/kits/archer.gd"),
+	"Usyl": preload("res://scenes/hero_lab/kits/archer.gd"),
+	"Nbrn": preload("res://scenes/hero_lab/kits/archer.gd"),
+	"N0EG": preload("res://scenes/hero_lab/kits/archer.gd"),
+	"N01V": preload("res://scenes/hero_lab/kits/archer.gd"),
+	"E004": preload("res://scenes/hero_lab/kits/archer.gd"),
+	"E02N": preload("res://scenes/hero_lab/kits/archer.gd"),
+	"EC77": preload("res://scenes/hero_lab/kits/archer.gd"),
 	"Hvwd": preload("res://scenes/hero_lab/kits/tempest.gd"),
 	"Hmbr": preload("res://scenes/hero_lab/kits/tempest.gd"),
 	"Orkn": preload("res://scenes/hero_lab/kits/tempest.gd"),

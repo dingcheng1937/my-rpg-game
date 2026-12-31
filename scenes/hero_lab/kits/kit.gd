@@ -227,3 +227,41 @@ static func aura(f, tag: String, radius: float, mods: Dictionary, team := 0, dur
 	if not f.alive(f.hero): return
 	for u in f.around(f.hero.pos,radius,team):
 		f.buff(u,tag,duration,mods)
+
+
+static func consume_charge(f, skill: Dictionary, limit: int, time: float) -> void:
+	var id: String = skill.id
+	if not f.state.has(id): f.state[id] = {"stock":limit,"next":0.0}
+	var ammo: Dictionary = f.state[id]
+	if ammo.stock==limit: ammo.next = f.clock+time
+	ammo.stock -= 1
+	f.cooldowns[id] = ammo.next if ammo.stock==0 else f.clock
+	f.after(ammo.next+time*(limit-ammo.stock-1)-f.clock,func(g):
+		ammo.stock += 1
+		ammo.next += time
+		g.refresh_commands()
+	)
+
+
+static func stock(f, s: Dictionary, maximum: int) -> void:
+	var amount: int = f.state.get(s.id,{}).get("stock",maximum)
+	s.label += " ×%d" % amount
+	s.cd = 0
+
+
+static func orb(f, target: Dictionary, extra := 0.0) -> void:
+	f.hero.ready = f.clock + f.attack_period(f.hero)
+	f.strike(f.hero,target,extra)
+
+
+static func random_unit(f, pool: Array) -> Dictionary:
+	return {} if pool.is_empty() else pool[f.random.randi_range(0,pool.size()-1)]
+
+
+static func arrows(f, source: Dictionary, main: Dictionary, range_max: float, limit: int, factor := 1.0) -> void:
+	for u in f.enemies_of(source,range_max):
+		if u==main: continue
+		var power: float = f.attack_damage(source,f.random.randi_range(source.base.low,source.base.high))*factor
+		projectile(f,source.pos,u,1000,GOLD,func(g,v): g.hit(v,power,"分裂攻击",1,source))
+		limit -= 1
+		if limit<=0: break
