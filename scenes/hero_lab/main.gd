@@ -13,9 +13,9 @@ const Symbols := preload("res://scenes/hero_lab/symbols.gd")
 const Art := preload("res://scenes/frontline/opening_art.gd")
 const SFX := {
 	"cast": preload("res://Audio/Sounds/Magic & Skill/Magic1.wav"),
-	"hit": preload("res://Audio/Sounds/Hit & Impact/Hit2.wav"),
-	"heavy": preload("res://Audio/Sounds/Hit & Impact/Impact3.wav"),
-	"stun": preload("res://Audio/Sounds/Hit & Impact/Impact3.wav"),
+	"hit": preload("res://Audio/Sounds/Hit & Impact/Hit1.wav"),
+	"heavy": preload("res://Audio/Sounds/Hit & Impact/Impact2.wav"),
+	"stun": preload("res://Audio/Sounds/Hit & Impact/Impact2.wav"),
 	"heal": preload("res://Audio/Sounds/Magic & Skill/Heal.wav"),
 }
 const FIELD := Rect2(304, 161, 960, 278)
