@@ -3,6 +3,7 @@ extends "res://scenes/hero_lab/paint.gd"
 const Arena := preload("res://scenes/frontline/arena.gd")
 const Art := preload("res://scenes/frontline/opening_art.gd")
 const Book := preload("res://scenes/hero_lab/book.gd")
+const Costumes := preload("res://scenes/hero_lab/costumes.gd")
 const PIXELS := {"Nfir":"wind_hunter", "H004":"ninja_mage", "H000":"khan"}
 const CLASSIC := {"Nfir":"影魔", "H004":"火女", "H000":"半人马酋长"}
 var opening := true
@@ -32,6 +33,13 @@ func screen(p: Vector2) -> Vector2:
 
 func world(p: Vector2) -> Vector2:
 	return (p - size * Vector2(0.5, 0.60)) / zoom / Vector2(1, 0.68) + focus
+
+
+static func figure(id: String, pose := "") -> Texture2D:
+	if PIXELS.has(id):
+		if id=="H000" and pose in ["cast","out"]: pose = ""
+		return Art.sprite(PIXELS[id],pose)
+	return Costumes.sprite(id,pose)
 
 
 func _draw() -> void:
@@ -129,21 +137,12 @@ func _actor(u: Dictionary, major: bool) -> void:
 	draw_arc(Vector2.ZERO, scale_px*0.42, 0, TAU, 45, accent, 3, true)
 	draw_set_transform(Vector2.ZERO)
 	var is_hero: bool = u.player or u.kind in ["地卜师","幻象"]
-	if not is_hero or PIXELS.has(u.code):
-		var key: String = PIXELS[u.code] if is_hero else "outrunner"
-		if key in ["khan","outrunner"] and pose in ["cast","out"]: pose = ""
-		var tex := Art.sprite(key, pose)
-		draw_picture(tex, Rect2(px.x-scale_px/2,px.y-scale_px+5,scale_px,scale_px), tint, u.dir.x < 0)
-	else:
-		var shade: Color = ACCENT[Book.HEROES[u.code].attribute]
-		var badge := px - Vector2(0,scale_px*0.46)
-		diamond(badge, scale_px*0.50, DARK)
-		diamond(badge, scale_px*0.465, shade)
-		diamond(badge, scale_px*0.445, shade.darkened(0.7))
-		if reference.icons.has(u.code):
-			draw_picture(reference.icons[u.code],Rect2(badge.x-22,badge.y-22,44,44),tint)
-		else:
-			center(Rect2(badge.x-25,badge.y-24,50,48),u.name.left(1),28,shade,true)
+	var tex := figure(u.code,pose) if is_hero else Art.sprite("outrunner")
+	if is_hero and not PIXELS.has(u.code): scale_px = 88 if major else 56
+	if u.kind == "幻象": tint = Color("95cbffbb")
+	if game.has(u,"隐身") or game.has(u,"幽灵漫步"): tint.a *= 0.55
+	if game.has(u,"吹起"): px.y -= 23
+	draw_picture(tex, Rect2(px.x-scale_px/2,px.y-scale_px+7,scale_px,scale_px), tint, u.dir.x < 0)
 	if not game.alive(u):
 		center(Rect2(px.x-48,px.y-60,96,28),"已倒下",16,RED,true)
 		return
@@ -185,6 +184,7 @@ func _actor(u: Dictionary, major: bool) -> void:
 			status.append(tag + suffix)
 		if not status.is_empty():
 			var strip := Rect2(x-8, at.y+22, 188, 22)
+			if game.pack and u==game.hero: strip.position.x += 28
 			panel(strip, Color(DARK,0.82))
 			center(strip, "  ".join(status.slice(-2)), 13, GOLD)
 	else:

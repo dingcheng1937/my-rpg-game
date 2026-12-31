@@ -343,10 +343,8 @@ func _roster() -> void:
 			panel(row,Color("23363e"))
 		if reference.icons.has(id):
 			draw_picture(reference.icons[id],Rect2(35,y+5,28,28))
-		elif id in ["Nfir","H004","H000"]:
-			draw_picture(Art.sprite(Stage.PIXELS[id]),Rect2(31,y,36,35))
 		else:
-			crest(Vector2(48,y+19),entry.attribute,15)
+			draw_picture(Stage.figure(id,"portrait" if id=="H00U" else ""),Rect2(30,y,38,38))
 		write(73,y+25,entry.name,16,GREEN if id == selected else WHITE,139)
 		write(217,y+24,entry.team,13,MUTED,44,HORIZONTAL_ALIGNMENT_RIGHT)
 		buttons.append({"rect":row,"action":"hero","value":id})
