@@ -17,6 +17,7 @@ var bought: float
 var countered: bool
 var activated: bool
 var armored := false
+var returning := false
 var arrival: int
 var healing_target := {}
 var first_map: Array = []
@@ -47,6 +48,7 @@ func _play(id: int) -> bool:
 	countered = false
 	activated = false
 	armored = false
+	returning = false
 	arrival = 0
 	healing_target = {}
 	var b := Battle.new(SEED)
@@ -71,6 +73,7 @@ func _play(id: int) -> bool:
 		Book.ALL[id].name,Items.title(equipment),bought,boxes,arrival,b.clock,b.kills,countered,activated])
 	_check(b.growth.picks==b.loadout.level-1,"one pick per level")
 	_check(armored and bought>0 and bought<180 and boxes>0,"armor and route item funded before pursuit")
+	_check(b.rests>=1,"replenish by returning to the fire on foot")
 	_check(activated and countered,"equipment used and healer interrupted")
 	_check(b.phase=="fight" and b.defeated_hunts==1 and b.boss_kills==1,"cleared whole pursuit, still fighting")
 	return true
@@ -141,11 +144,36 @@ func _prepare(b: Battle) -> void:
 
 
 func _seek_camps(b: Battle) -> bool:
-	return b.clock<=164
+	return b.rests<2 and b.clock<145
+
+
+func _return_to_fire(b: Battle) -> bool:
+	# Two outings leave time to walk back and replenish potions before
+	# the warning. The party must still deal with ambushes on the way.
+	if b.boss_count>0:
+		returning = false
+		return false
+	if not returning and b.clock<164 and bought>0:
+		returning = (b.clock>=60+70*b.rests and not b.in_combat) or b._living().size()<b.party.size()
+	if not returning: return false
+	if b.rest():
+		b.select_member(0)
+		returning = false
+		return true
+	for a in b.actors:
+		var h: Dictionary = a.hero
+		if h.hp<=0 or h.stun>0: continue
+		if a.potion_cd<=0 and h.hp<h.max_hp*0.75 and h.potions: b.command_for(h,"potion")
+		if h.pos.distance_to(b.FIRE_POS)>92:
+			if not a.moving or a.destination.distance_to(b.FIRE_POS)>92:
+				b.command_for(h,"move",b.FIRE_POS+b._offset(h.party_index)*0.55)
+		elif b.in_combat: return false
+	return true
 
 
 func _orders(b: Battle) -> void:
-	var roaming := _seek_camps(b)
+	if _return_to_fire(b): return
+	var roaming := not returning and _seek_camps(b)
 	var origin: Vector2 = b.hero.pos
 	var foe := {}
 	var best := INF

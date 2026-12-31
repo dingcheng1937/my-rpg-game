@@ -72,6 +72,11 @@ static func _bivouac(f, p: Vector2) -> void:
 	f._gem(lamp, 10, Color("ff852e"))
 	f._gem(lamp, 7, Color("ffda52"))
 	f._gem(lamp, 4, Color("fffcc4"))
+	fire_ring(f,p)
+	fire_pit(f,p)
+
+
+static func fire_ring(f, p: Vector2) -> void:
 	# The broken ring marks the exact rest range, independent of selection.
 	var r: float = f.b.FIRE_RADIUS
 	var safe: bool = f.b.fire_safe() if f.b.mode == "defense" else f.b.rest_blocker().is_empty()
@@ -86,6 +91,9 @@ static func _bivouac(f, p: Vector2) -> void:
 			var tip := p + Vector2.from_angle(angle)*r
 			f._gem(tip,7,SHADE)
 			f._gem(tip,5,light)
+
+
+static func fire_pit(f, p: Vector2) -> void:
 	# Pixel art fire pit, drawn in a three-pixel grid.
 	f.draw_set_transform(p,0,Vector2(3,3))
 	var t: float = floorf(f._time*14.0)/14.0

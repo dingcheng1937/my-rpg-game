@@ -76,6 +76,9 @@ func action_at(p: Vector2) -> Array:
 		"abandon":
 			if ACCEPT.has_point(p): return ["reset"]
 			if CANCEL.has_point(p): return ["back"]
+		"rest":
+			if ACCEPT.has_point(p): return ["confirm_rest"]
+			if CANCEL.has_point(p): return ["back"]
 		"result":
 			if AGAIN.has_point(p): return ["reset"]
 		"rescue":
@@ -121,6 +124,7 @@ func _draw() -> void:
 		"help": _manual(b)
 		"bindings": game.bindings.draw(self)
 		"abandon": _confirm_reset()
+		"rest": _rest(b)
 		"rescue": _revive(b)
 		"result": _report(b)
 
@@ -345,12 +349,23 @@ func _manual(b) -> void:
 		_plate(Rect2(x,y-17,142,34),INK,RIM)
 		_label(lines[i][0],x+71,y,14,GOLD,true)
 		_label(lines[i][1],x+277,y,15,IVORY)
-	_label("脱战后按 K 换槽，按 L 切换 6 倍速。遇敌或收到追兵预警时自动恢复正常速度。",640,501,16,MINT)
+	_label("脱战重置技能冷却。L 快进赶路，预警时自动减速。全员回到火圈后按 J 休整、复活。",640,501,16,MINT)
 	_button(ABANDON,"放弃本局")
 	_button(SOUND,"音效已关闭" if game._muted else "音效已开启")
 	_button(BINDINGS,"键位与镜头")
 	_primary(CONTINUE,"继续    Esc")
 	_label("种子 %d     ·     最佳生存 %s" % [b.seed_used,_duration(game.best)],640,615,13,MIST)
+
+
+func _rest(b) -> void:
+	_frame(Rect2(330,191,620,294))
+	_label("在篝火旁休整？",640,242,27,IVORY,true)
+	var fallen: int = b.party.size()-b._living().size()
+	_label("复活 %d 人，回满生命和法力，各类药剂补至两瓶。" % fallen,640,298,18,MINT)
+	_label("清空英雄指令，保留装备、等级和营地进度。",640,334,16,MIST)
+	_label("追兵出发时间不变   ·   还剩 "+_duration(maxi(0,ceili(b.next_boss_at-b.clock))),640,369,17,AMBER,true)
+	_button(CANCEL,"返回    Esc")
+	_primary(ACCEPT,"休整    Enter")
 
 
 func _confirm_reset() -> void:

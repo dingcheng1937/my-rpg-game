@@ -128,7 +128,17 @@ func _draw_aim() -> void:
 	_draw_hunt_aim()
 
 
+func _landmarks() -> void:
+	if not _view.grow(175).has_point(b.FIRE_POS): return
+	# Keep the formation centre clear. The pit sits inside the actual
+	# rest radius, on the side opposite the ranged starting positions.
+	JourneyArt.fire_ring(self,b.FIRE_POS)
+	JourneyArt.fire_pit(self,b.FIRE_POS+Vector2(83,72))
+
+
 func _event_labels() -> void:
+	if _view.has_point(b.FIRE_POS) and not b.in_combat and get_parent().panel.is_empty():
+		_waypoint(b.FIRE_POS+Vector2(81,109),"篝火  J",GOLD)
 	# An opening objective and drops persist through hero/camera changes.
 	if b.cleared_squads == 0 and not b.squads.is_empty():
 		var camp: Dictionary = b.squads.front()

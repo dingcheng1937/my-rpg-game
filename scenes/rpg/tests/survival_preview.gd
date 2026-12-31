@@ -18,6 +18,9 @@ func _initialize() -> void:
 	await _shot("start")
 	game._keyboard(KEY_ENTER)
 	await _shot("battle")
+	game._keyboard(KEY_J)
+	await _shot("rest")
+	game._keyboard(KEY_ESCAPE)
 	game._keyboard(KEY_TAB)
 	game.cursor = b.enemies.front().pos+game.field.position
 	game._keyboard(KEY_Q)

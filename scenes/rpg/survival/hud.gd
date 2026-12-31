@@ -15,7 +15,8 @@ const ALLY := Rect2(370,75,110,36)
 const MARCH := Rect2(490,75,88,36)
 const STOP := Rect2(583,75,82,36)
 const HOLD_POS := Rect2(670,75,82,36)
-const PLANNING := Rect2(763,75,202,36)
+const FIRE := Rect2(757,75,94,36)
+const PLANNING := Rect2(856,75,112,36)
 const WARNING := Rect2(977,75,288,36)
 const TRAVEL := Rect2(1130,75,135,36)
 const THREAT_HINTS := {"heal":"治疗 · 打断","rush":"冲锋 · 侧移","snipe":"狙击 · 找掩体","curse":"魔爆 · 离圈","slam":"重击 · 离圈"}
@@ -59,6 +60,7 @@ func action_at(p: Vector2) -> Array:
 	if MARCH.has_point(p): return ["attack_aim"]
 	if STOP.has_point(p): return ["stop"]
 	if HOLD_POS.has_point(p): return ["stance"]
+	if FIRE.has_point(p): return ["fire"]
 	if game.tactical_pause and PLANNING.has_point(p): return ["tactical_pause"]
 	if game.battle.incoming!=Vector2.ZERO and WARNING.has_point(p): return ["warning"]
 	if NEXT.has_point(p): return ["camp"]
@@ -230,9 +232,18 @@ func _actions(b) -> void:
 				_label("%.1f" % b.current().potion_cd,p.x,p.y,16,IVORY,true)
 
 
+func map_target(b, point: Vector2) -> Vector2:
+	if _map_pos(map_region(b),b.FIRE_POS).distance_to(point)<5.0: return b.FIRE_POS
+	return super(b,point)
+
+
 func _map(b) -> void:
 	super(b)
 	var area := map_region(b)
+	var home := _map_pos(area,b.FIRE_POS)
+	draw_circle(home,6.0,INK)
+	_gem(home,5,AMBER)
+	_gem(home,3,IVORY)
 	for s in b.item_effects.summons:
 		var at := _map_pos(area,s.pos)
 		_gem(at,3,GOLD if s.id==b.hero.id else MINT)
@@ -309,9 +320,12 @@ func _guide_strip(b) -> void:
 		_plate(box,Color("39292b") if active else Color(INK,0.9),color if active or _hover(box) else RIM)
 		var caption := "攻击  A" if box==MARCH else ("收手  S" if box==STOP else "守位  H")
 		_label(caption,box.get_center().x,93,14,color,true)
+	var ready: bool = b.rest_blocker().is_empty()
+	_plate(FIRE,Color(INK,0.90),GOLD if _hover(FIRE) else RIM)
+	_label("篝火  J",804,93,14,GOLD if ready else MIST,true)
 	if game.tactical_pause:
 		_plate(PLANNING,INK,GOLD)
-		_label("暂停布令  ·  Shift 追加",864,93,15,GOLD,true)
+		_label("布令中  P",912,93,15,GOLD,true)
 	if b.incoming != Vector2.ZERO:
 		_plate(WARNING,Color("351f25"),RED)
 		_label("追兵将从%s来袭    ·    %d 秒" % [_bearing(b.hero.pos,b.incoming),
@@ -378,6 +392,8 @@ func _prompt(b) -> void:
 	if _hover(MARCH): hint = "A 后左键点地    ·    沿途遇敌就打，清完继续前进"
 	if _hover(STOP): hint = "S 取消移动和未出手的攻击或施法    ·    随后恢复警戒"
 	if _hover(HOLD_POS): hint = "H 守住当前位置    ·    只攻击射程内的敌人"
+	if _hover(FIRE):
+		hint = "全队恢复、复活阵亡队友、补至两瓶药剂" if b.rest_blocker().is_empty() else b.rest_blocker()+"    ·    点击查看篝火"
 	if _hover(NEXT): hint = "点击查看目标    ·    空格回到主控"
 	if b.boss_count>0:
 		for i in b.boss_count:

@@ -7,6 +7,10 @@ const Orders = preload("res://scenes/rpg/survival/orders.gd")
 const Companions = preload("res://scenes/rpg/survival/companions.gd")
 const WARNING_SECONDS := 12.0
 const TRAVEL_SPEED := 6
+const FIRE_RADIUS := 144.0
+const FIRE_POS := Groups.SPAWN
+var rests := 0
+var _fought := false
 var actors: Array[Member] = []
 var growth: Growth
 var seed_used: int
@@ -174,6 +178,7 @@ func can_speed_up() -> bool:
 func credit(member: Member, u: Dictionary, group: Dictionary) -> void:
 	if not _by_id.has(u.id): return
 	_dirty = true
+	_fought = true
 	_by_id.erase(u.id)
 	if u.get("dominated",false): return
 	kills += 1
@@ -209,12 +214,60 @@ func _sweep() -> void:
 			_reward_count += 1
 			notice.emit("追兵已肃清  ·  继续探索")
 		else: _queue_respawn(group)
-		for h in party:
-			if h.hp <= 0: continue
-			Core.restore(h, h.max_hp*0.055)
-			Core.restore(h, h.max_mp*0.12, true)
-			if cleared_squads % 3 == 0:
-				for j in 2: h.build.potions[j] += 1
+
+
+func _unsafe() -> bool:
+	if boss_count>0 or not bolts.is_empty(): return true
+	for g in squads:
+		if g.active: return true
+	for a in actors:
+		if a.has_pending_damage(): return true
+	for s in item_effects.summons:
+		if s.hp>0 and s.windup>=0: return true
+	return false
+
+
+func _resolve_encounter() -> void:
+	# Skill refresh is a single edge after contact, never a per-frame
+	# cooldown bypass for casting in an empty clearing. Include instant kills.
+	if not _fought and not _active.is_empty(): _fought = true
+	in_combat = _unsafe()
+	if in_combat or not _fought: return
+	for a in actors:
+		if a.hero.hp>0: a.spells.refresh(a)
+	_fought = false
+
+
+func away_from_fire() -> Dictionary:
+	for h in party:
+		if h.hp>0 and h.pos.distance_to(FIRE_POS)>FIRE_RADIUS: return h
+	return {}
+
+
+func rest_blocker() -> String:
+	if blocked() or _living().is_empty(): return "小队暂时无法休整"
+	if boss_count>0: return "仍有追兵，清完随从才能休整"
+	if in_combat or _unsafe(): return "尚未脱战，等待攻击和持续伤害结清"
+	var away := away_from_fire()
+	if not away.is_empty(): return "F%d %s 尚未回到篝火圈内" % [away.party_index+1,away.name]
+	for a in actors:
+		if a.hero.hp>0 and a.hero.order=="channel": return "等待队员完成引导"
+	return ""
+
+
+func rest() -> bool:
+	if not rest_blocker().is_empty(): return false
+	rests += 1
+	fast_travel = false
+	for a in actors:
+		var i: int = a.hero.party_index
+		command_queue.clear(i)
+		a.rest_at(FIRE_POS+_offset(i))
+	_separate()
+	_project_views()
+	cue.emit("heal",FIRE_POS,FIRE_POS,0.0)
+	notice.emit("篝火休整完毕  ·  全队已恢复，追兵出发时间不变")
+	return true
 
 
 func _living() -> Array[Dictionary]:
@@ -517,7 +570,7 @@ func _tick(dt: float) -> void:
 	if _dirty: _sweep()
 	_check_party()
 	if phase != "fight": return
-	in_combat = not _active.is_empty()
+	_resolve_encounter()
 	if _reward_count>0:
 		rescues = mini(_reward_count,party.size()-_living().size())
 		_reward_count = 0

@@ -316,7 +316,7 @@ func _back() -> void:
 		"library":
 			if chosen >= 0: chosen = -1
 			else: _show("")
-		"help": _show("")
+		"help","rest": _show("")
 		"bindings":
 			bindings.message = ""
 			if bindings.capture>=0: bindings.capture = -1
@@ -343,6 +343,10 @@ func _menu_action(action: Array) -> void:
 			_show("")
 			_notify(_opening_hint("survival"))
 		"reset": start_run("survival",initial_size)
+		"confirm_rest":
+			_show("")
+			if not battle.rest(): _notify(battle.rest_blocker())
+			_render(0.0)
 		"abandon": _show("abandon")
 		"sound":
 			_muted = not _muted
@@ -420,7 +424,7 @@ func _prime(slot: int) -> void:
 	else:
 		var id: int = h.build.gear[slot-4]
 		if id < 0 or not Items.active(id):
-			_notify("装备位空缺  ·  按 B 穿戴或按 G 合成" if id < 0 else "被动装备  ·  穿戴即生效")
+			_notify("装备位空缺  ·  按 B 穿戴或按 G 购买" if id < 0 else "被动装备  ·  穿戴即生效")
 			return
 		if Items.target(id) == "self":
 			_personal("item_%d" % (slot-4),h.pos,-1,_shift)
@@ -437,6 +441,14 @@ func _action(action: Array) -> void:
 	if battle.blocked(): return
 	match action[0]:
 		"help": _show("help")
+		"fire":
+			var reason: String = battle.rest_blocker()
+			if reason.is_empty():
+				_show("rest")
+			else:
+				_following = false
+				_pan(VIEW.get_center()-battle.FIRE_POS)
+				_notify(reason+"    ·    右键金色火圈归队，路上照常计时")
 		"library":
 			if _hero_selected(): _show("library")
 		"travel":
@@ -488,6 +500,8 @@ func _menu_key(key: Key) -> void:
 			elif key>=KEY_F1 and key<KEY_F1+battle.party.size(): _action(["role",int(key)-KEY_F1])
 		"result":
 			if key in [KEY_ENTER,KEY_KP_ENTER]: _action(["reset"])
+		"rest":
+			if key in [KEY_ENTER,KEY_KP_ENTER]: _action(["confirm_rest"])
 		"rescue":
 			if n >= 0 and n < battle.party.size(): _action(["rescue",n])
 		"draft":
@@ -534,6 +548,7 @@ func _keyboard(key: Key) -> void:
 			KEY_G: _open_gear("forge")
 			KEY_K: _action(["library"])
 			KEY_L: _action(["travel"])
+			KEY_J: _action(["fire"])
 			KEY_D: _action(["potion"])
 			KEY_T: _action(["mana"])
 			KEY_SPACE,KEY_P,KEY_TAB,KEY_H,KEY_S: super(key)

@@ -4,6 +4,14 @@ extends "res://scenes/hunt/item_effects.gd"
 const AID_RADIUS := 260.0
 
 
+func pending_damage() -> bool:
+	for u in _affected.values():
+		if u.hp<=0: continue
+		for key in ["poison","urn","cyclone","orchid"]:
+			if key in u.afflictions: return true
+	return false
+
+
 func _summon(b, kind: String, power: float, duration: float) -> void:
 	summons.append(b.team().add_companion(b,kind,power,duration))
 

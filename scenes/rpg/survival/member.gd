@@ -246,6 +246,37 @@ func die() -> void:
 	project_order()
 
 
+func use_potion(i: int) -> bool:
+	if i in [0,1] and loadout.potions[i]<=0:
+		return _reject("药剂已用完  ·  回篝火按 J 休整，或在背包分解装备")
+	return super(i)
+
+
+func has_pending_damage() -> bool:
+	if not magic.effects.is_empty() or not magic.flights.is_empty() or item_effects.pending_damage(): return true
+	return hero.hp>0 and (hero.cast!="" or hero.windup>=0)
+
+
+func rest_at(point: Vector2) -> void:
+	if hero.hp<=0:
+		revive(point)
+		hero.pos = point
+	stop()
+	halted = false
+	hero.stun = 0.0
+	hero.erase("formation_goal")
+	hero.erase("settle_until")
+	target_id = -1
+	destination = hero.pos
+	potion_cd = 0.0
+	for i in loadout.potions.size(): loadout.potions[i] = maxi(2,loadout.potions[i])
+	spells.refresh(self)
+	sync_stats()
+	hero.hp = hero.max_hp
+	hero.mp = hero.max_mp
+	project_order()
+
+
 func revive(near: Vector2) -> void:
 	hero.pos = _outside(near+Vector2.LEFT*48,near)
 	hero.stun = 0.0
