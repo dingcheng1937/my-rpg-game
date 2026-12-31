@@ -1,4 +1,7 @@
 extends RefCounted
+
+const Core = preload("res://combat/core.gd")
+var combat_core := Core.new()
 ## One match. Positions refer to feet. Team 0 advances right, team 1 left, team 2 guards camps.
 signal cue(kind: String, pos: Vector2, dest: Vector2, amount: float)
 signal audio(kind: String)
@@ -707,7 +710,7 @@ func _casting(u: Dictionary, dt: float) -> bool:
 		u.cast_upgrade = u.scepter
 		if s.target == "ground" and visible_to(0,u):
 			cue.emit("seal_aim" if u.team == 0 else "enemy_seal_aim",u.cast_pos,Vector2.ZERO,s.radius)
-	u.cast_left = maxf(0,u.cast_left - dt)
+	Core.tick_status(u, "cast_left", dt)
 	u.cast_progress = 1.0 - u.cast_left / s.windup
 	if u.cast_left > 0.00001: return true
 	if u.mp < cost_for(u,i) or (s.target == "enemy" and u.cast_upgrade != u.scepter):
@@ -725,8 +728,7 @@ func _release(u: Dictionary, slot: int, pos: Vector2, target: Dictionary) -> voi
 	var cd := cooldowns if player else rival_cooldowns
 	var from := center(u)
 	var strength := _power_for(u,slot)
-	u.mp -= cost_for(u,slot)
-	cd[slot] = Skills.value(u,slot,"cd")
+	combat_core.release(u, cd, slot, cost_for(u,slot), Skills.value(u,slot,"cd"))
 	u.fired += 1
 	u.recovery = Skills.HEROES[u.hero_id].backswing
 	u.swing_time = u.recovery
@@ -874,9 +876,9 @@ func _hero_step(dt: float) -> void:
 		return
 	_hurt_left = maxf(0.0,_hurt_left - dt)
 	if at_base() and _hurt_left == 0:
-		hero.hp = minf(hero.max_hp, hero.hp + dt * hero.max_hp * FIELD.base_hp_rate)
-		hero.mp = minf(hero.max_mp, hero.mp + dt * hero.max_mp * FIELD.base_mp_rate)
-	hero.mp = minf(hero.max_mp, hero.mp + dt * hero.regen)
+		Core.restore(hero, dt * hero.max_hp * FIELD.base_hp_rate)
+		Core.restore(hero, dt * hero.max_mp * FIELD.base_mp_rate, true)
+	Core.restore(hero, dt * hero.regen, true)
 	if hero.stun > 0 or _casting(hero,dt): return
 	if recall_left > 0:
 		recall_left = maxf(0, recall_left - dt)
@@ -951,7 +953,7 @@ func _unit_step(u: Dictionary, dt: float) -> void:
 		if visitor.is_empty():
 			u.windup = -1.0
 			_walk(u,u.home,dt)
-			u.hp = minf(u.max_hp,u.hp + u.max_hp * 0.24 * dt)
+			Core.restore(u, u.max_hp * 0.24 * dt)
 		elif u.pos.distance_to(visitor.pos) > u.range:
 			u.windup = -1.0
 			_walk(u,visitor.pos,dt)
@@ -1021,17 +1023,9 @@ func _attack(u: Dictionary, v: Dictionary, dt: float) -> void:
 	if u.timer > 0: return
 	if u.kind == "hero" and v.kind == "hero" and u.windup < 0: _draw_aggro(u)
 	var windup: float = u.get("attack_point",minf(u.period * 0.3,0.26))
-	u.windup = maxf(0, u.windup) + dt / windup
-	if u.windup < (0.999999 if first_wave else 1.0): return
-	u.windup = -1.0
 	var period: float = u.period / (1.1 if u.kind != "hero" and u.drum_buff > 0 else 1.0)
-	u.timer = period - windup
-	if first_wave:
-		# The tick on which the lockout ends is also the first wind-up tick.
-		# Quantize the whole period once, so repeated 25-tick attacks stay 85
-		# ticks apart at 120 IAS rather than gaining a tick on every shot.
-		var release_ticks := ceili(windup/dt - 0.000001)
-		u.timer = (ceili(period/dt - 0.000001) - release_ticks + 1) * dt
+	# The opening quantizes the entire cycle. Continuous lanes use seconds.
+	if not Core.attack(u, dt, windup, period, 0.999999 if first_wave else 1.0, first_wave): return
 	u.swing_left = u.swing_time
 	var amount: float = _attack_damage(u,v) * (Skills.NOVA_DAMAGE_FACTOR if u.slow > 0 else 1.0)
 	if first_wave and u.kind == "hero":
@@ -1081,19 +1075,21 @@ func _damage(source: Dictionary, v: Dictionary, amount: float, spell := false, p
 	var deny: bool = v.team == source.team
 	if deny and (spell or not can_deny(source,v)): return
 	if v.team == 2 and not first_wave and (source.kind != "hero" or not _in_camp(v,source.team)): return
+	var rule := Core.Mitigation.RAW
+	var defense := 0.0
 	if spell:
 		if v.building or v.kind == "siege": return
 		if v.kind == "hero" and not pure:
 			if v.immune > 0: return
-			amount *= 1.0 - v.resistance
+			rule = Core.Mitigation.RESISTANCE
+			defense = v.resistance
 	else:
 		if v.kind == "hero" and not source.get("building",false):
 			if v.evasion > 0 and _roll.randf() < v.evasion: return
 			amount = maxf(0.0,amount - v.block)
-		var armor := armor_of(v)
-		amount *= (1.0 / (1.0 + 0.06 * armor)) if armor >= 0.0 else 2.0 - pow(0.94,-armor)
-	amount = minf(amount,v.hp)
-	v.hp = maxf(0,v.hp - amount)
+		rule = Core.Mitigation.SIGNED_ARMOR
+		defense = armor_of(v)
+	amount = combat_core.damage(v, amount, rule, defense)
 	v.flash = 1.0
 	var pos := center(v)
 	if visible_to(0,v): cue.emit("hit",pos,Vector2.ZERO,0.0)
@@ -1109,7 +1105,7 @@ func _damage(source: Dictionary, v: Dictionary, amount: float, spell := false, p
 		if source.team == 0 and visible_to(0,v):
 			cue.emit("magic" if spell else "damage",pos,Vector2.ZERO,amount)
 		if source.hp > 0 and not v.building:
-			source.hp = minf(source.max_hp,source.hp + amount * (source.spell_leech if spell else source.leech))
+			Core.restore(source, amount * (source.spell_leech if spell else source.leech))
 	if v.hp == 0: _death(v,source)
 
 
@@ -1279,9 +1275,9 @@ func _rival_step(dt: float) -> void:
 		return
 	_rival_hurt = maxf(0.0,_rival_hurt - dt)
 	if rival.pos.distance_squared_to(cores[1].pos) <= BASE_RANGE_SQ and _rival_hurt == 0:
-		rival.hp = minf(rival.max_hp,rival.hp + dt * rival.max_hp * FIELD.base_hp_rate)
-		rival.mp = minf(rival.max_mp,rival.mp + dt * rival.max_mp * FIELD.base_mp_rate)
-	rival.mp = minf(rival.max_mp,rival.mp + dt * rival.regen)
+		Core.restore(rival, dt * rival.max_hp * FIELD.base_hp_rate)
+		Core.restore(rival, dt * rival.max_mp * FIELD.base_mp_rate, true)
+	Core.restore(rival, dt * rival.regen, true)
 	if rival.stun > 0:
 		rival_state = "眩晕"
 		return
@@ -1296,18 +1292,18 @@ func _buffs(u: Dictionary, dt: float) -> void:
 	u.bkb_left = maxf(0.0,u.bkb_left-dt)
 	u.shield_left = maxf(0.0,u.shield_left-dt)
 	u.drum_cd = maxf(0.0,u.drum_cd-dt)
-	u.immune = maxf(0.0,u.immune-dt)
+	Core.tick_status(u, "immune", dt)
 	u.buyback_penalty = maxf(0.0,u.buyback_penalty-dt)
-	if u.hp > 0: u.hp = minf(u.max_hp,u.hp + u.hp_regen * dt)
+	if u.hp > 0: Core.restore(u, u.hp_regen * dt)
 	_deliver(u,dt)
-	u.recovery = maxf(0,u.recovery-dt)
+	Core.tick_status(u, "recovery", dt)
 	if u.stack_left > 0:
 		u.stack_left = maxf(0,u.stack_left-dt)
 		if u.stack_left == 0:
 			u.stacks = 0
 			_refresh_stats(u)
 	if u.slow > 0:
-		u.slow = maxf(0,u.slow-dt)
+		Core.tick_status(u, "slow", dt)
 		if u.slow == 0: _refresh_stats(u)
 
 
@@ -1333,9 +1329,8 @@ func step(dt: float) -> void:
 		passive_paid += income
 	if rival.buyback_penalty <= 0: rival_coins += income
 	_world_step(dt)
-	for i in 4:
-		cooldowns[i] = maxf(0, cooldowns[i] - dt)
-		rival_cooldowns[i] = maxf(0, rival_cooldowns[i] - dt)
+	Core.tick_cooldowns(cooldowns, dt)
+	Core.tick_cooldowns(rival_cooldowns, dt)
 	_buffs(hero,dt)
 	_buffs(rival,dt)
 	for u in units:
@@ -1343,12 +1338,12 @@ func step(dt: float) -> void:
 		if u.drum_buff > 0:
 			u.drum_buff = maxf(0,u.drum_buff-dt)
 			if u.kind == "hero" and u.drum_buff == 0: _refresh_stats(u)
-		u.timer = maxf(0, u.timer - dt)
+		Core.tick_status(u, "timer", dt)
 		u.swing_left = maxf(0.0,u.swing_left - dt)
 		u.aggro = maxf(0, u.aggro - dt)
 		u.flash = maxf(0, u.flash - 6 * dt)
-		u.stun = maxf(0, u.stun - dt)
-		if u.kind != "hero": u.slow = maxf(0,u.slow-dt)
+		Core.tick_status(u, "stun", dt)
+		if u.kind != "hero": Core.tick_status(u, "slow", dt)
 	# In the opening, a newly released projectile begins travelling on the next tick.
 	if first_wave:
 		_spell_step(dt)

@@ -203,7 +203,7 @@ func _world_step(dt: float) -> void:
 			u.shred_left -= dt
 			if u.shred_left <= 0.00001: u.shred = 0
 		if u.kind != "hero":
-			u.hp = minf(u.max_hp,u.hp + OPEN[u.kind].hp_regen * dt)
+			Core.restore(u, OPEN[u.kind].hp_regen * dt)
 		if u.team == 2: u.stomp_cd = maxf(0.0,u.stomp_cd-dt)
 	for cds in [cooldowns,rival_cooldowns]:
 		for i in 4:
@@ -333,7 +333,7 @@ func _should_stomp(u: Dictionary) -> bool:
 func _stomp(u: Dictionary) -> void:
 	u.stomp_left = -1.0
 	u.stomp_cd = STOMP.cooldown
-	u.mp -= STOMP.cost
+	Core.spend(u, STOMP.cost)
 	u.fired += 1
 	u.swing_left = u.swing_time
 	if visible_to(0,u):
