@@ -46,7 +46,7 @@ func _types() -> void:
 	_select_click(game.hud._member(3,6).get_center(),true)
 	_check(game.selected==[3] and not game._following and b.party[3].pos+game.field.position==game.VIEW.get_center(),"double portrait centers distant hero")
 	_key(KEY_F1)
-	_key(KEY_SPACE)
+	_key(KEY_HOME)
 	b.party[1].build.claim(115,0)
 	b.actors[1].sync_stats()
 	b.party[1].mp = b.party[1].max_mp
@@ -93,7 +93,7 @@ func _groups() -> void:
 func _aiming() -> void:
 	var b = game.battle
 	_key(KEY_F1)
-	_key(KEY_SPACE)
+	_key(KEY_HOME)
 	_key(KEY_A)
 	_select_click(_body(b.party[1]),true)
 	_check(game.selected==[0] and not game.attack_aim and b.party[0].order=="attack_move","A target has priority over type selection")

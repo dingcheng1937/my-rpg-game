@@ -43,7 +43,7 @@ func _clock_and_camera() -> void:
 	game._process(b.DT)
 	var g: Dictionary = b.squads.back()
 	_check(g.boss and g.wave==1 and is_equal_approx(g.departure,180.0),"first pursuit leaves on time")
-	_key(KEY_SPACE)
+	_key(KEY_HOME)
 	var camera: Vector2 = game.field.position
 	var selected: Array = game.selected.duplicate()
 	_click(game.hud._hunt_box(0))

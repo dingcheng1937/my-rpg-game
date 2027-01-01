@@ -77,7 +77,7 @@
 606 l1202,668 r654,324
 634 l1190,662 r640,334
 676 r640,334
-686 J Enter Space
+686 J Enter Home
 688 l1196,656 r639,329
 694 F2 E
 698 F1 Q l622,352
@@ -168,8 +168,8 @@
 1418 r640,334
 1426 L
 # Return to camp and face the first patrol.
-1440 J Enter Space L
-1470 P l1121,93 Space P
+1440 J Enter Home L
+1470 P l1121,93 Home P
 1614 l1203,655 r628,346
 1628 F2 E F3 Q l523,396
 1636 1 r578,373
@@ -180,7 +180,7 @@
 1697 L
 1698 r194,575
 # Regroup and face the second patrol.
-1702 J Enter Space L
+1702 J Enter Home L
 2112 l1179,654 r626,336
 2124 F3 Q l738,388
 2126 F2 E
@@ -199,5 +199,5 @@
 2235 L
 2236 F3 D
 # Hold through the third patrol, then restart.
-2247 1 H Space
+2247 1 H Home
 2760 Enter

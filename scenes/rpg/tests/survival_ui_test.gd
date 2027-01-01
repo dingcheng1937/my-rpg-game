@@ -134,7 +134,7 @@ func _entry() -> bool:
 	_check(game.panel=="" and game.battle==b,"cancel abandon")
 	_click(game.hud.NEXT)
 	_check(not game._following,"pan to nearest camp")
-	_key(KEY_SPACE)
+	_key(KEY_HOME)
 	_check(game._following and b.hero.pos+game.field.position==game.VIEW.get_center(),"restore follow")
 	return true
 
@@ -191,7 +191,7 @@ func _camera() -> bool:
 	_check(b.hero==b.party[2] and game.field.position==old,"first tap leaves the camera alone")
 	_key(KEY_F3)
 	_check(b.hero.pos+game.field.position==game.VIEW.get_center() and not game._following,"double tap centers once")
-	_key(KEY_SPACE)
+	_key(KEY_HOME)
 	_key(KEY_F2)
 	old = game.field.position
 	game._process(0.04)

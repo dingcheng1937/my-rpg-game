@@ -197,7 +197,7 @@ func _start(b) -> void:
 	if game.unlocked and 0 in b.roster:
 		_button(ALT,"Tab  术士 · "+("烬光阵" if game.seal else "炎潮"))
 	else:
-		_label("右键下令  ·  P 暂停",356,438,15,MIST)
+		_label("右键下令  ·  空格时停",356,438,15,MIST)
 	_primary(BEGIN,"出发     Enter")
 	_label("最佳生存   "+(_duration(game.best) if game.best>0 else "尚无记录"),266,548,13,GOLD)
 
@@ -366,13 +366,13 @@ func _manual(b) -> void:
 		["框选  /  Ctrl A","框选或全选，双击选同屏同类"],
 		["Tab  /  F1 – F6","组内轮换  /  单按选人，双按回中"],
 		["Ctrl 数字  /  数字","编队或召回，Shift 数字追加"],
-		["P  /  Shift","暂停布令  /  追加指令"],
+		["空格或 P  /  Shift","时停或继续  /  追加指令"],
 		["S  /  H","取消前摇  /  守位攻击，不追击"],
 		[" ".join(game.bindings.names(0,4)),"主控施法，右键取消瞄准"],
 		[" ".join(game.bindings.names(4,6)),"主控使用对应槽的装备"],
 		["D  /  T  /  F","血药  /  蓝药  /  主控近取"],
 		["B  /  G  /  K","背包  /  商店  /  技能库"],
-		["中键  /  空格","拖图或边缘推屏  /  跟随主控"],
+		["中键  /  Home","拖图或边缘推屏  /  跟随主控"],
 		["小地图","左键查看，右键指挥前往"]]
 	for i in lines.size():
 		var x := 221+433*floori(i/6.0)

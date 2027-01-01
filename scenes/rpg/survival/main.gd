@@ -593,7 +593,7 @@ func _action(action: Array) -> void:
 			if not goal.is_empty():
 				_following = false
 				_pan(VIEW.get_center()-goal.pos)
-				_notify("按空格回到主控")
+				_notify("按 Home 回到主控")
 		_: super(action)
 
 
@@ -637,7 +637,14 @@ func _keyboard(key: Key) -> void:
 		_menu_key(key)
 		return
 	if battle.blocked(): return
-	if not held.is_empty() and key not in [KEY_SHIFT,KEY_CTRL,KEY_P]:
+	# Only the battlefield toggles time. Menus and the native shop search
+	# have already consumed their keys. Keep a lifted item or aim intact.
+	if key in [KEY_SPACE,KEY_P]:
+		_last_select = -1
+		_map_drag = false
+		_action(["tactical_pause"])
+		return
+	if not held.is_empty() and key not in [KEY_SHIFT,KEY_CTRL]:
 		held = {}
 		if key==KEY_ESCAPE: return
 	if key != _last_select and key not in [KEY_SHIFT,KEY_CTRL]: _last_select = -1
@@ -670,7 +677,8 @@ func _keyboard(key: Key) -> void:
 			KEY_J: _action(["fire"])
 			KEY_D: _action(["potion"])
 			KEY_T: _action(["mana"])
-			KEY_SPACE,KEY_P,KEY_TAB,KEY_H,KEY_S: super(key)
+			KEY_HOME: _focus()
+			KEY_TAB,KEY_H,KEY_S: super(key)
 
 
 func _grab(slot: int, right: bool, append: bool) -> void:

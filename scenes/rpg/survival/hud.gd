@@ -153,7 +153,7 @@ func _top(b) -> void:
 	_label(str(b.kills),883,30,18,IVORY,true)
 	_label("首领",942,30,15,MIST)
 	_label(str(b.boss_kills),987,30,18,RED,true)
-	_button(PAUSE_RECT,"继续  P" if game.tactical_pause else "暂停  P",true,game.tactical_pause)
+	_button(PAUSE_RECT,"继续  空格" if game.tactical_pause else "时停  空格",true,game.tactical_pause)
 	_button(GUIDE,"帮助  Esc")
 
 
@@ -355,7 +355,7 @@ func _guide_strip(b) -> void:
 	for key in [NEXT,HOME,ALLY]:
 		_plate(key,Color(INK,0.90),GOLD if _hover(key) else RIM)
 	_label(title,130,93,15,RED if target.get("boss",false) else GOLD,true)
-	_label("回中  空格",307,93,14,MIST,true)
+	_label("回中  Home",307,93,14,MIST,true)
 	_label("全选  Ctrl A",425,93,14,MINT,true)
 	for box: Rect2 in [MARCH,STOP,HOLD_POS]:
 		var active: bool = (box == MARCH and game.attack_aim) or (box == HOLD_POS and b.hero.hold)
@@ -368,7 +368,7 @@ func _guide_strip(b) -> void:
 	_label("篝火  J",804,93,14,GOLD if ready else MIST,true)
 	if game.tactical_pause:
 		_plate(PLANNING,INK,GOLD)
-		_label("布令中  P",912,93,15,GOLD,true)
+		_label("时停布令中",912,93,15,GOLD,true)
 	if b.incoming != Vector2.ZERO:
 		_plate(WARNING,Color("351f25"),RED)
 		_label("%s将从%s来袭    ·    %d 秒" % [b.next_captain().name,_bearing(b.hero.pos,b.incoming),
@@ -521,7 +521,7 @@ func _prompt(b) -> void:
 		hint = "右键  ·  %s 前往" % b.Loot.label(b.hero)
 		hint += "拾取"+Items.title(source.piece.item) if source.has("piece") else "开箱"
 	elif not b.loot.nearest(b).is_empty() and hint.is_empty(): hint = "F  拾取主控附近的高亮物品    ·    右键可走近拾取"
-	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    按 P 同时执行"
+	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    再按空格或 P 同时执行"
 	elif hint.is_empty() and b.order_log.is_empty(): hint = "右键移动或集火    ·    Tab 切换主控    ·    %s 施法" % _ability_key(0)
 	if _hover(MAP): hint = "左键确认攻击移动    ·    右键取消" if game.attack_aim else "左键拖动查看  ·  右键前往       铜点营地  ·  金色宝箱  ·  红色追兵"
 	if _hover(MARCH): hint = "A 后左键点地    ·    沿途遇敌就打，清完继续前进"
@@ -529,7 +529,10 @@ func _prompt(b) -> void:
 	if _hover(HOLD_POS): hint = "H 守住当前位置    ·    只攻击射程内的敌人"
 	if _hover(FIRE):
 		hint = "全队恢复、复活阵亡队友、补至两瓶药剂" if b.rest_blocker().is_empty() else b.rest_blocker()+"    ·    点击查看篝火"
-	if _hover(NEXT): hint = "点击查看目标    ·    空格回到主控"
+	if _hover(NEXT): hint = "点击查看目标    ·    Home 回到主控"
+	if _hover(HOME): hint = "Home 回中并跟随主控    ·    双击头像可单次定位"
+	if _hover(PAUSE_RECT) or (game.tactical_pause and _hover(PLANNING)):
+		hint = "空格或 P 时停布令    ·    再按一次恢复行动"
 	if b.boss_count>0:
 		var n := 0
 		for g in b.squads:
