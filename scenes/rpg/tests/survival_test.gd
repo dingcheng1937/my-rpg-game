@@ -44,7 +44,8 @@ func _opening() -> bool:
 	_check(b.hero.party_index==0 and b.party[2].build.skill_rank(id)==1 and b.party[1].build.skill_rank(id)==0,"only the recipient learns")
 	var chest := b.chests[0].id as int
 	b.hero.pos = b.chests[0].pos
-	_check(b.open_chest(chest).get("cards",[]).size()==3 and b.open_chest(chest).is_empty(),"one claim")
+	_check(b.open_chest(chest).get("cards",[]).size()==3 and b.open_chest(chest).is_empty(),"only one draft")
+	_check(not b.loot.claim(b,0).is_empty() and b.loot.claim(b,0).is_empty() and b.chests.is_empty(),"one claim")
 	b.clock += 31
 	b.step(0.1)
 	_check(b.squads.size()==37 and b._pending.is_empty(),"respawn")

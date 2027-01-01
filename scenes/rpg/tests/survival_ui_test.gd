@@ -321,9 +321,14 @@ func _opening() -> bool:
 	_check(game.panel=="" and b.party[2].build.learned_rank(hand[0])==1 and b.growth.picks==1,"clicked recipient gets skill")
 	var drop: Dictionary = b.chests.front()
 	b.party[1].pos = drop.pos
+	_key(KEY_F1)
+	b.hero.pos = drop.pos+Vector2.RIGHT*120
 	var count: int = b.loadout.bag.size()
 	_key(KEY_F)
-	_check(game.gear.visible and not game.gear._offers.is_empty(),"distant member collects chest")
+	_check(not game.gear.visible and b.chests.size()==1,"F cannot borrow a distant party member's pickup range")
+	_key(KEY_F2)
+	_key(KEY_F)
+	_check(game.gear.visible and not game.gear._offers.is_empty() and game.gear._data==b.party[1].build,"nearby primary opens own draft")
 	_click(game.gear._stow(0))
 	_check(not game.gear.visible and b.chests.is_empty() and b.loadout.bag.size()==count+1,"stow reward once")
 	_key(KEY_F)
@@ -364,6 +369,7 @@ func _travel() -> bool:
 
 
 func _sockets() -> bool:
+	_key(KEY_F1)
 	var b = game.battle
 	var l = b.loadout
 	for id in [Book.LEAP,Book.HUSH,Book.WAVE]:

@@ -7,7 +7,6 @@ var step := 0
 var inputs := 0
 var waves := 0
 var incoming := false
-var chests := 0
 var sales := 0
 var gear := []
 var cooldowns := {}
@@ -54,7 +53,6 @@ func _observe(game) -> void:
 		history.clear()
 		watching.clear()
 		cooldowns.clear()
-		chests = 0
 		sales = 0
 		activations = 0
 		print("Replay scene ",game.panel," ",b.clock," gold=",b.loadout.gold," picks=",b.growth.picks,
@@ -98,7 +96,7 @@ func _observe(game) -> void:
 			potions += a.hero.potions_used
 			interrupts += a.interrupts
 		print("Replay wipe %.2f " % b.clock,"alive=",b._living().size()," level=",b.loadout.level,
-			" picks=",b.growth.picks," kills=",b.kills," chests=",chests," sales=",sales," rests=",b.rests,
+			" picks=",b.growth.picks," kills=",b.kills," chests=",b.loot.claimed," sales=",sales," rests=",b.rests,
 			" potions=",potions," activations=",activations," interrupts=",interrupts," cleared=",b.defeated_hunts)
 		for record in history:
 			print("Replay captain ",record.hero," spells=",record.spells," cleared=%.2f" % record.cleared_at)
@@ -126,10 +124,8 @@ func play(game) -> bool:
 		for i in range(1,events.size()):
 			var run = game.battle
 			var before: int = run.loadout.gold
-			var box: bool = game.gear.visible and not game.gear._offers.is_empty()
 			if not feed(game.get_viewport(),events[i]): return false
 			inputs += 1
-			if box and not game.gear.visible: chests += 1
 			if run.loadout.gold>before: sales += 1
 			_observe(game)
 	print("Replay complete ",inputs," inputs, ",step," steps, panel=",game.panel," team_hp=",_health(game.battle))

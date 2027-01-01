@@ -47,8 +47,8 @@ func _run_to_result() -> bool:
 	_click(b.chests[0].pos+game.field.position,true)
 	for t in 60:
 		game._process(0.1)
-		if not b.nearest_chest().is_empty(): break
-	_key(KEY_F)
+		if game.gear.visible: break
+	_check(game.gear.visible and game.gear._offers.size()==3,"right-click walks to the chest and opens it without F")
 	if not game.gear.visible: return false
 	_click(game.gear._stow(0))
 	_check(b.chests.is_empty() and not game.gear.visible,"walk to chest and stow the reward")

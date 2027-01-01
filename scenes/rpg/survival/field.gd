@@ -10,6 +10,9 @@ var _diamond := Markers.diamond()
 var _mote := Markers.mote(GOLD)
 var _rings := {}
 var _offsets: Array[Vector2] = []
+var loot_labels := {}
+var _highlight := -1
+var _pointed := -1
 
 
 # Changing the departure roster only replaces the actors. Reuse this
@@ -82,7 +85,82 @@ func _ready() -> void:
 func bind(battle) -> void:
 	art.clear()
 	marks.clear()
+	loot_labels.clear()
 	super(battle)
+
+
+func loot_at(point: Vector2) -> Dictionary:
+	if b.chests.is_empty(): return {}
+	# Labels are placed around bodies. A click on an enemy itself always
+	# focuses it, even when it is standing on the requested chest.
+	for id in loot_labels:
+		if not loot_labels[id].has_point(point): continue
+		var source: Dictionary = b.loot.find(b,id)
+		if not source.is_empty() and b.visible_at(source.pos): return source
+	if b.pick(point)>=0: return {}
+	var nearest := {}
+	var distance := INF
+	for source in b.chests:
+		var size := 64.0 if source.boss else 48.0
+		var center: Vector2 = source.pos-Vector2(0,size/2-5)
+		if not Rect2(center-Vector2.ONE*size/2,Vector2.ONE*size).has_point(point): continue
+		var d := center.distance_squared_to(point)
+		if d<distance and b.visible_at(source.pos):
+			nearest = source
+			distance = d
+	return nearest
+
+
+func _chest(chest: Dictionary, _near: bool) -> void:
+	var p: Vector2 = chest.pos.round()
+	var size := 64.0 if chest.boss else 48.0
+	var phase: float = _time*3.8+chest.id
+	var body := Rect2(p-Vector2(size*0.5,size-5),Vector2.ONE*size)
+	var image := LARGE if chest.tier>=2 else SMALL
+	var region := Rect2(0,0,16,image.get_height())
+	var tint: Color = LOOT_COLORS[chest.tier]
+	draw_circle(body.get_center(),size*0.8,Color(tint,0.12))
+	_ring(p,size*0.61,tint)
+	if chest.id==_highlight: _ring(p,size*0.72,Color.WHITE)
+	var floating := body
+	floating.position.y -= roundf(sin(phase)*2)
+	draw_texture_rect_region(image,floating.grow(3),region,Color(DARK,0.85))
+	draw_texture_rect_region(image,floating,region)
+	for i in 6:
+		var t := fposmod(phase*0.23+i/6.0,1.0)
+		_gem(p+Vector2(sin(phase+i*3.6)*size*0.58,-t*size*1.5),3,Color(tint,sin(PI*t)))
+	_reserve_loot(chest,body,119)
+
+
+func _reserve_loot(source: Dictionary, body: Rect2, width: int) -> void:
+	_occupied.append(body)
+	if not _view.has_point(body.get_center()) or _map.has_point(body.get_center()): return
+	var home := Rect2(source.pos.x-width*0.5,body.position.y-28,width,24)
+	loot_labels[source.id] = _place_label(home)
+
+
+func _loot_names() -> void:
+	# Reserve before health bars, paint after sprites. The same rectangles
+	# serve the click path even when several drops share a single position.
+	var labels := []
+	for id in loot_labels:
+		var source: Dictionary = b.loot.find(b,id)
+		var box: Rect2 = loot_labels[id]
+		var title := "Lv.%d %s" % [source.level,"首领箱" if source.boss else "宝箱"]
+		var tint: Color = LOOT_COLORS[source.tier]
+		labels.append([id,box,title,tint])
+		var point: Vector2 = source.pos-Vector2(0,25)
+		if box.get_center().distance_to(point)>70:
+			draw_line(point,box.get_center(),Color(DARK,0.8),3.0)
+			draw_line(point,box.get_center(),Color(tint,0.8))
+	for label in labels:
+		var box: Rect2 = label[1]
+		var ready: bool = label[0]==_highlight
+		var tint: Color = GOLD if ready else label[3]
+		var edge := GOLD if ready else (AQUA if label[0]==_pointed else Color(tint,0.6))
+		draw_rect(box,Color(DARK,0.97))
+		draw_rect(box,edge,false,1.5)
+		_text(box.get_center(),("F  " if ready else "")+label[2],tint,14)
 
 
 func confirm(unit: Dictionary, action: String, point: Vector2, target: int) -> void:
@@ -116,6 +194,10 @@ func advance(dt: float) -> void:
 
 func _orders() -> void:
 	super()
+	if not b.chests.is_empty():
+		_occupied.append(Rect2(Vector2(0,70)-position,Vector2(1280,45)))
+		for u in _units:
+			if u.id<=0: _occupied.append(Rect2(_ground_pos(u)-Vector2(37,83),Vector2(74,87)))
 	var preview: bool = not b.hero.get("temporary",false) and b.hero.hp>0 and b.hero.id<=0 \
 		and b.loadout.slots.any(func(id): return id in Book.RAZES) and aim_slot<0 and get_parent().panel.is_empty()
 	art.ground(self,preview,get_parent().bindings.names(0,4) if preview else [])
@@ -176,8 +258,13 @@ func _reticle(at: Vector2, radius: float, tint: Color) -> void:
 
 
 func _draw() -> void:
+	if b!=null:
+		_pointed = get_parent()._pointed_loot().get("id",-1)
+		_highlight = b.loot.nearest(b,_pointed).get("id",-1)
+	loot_labels.clear()
 	super()
 	if b == null: return
+	_loot_names()
 	for mark in marks:
 		var target: Dictionary = b.enemy(mark.target)
 		var locked: bool = not target.is_empty() and b.visible_at(target.pos)

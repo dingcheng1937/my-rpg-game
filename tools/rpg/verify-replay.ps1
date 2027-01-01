@@ -43,7 +43,8 @@ foreach ($line in @(
     'Replay wave 540.00 影魔 hidden=true level=11 items=[136, 73, 59, 61, 58, 31]',
     'Replay captain 影魔 spells=["远影压", "中影压", "近影压"]',
     'Replay captain 火女 spells=["光击阵", "龙破斩", "神灭斩"',
-    'Replay complete 581 inputs, 2760 steps, panel=start'
+    'alive=0 level=13 picks=12 kills=74 chests=21 sales=21 rests=3 potions=19 activations=3 interrupts=1 cleared=2',
+    'Replay complete 610 inputs, 2760 steps, panel=start'
 )) {
     if (!$full.Contains($line)) { throw "Missing release checkpoint $line" }
 }

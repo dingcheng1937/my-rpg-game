@@ -7,6 +7,7 @@ const TeamItems = preload("res://scenes/rpg/survival/party_items.gd")
 var _party: WeakRef
 var _resume_alert := false
 var _item_order := {}
+var delivery := {}
 
 
 func _setup_world() -> void:
@@ -112,7 +113,7 @@ func _take_wound(amount: float, source: String, spell: bool, normal: bool) -> vo
 
 func _retaliate(attacker: Dictionary) -> void:
 	# Being hit must never steal a manual move, hold, cast or queued order.
-	if hero.hold or moving or chasing or halted or hero.windup >= 0: return
+	if hero.hold or moving or chasing or halted or hero.windup >= 0 or not delivery.is_empty(): return
 	if hero.cast != "" or not approach.is_empty() or not queued_cast.is_empty() or not _item_order.is_empty(): return
 	if not team().command_queue.plans_for(hero.party_index).is_empty(): return
 	if attacker.hp <= 0 or not visible_at(attacker.pos) or hero.get("item_hidden",false): return
@@ -122,10 +123,25 @@ func _retaliate(attacker: Dictionary) -> void:
 
 
 func stop() -> void:
+	end_delivery()
 	super()
 	_resume_alert = false
 	hero.hold = false
 	_item_order.clear()
+
+
+func open_chest(id: int) -> Dictionary:
+	# Members share the chest array. Never pop it via single-hero Hunt.
+	if team().hero.id!=hero.id: return {}
+	return team().loot.open(team(),self,id)
+
+
+func end_delivery() -> void:
+	if delivery.is_empty(): return
+	delivery = {}
+	destination = hero.pos
+	hero.moving = false
+	project_order()
 
 
 func stand(hold: bool) -> void:
@@ -144,6 +160,7 @@ func move_to(point: Vector2) -> void:
 
 
 func pursue(id: int) -> void:
+	end_delivery()
 	# A new target cancels an unreleased spell. Repeated clicks on the same
 	# enemy still go through the shared attack-progress check.
 	if hero.cast != "" or not queued_cast.is_empty() or not approach.is_empty() or not _item_order.is_empty(): stop()
@@ -229,6 +246,10 @@ func advance_status(dt: float) -> void:
 func act(dt: float) -> void:
 	magic.advance(self,dt)
 	if hero.hp <= 0: return
+	if not delivery.is_empty():
+		team().loot.advance(team(),self,dt)
+		project_order()
+		return
 	if not _item_order.is_empty():
 		_approach_item(dt)
 		project_order()
@@ -266,7 +287,10 @@ func project_order() -> void:
 	hero.potions = loadout.potions[0]
 	hero.potion_left = potion_cd
 	hero.stopped = halted
-	if not _item_order.is_empty():
+	if not delivery.is_empty():
+		hero.order = "move"
+		hero.goal = delivery.point
+	elif not _item_order.is_empty():
 		hero.order = "cast"
 		hero.goal = _item_order.point
 	elif not approach.is_empty() or hero.cast != "" or not queued_cast.is_empty():

@@ -4,6 +4,16 @@ extends "res://scenes/rpg/tactics/command_queue.gd"
 signal accepted(unit: Dictionary, action: String, point: Vector2, target: int)
 
 
+func cancel_pickups(id: int) -> void:
+	for i in _pending.keys():
+		var plans: Array = _pending[i]
+		for j in range(plans.size()-1,-1,-1):
+			if plans[j].action in ["pickup","collect"] and plans[j].target==id:
+				if j==0: _replace.erase(i)
+				plans.remove_at(j)
+		if plans.is_empty(): clear(i)
+
+
 func _in_progress(h: Dictionary) -> bool:
 	# Guard and alert have no destination. Their current swing still owns
 	# the unit until release, without turning a stationary shot into pursuit.

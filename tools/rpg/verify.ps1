@@ -128,6 +128,7 @@ if ($Survival) {
     $resources += 'rpg/survival/main.gdc','rpg/survival/hud.gdc','rpg/survival/dialogs.gdc',
         'rpg/survival/field.gdc','rpg/survival/battle.gdc','rpg/survival/member.gdc',
         'rpg/survival/party_items.gdc','rpg/survival/orders.gdc','rpg/survival/growth.gdc',
+        'rpg/survival/loot.gdc','rpg/survival/gear_panel.gdc',
         'rpg/survival/wilds.gdc','rpg/survival/team_magic.gdc','rpg/survival/replay.gdc',
         'hunt/classic/arsenal.gdc','hunt/classic/encounters.gdc','hunt/classic/battle_art.gdc',
         'hunt/hero_profiles.gdc','hunt/gear_panel.gdc','hunt/forge_panel.gdc','hunt/loadout.gdc',

@@ -471,7 +471,9 @@ func _prompt(b) -> void:
 		if i<4 and VIEW.has_point(game.cursor):
 			var reason: String = b.current().aim_error(i,game.cursor-game.field.position,game.field.hover_id)
 			if not reason.is_empty(): hint = title+"  ·  "+reason+"    右键取消"
-	elif not b.nearest_chest().is_empty() and hint.is_empty(): hint = "F  开启附近宝箱    ·    任选一件战利品"
+	elif (hint.is_empty() or hint==game._opening_hint("survival")) and not b.hero.get("temporary",false) and not game._pointed_loot().is_empty():
+		hint = "右键  ·  %s 前往开箱" % b.Loot.label(b.hero)
+	elif not b.nearest_chest().is_empty() and hint.is_empty(): hint = "F  开启主控附近的高亮宝箱    ·    任选一件战利品"
 	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    按 P 同时执行"
 	elif hint.is_empty() and b.order_log.is_empty(): hint = "右键移动或集火    ·    Tab 切换主控    ·    %s 施法" % _ability_key(0)
 	if _hover(MAP): hint = "左键确认攻击移动    ·    右键取消" if game.attack_aim else "左键拖动查看  ·  右键前往       铜点营地  ·  金色宝箱  ·  红色追兵"
@@ -519,7 +521,7 @@ func _prompt(b) -> void:
 			_tip(Items.title(id),l.item_description(id),info,GOLD)
 			return
 		if _hover(_quick(i)):
-			hint = ["共享背包  ·  穿戴给当前主控","为%s购买装备  ·  可用金币补齐缺件" % b.hero.name,"查看已学技能  ·  脱战后可换槽","任意队员靠近宝箱即可开启","为主控恢复生命","为主控恢复法力"][i]
+			hint = ["共享背包  ·  穿戴给当前主控","为%s购买装备  ·  可用金币补齐缺件" % b.hero.name,"查看已学技能  ·  脱战后可换槽","只开主控可及的高亮宝箱  ·  右键宝箱走近","为主控恢复生命","为主控恢复法力"][i]
 	if game.aim_slot<0 and not game.attack_aim and game.field.hover_id>0 and action_at(game.cursor).is_empty():
 		var foe: Dictionary = b.enemy(game.field.hover_id)
 		if not foe.is_empty() and foe.hp>0 and b.visible_at(foe.pos):

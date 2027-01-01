@@ -4,7 +4,7 @@ extends "res://scenes/rpg/tactics/tactics.gd"
 const Survival = preload("res://scenes/rpg/survival/battle.gd")
 const SurvivalHud = preload("res://scenes/rpg/survival/dialogs.gd")
 const SurvivalField = preload("res://scenes/rpg/survival/field.gd")
-const Gear = preload("res://scenes/hunt/gear_panel.gd")
+const Gear = preload("res://scenes/rpg/survival/gear_panel.gd")
 const Book = Survival.Book
 const Items = Survival.Items
 const Replay = preload("res://scenes/rpg/survival/replay.gd")
@@ -160,8 +160,10 @@ func _focus() -> void:
 
 func _acknowledge(h: Dictionary, action: String, point: Vector2, target: int) -> void:
 	if toast==_opening_hint("survival"): toast = ""
+	if action in ["pickup","collect"]:
+		_notify(Survival.Loot.label(h)+(" 已排队开箱" if tactical_pause else " 前往开箱"))
 	if not tactical_pause or action in ["stance","stop","potion","mana"]:
-		field.confirm(h,action,point,target)
+		field.confirm(h,action,point,-1 if action in ["pickup","collect"] else target)
 	var now := Time.get_ticks_msec()
 	if _muted or now-_clicked_at < 85: return
 	_clicked_at = now
@@ -302,7 +304,15 @@ func _check_events() -> void:
 		if panel != "rescue": _show("rescue")
 	elif not battle.growth.choices.is_empty():
 		if panel != "draft": _show("draft")
-	elif panel in ["rescue","draft"]: _show("")
+	else:
+		if panel in ["rescue","draft"]: _show("")
+		if not tactical_pause: battle.loot.resolve(battle)
+		if not gear.visible and not battle.loot.opened.is_empty():
+			var opened: Dictionary = battle.loot.opened
+			var chest: Dictionary = opened.source
+			_show("")
+			gear.view_member(opened.owner)
+			gear.open_chest(gear._data,chest.cards,chest.tier,chest.level)
 
 
 func _process(dt: float) -> void:
@@ -317,29 +327,50 @@ func _process(dt: float) -> void:
 	_check_events()
 
 
+func _pointed_loot() -> Dictionary:
+	if not VIEW.has_point(cursor) or Hud.MAP.has_point(cursor) or not hud.action_at(cursor).is_empty(): return {}
+	return field.loot_at(cursor-field.position)
+
+
+func nearby_loot() -> Dictionary:
+	return battle.loot.nearest(battle,_pointed_loot().get("id",-1))
+
+
 func _open_gear(kind: String) -> void:
 	if not _hero_selected(): return
-	var chest := {}
 	if kind == "chest":
-		var near: Dictionary = battle.nearest_chest()
+		var near := nearby_loot()
 		if near.is_empty():
-			_notify("靠近宝箱后按 F，任意队员都能开箱")
+			_notify("主控附近没有宝箱    ·    右键宝箱可走近开启")
 			return
-		chest = battle.open_chest(near.id)
-		if chest.is_empty(): return
+		if tactical_pause or _shift:
+			_personal("collect",near.pos,near.id,_shift)
+		elif not battle.open_chest(near.id).is_empty():
+			_check_events()
+		return
 	_show("")
-	gear.recipient = battle.hero.name.right(2)
-	if battle.roster.count(battle.roster[battle.hero.party_index])>1:
-		gear.recipient = "F%d %s" % [battle.hero.party_index+1,gear.recipient]
+	gear.view_member(battle.hero.party_index)
 	match kind:
-		"chest": gear.open_chest(battle.loadout,chest.cards,chest.tier,chest.level)
 		"forge": gear.open_forge(battle.loadout)
 		_: gear.open_inventory(battle.loadout)
 
 
+func received(result: Dictionary) -> void:
+	var who := Survival.Loot.label(battle.party[result.owner])
+	var title := Items.title(result.item)
+	if result.slot<0:
+		_notify("%s  ·  %s已入包，未装备    ·    B 查看" % [who,title])
+	else:
+		_notify("%s  ·  %s已装备到 %s 格" % [who,title,gear.gear_keys[result.slot]]+("，旧物入包" if result.replaced else ""))
+	_render(0.0)
+
+
 func _close_gear() -> void:
-	battle.current().sync_stats()
-	battle.current().project_order()
+	battle.loot.close(battle)
+	for a in battle.actors:
+		if a.hero.hp<=0: continue
+		a.sync_stats()
+		a.project_order()
 	_shift = false
 	_ctrl = false
 	_render(0.0)
@@ -662,6 +693,11 @@ func _input(event: InputEvent) -> void:
 				return
 			if _dragging: return
 			var on_map := Hud.MAP.has_point(cursor)
+			if right and box_start==Vector2.INF and not battle.blocked():
+				var source := _pointed_loot()
+				if not source.is_empty():
+					_personal("pickup",source.pos,source.id,_shift or event.shift_pressed)
+					return
 			if left and not attack_aim and aim_slot<0 and VIEW.has_point(cursor) and (_ctrl or event.ctrl_pressed or event.double_click):
 				if _select_kind(cursor,_shift or event.shift_pressed): return
 			if left and attack_aim and (VIEW.has_point(cursor) or on_map):

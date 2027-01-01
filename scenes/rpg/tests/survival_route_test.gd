@@ -123,15 +123,34 @@ func _prepare(b: Battle) -> void:
 			armored = true
 			tank.sync_stats()
 	var l = b.party[owner].build
-	var chest := b.nearest_chest()
+	# Explicitly select the closest eligible hero for F, then restore the
+	# commander. As before, the route stows every choice in the shared bag.
+	var chest := {}
+	var distance := INF
+	var picker := -1
+	for a in b.actors:
+		if a.hero.hp<=0: continue
+		var near := a.nearest_chest()
+		if near.is_empty(): continue
+		var d: float = a.hero.pos.distance_to(near.pos)
+		if d<distance:
+			distance = d
+			picker = a.hero.party_index
+			chest = near
 	if chest.is_empty(): return
+	var lead: int = b.hero.party_index
+	b.select_member(picker)
 	chest = b.open_chest(chest.id)
+	b.select_member(lead)
 	if chest.is_empty(): return
-	boxes += 1
 	var item: int = chest.cards[0]
 	for option in chest.cards:
 		if Items.price(option)>Items.price(item): item = option
-	l.claim(item,-1,true)
+	if b.loot.claim(b,chest.cards.find(item),b.Loot.BAG).is_empty():
+		_check(false,"claim for selected picker")
+		b.loot.close(b)
+		return
+	boxes += 1
 	if bought>=0: return
 	# Use the shop's default protection so both routes keep the same armor.
 	var quote: Dictionary = l.offer(equipment)

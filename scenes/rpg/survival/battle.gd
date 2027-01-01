@@ -9,6 +9,7 @@ const WOODLAND := [1,2,0,1,2,0]
 const Growth = preload("res://scenes/rpg/survival/growth.gd")
 const Items = preload("res://scenes/hunt/items.gd")
 const Orders = preload("res://scenes/rpg/survival/orders.gd")
+const Loot = preload("res://scenes/rpg/survival/loot.gd")
 const Companions = preload("res://scenes/rpg/survival/companions.gd")
 const Wilds = preload("res://scenes/rpg/survival/wilds.gd")
 const TeamMagic = preload("res://scenes/rpg/survival/team_magic.gd")
@@ -31,6 +32,7 @@ var _retry_at := 0.0
 var incoming := Vector2.ZERO
 var fast_travel := false
 var loot_roll := RandomNumberGenerator.new()
+var loot := Loot.new()
 var _opening_seal := false
 var _next_unit := MAX_MEMBERS
 var roster: Array[int] = []
@@ -192,7 +194,7 @@ func member_cue(kind: String, pos: Vector2, to: Vector2, value: float, h: Dictio
 
 
 func blocked() -> bool:
-	return phase != "fight" or not growth.pending.is_empty() or rescues > 0
+	return phase != "fight" or not growth.pending.is_empty() or rescues > 0 or not loot.opened.is_empty()
 
 
 func can_speed_up() -> bool:
@@ -644,6 +646,7 @@ func _tick(dt: float) -> void:
 		rescues = mini(_reward_count,party.size()-_living().size())
 		_reward_count = 0
 	growth.deal(party)
+	loot.resolve(self)
 	if fast_travel and not can_speed_up():
 		# Discard the unspent accelerated time before the next attack tick.
 		fast_travel = false
@@ -666,6 +669,7 @@ func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int)
 		var id: int = h.build.gear[slot]
 		return Items.active(id) and a.item_aim_error(id,point,victim).is_empty()
 	if h.stun>0: return false
+	if action in ["pickup","collect"]: return loot.can_pick(self,a,victim,action=="collect")
 	if action in ["potion","mana"]: return a.potion_cd<=EPS
 	if action == "cast" or action.begins_with("skill_"):
 		var slot := 0 if action=="cast" else int(action.get_slice("_",1))
@@ -686,6 +690,7 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 	var a := actors[h.party_index]
 	match action:
 		"guard","stance","stop": a.stand(action != "stop")
+		"pickup","collect": loot.start(self,a,victim,action=="collect")
 		"move","attack_move":
 			a.move_to(point)
 			a._attack_move = action == "attack_move"
@@ -701,6 +706,7 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 				# Instant item kills can level the team outside a physics tick.
 				growth.deal(party)
 			elif not a.cast_at(slot,point,victim): return false
+			a.end_delivery()
 	a.project_order()
 	_record(h,action,point,victim)
 	if h.id == hero.id: _project_selection()
@@ -708,24 +714,9 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 
 
 func nearest_chest() -> Dictionary:
-	var best := {}
-	var distance := INF
-	for a in actors:
-		if a.hero.hp<=0: continue
-		var chest := a.nearest_chest()
-		if chest.is_empty(): continue
-		var d: float = a.hero.pos.distance_to(chest.pos)
-		if d < distance:
-			best = chest
-			distance = d
-	return best
+	return loot.nearest(self)
 
 
 func open_chest(id: int) -> Dictionary:
-	if blocked(): return {}
-	for a in actors:
-		var chest := a.open_chest(id)
-		if not chest.is_empty():
-			chest.cards = Items.choices(chest.tier,loot_roll,chest.level)
-			return chest
-	return {}
+	if hero.get("temporary",false): return {}
+	return loot.open(self,current(),id)
