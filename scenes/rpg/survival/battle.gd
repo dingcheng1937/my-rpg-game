@@ -8,6 +8,8 @@ const EXPEDITION := [1,3,4,1,2,0]
 const WOODLAND := [1,2,0,1,2,0]
 const Rogue = preload("res://scenes/rpg/survival/rogue_book.gd")
 const RogueMagic = preload("res://scenes/rpg/survival/rogue_magic.gd")
+const Camps = preload("res://scenes/rpg/survival/rogue_camps.gd")
+const CampAI = preload("res://scenes/rpg/survival/rogue_camp_ai.gd")
 const ROGUE := [5,6,7,5,6,7]
 const Growth = preload("res://scenes/rpg/survival/growth.gd")
 const Items = preload("res://scenes/hunt/items.gd")
@@ -41,6 +43,7 @@ var _next_unit := MAX_MEMBERS
 var roster: Array[int] = []
 var rogue := false
 var rogue_magic := RogueMagic.new()
+var camps := Camps.new()
 
 
 class TeamBuild extends Arsenal:
@@ -175,6 +178,11 @@ func _build(index: int, seed_value: int):
 	return run
 
 
+func _setup_world() -> void:
+	if rogue: camps.setup(self)
+	else: super()
+
+
 func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp := false) -> Dictionary:
 	if not boss and (lineup=="centaurs" or (squads.size()==2 and p==Groups.OPENING[2])):
 		# The clearing is a fixed pair, independent of chosen squad size.
@@ -183,6 +191,13 @@ func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp 
 			Groups.formation({"boss":false,"level":level,"tier":Groups.tier_for(level,false)},_rng)
 		var group := super(p,level,false,"GG",fixed_camp)
 		wilds.populate(group,roll)
+		return group
+	if rogue and lineup in ["","trail","high","ancients"]:
+		var codes := camps.composition(self,p,level,boss,lineup)
+		var roles := ""
+		for code in codes: roles += code if code in ["B","S","H"] else "G"
+		var group := super(p,level,boss,roles,fixed_camp)
+		camps.configure(self,group,codes,lineup)
 		return group
 	var count := roster.size()
 	if count==3 or not lineup.is_empty(): return super(p,level,boss,lineup,fixed_camp)
@@ -341,6 +356,7 @@ func _sweep() -> void:
 			wilds.camp = {}
 			_pending.append({"at":clock+30.0,"from":group.home,"centaurs":true})
 		else: _queue_respawn(group)
+	if rogue: camps.retire(self)
 
 
 func _unsafe() -> bool:
@@ -503,10 +519,11 @@ func _schedule() -> void:
 				_create_squad(entry.from,5,false,"centaurs")
 				_pending.remove_at(i)
 			continue
-		var p := _location(false,entry.from)
+		var p := camps.replacement(self,entry.from) if rogue else _location(false,entry.from)
 		if p == Vector2.ZERO: entry.at = clock+1.0
 		else:
-			_create_squad(p,Groups.level_for(self,_rng,false),false)
+			var level := camps.respawn_level(self,p) if rogue else Groups.level_for(self,_rng,false)
+			_create_squad(p,level,false)
 			_pending.remove_at(i)
 
 
@@ -631,6 +648,9 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 
 
 func _enemy_action(u: Dictionary, dt: float) -> void:
+	if u.has("camp_code"):
+		CampAI.step(self,u,dt)
+		return
 	if u.has("hero_id"):
 		wilds.pursue(self,u,dt)
 		return
@@ -756,6 +776,7 @@ func _tick(dt: float) -> void:
 	_schedule()
 	if clock >= _presence_check:
 		_sense()
+		if rogue: camps.retire(self)
 		_presence_check = clock+0.12
 	wilds.patrol(self,dt)
 	team_magic.update_team(self)

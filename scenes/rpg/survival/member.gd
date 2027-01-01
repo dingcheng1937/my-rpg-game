@@ -142,7 +142,7 @@ func _engage(group: Dictionary) -> void:
 
 
 func stun_enemy(u: Dictionary, seconds: float) -> void:
-	if u.has("neutral") or u.has("hero_id"):
+	if u.has("neutral") or u.has("hero_id") or u.has("camp_code"):
 		Encounters683.interrupt(self,u,seconds)
 	else:
 		super(u,seconds)

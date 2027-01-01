@@ -93,6 +93,9 @@ static func refresh(b) -> void:
 		var ias := 0 if beast==0 else 5+10*beast
 		var armor := 0
 		var speed := 0.0
+		if u.get("cold_until",0.0)>b.clock:
+			ias -= 25
+			speed -= 0.25
 		if u.has("boons"):
 			for id in u.boons.keys():
 				var effect: Dictionary = u.boons[id]
