@@ -7,6 +7,7 @@ const SurvivalField = preload("res://scenes/rpg/survival/field.gd")
 const Gear = preload("res://scenes/hunt/gear_panel.gd")
 const Book = Survival.Book
 const Items = Survival.Items
+const Replay = preload("res://scenes/rpg/survival/replay.gd")
 const Bindings = preload("res://scenes/rpg/survival/bindings.gd")
 var bindings := Bindings.new()
 const DOUBLE_TAP_MS := 330
@@ -42,6 +43,8 @@ func _configure_views() -> void:
 
 
 func _ready() -> void:
+	var replay := DisplayServer.get_name()=="headless" and "--replay" in OS.get_cmdline_user_args()
+	if replay: record_path = ""
 	_read_record()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed=") and arg.trim_prefix("--seed=").is_valid_int():
@@ -54,7 +57,16 @@ func _ready() -> void:
 	get_window().title = "烬林 · 小队追猎   6.83d"
 	print_verbose("EmberSurvival ready ",battle.mode," ",battle.party.size()," 6.83d ",
 		" / ".join(battle.party.map(func(h): return h.name)),"  skills=",battle.loadout.group_count,
-		"  items=",battle.loadout._catalogue.size(),"  neutrals=",battle.wilds.camp.members.size())
+		"  items=",Items.IDS.size(),"  neutrals=",battle.wilds.camp.members.size())
+	if replay:
+		_muted = true
+		set_process(false)
+		_play_inputs.call_deferred()
+
+
+func _play_inputs() -> void:
+	var replay := Replay.new()
+	get_tree().quit(0 if replay.play(self) else 1)
 
 
 func _read_record() -> void:
