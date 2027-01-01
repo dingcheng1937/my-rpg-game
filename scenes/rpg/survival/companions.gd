@@ -3,7 +3,9 @@ extends RefCounted
 ## own a hero build. Only their damage credit refers back to a party member.
 const Core = preload("res://combat/core.gd")
 const Combat = preload("res://scenes/hunt/combat.gd")
-const TITLES := {"illusion":"幻象","melee":"战士","archer":"射手","tamed":"驯兽"}
+const TITLES := {"illusion":"幻象","melee":"战士","archer":"射手","tamed":"驯兽",
+	"wolf":"狼","ward":"治疗守卫","infernal":"地狱火"}
+const Allies = preload("res://scenes/rpg/survival/rogue_allies.gd")
 const ACTIONS := ["move","attack_move","attack","guard","stance","stop"]
 
 
@@ -47,6 +49,8 @@ static func command(b, s: Dictionary, action: String, point: Vector2, target: in
 
 static func wound(b, s: Dictionary, amount: float, source: Dictionary) -> void:
 	if s.hp<=0: return
+	if s.get("squad_armor",0)>0: amount *= Core.armor_multiplier(s.squad_armor)
+	if Allies.active(s,Allies.R.GRAVE,b.clock): amount = minf(amount,maxf(0,s.hp-1.0))
 	s.taken += b.combat_core.damage(s,amount)
 	s.flash = 0.16
 	b.cue.emit("hurt",s.pos,s.pos,amount)
@@ -66,7 +70,8 @@ static func _fire(b, s: Dictionary, u: Dictionary, dt: float) -> void:
 	if not Combat.face(s,s.pos.direction_to(u.pos),dt) or s.timer>b.EPS: return
 	var owner = b.actors[s.owner_index]
 	var rate := 1.2 if 154 in owner.loadout.gear else 1.0
-	if not Core.attack(s,dt,s.attack_point/rate,1.15/rate,1.0-Core.TICK_EPS,true): return
+	rate += s.get("squad_ias",0)*0.01
+	if not Core.attack(s,dt,s.attack_point/rate,s.get("period",1.15)/rate,1.0-Core.TICK_EPS,true): return
 	s.swing = 0.2
 	s.attacks += 1
 	s.released_at = b.clock
@@ -114,6 +119,12 @@ static func step(b, s: Dictionary, dt: float) -> void:
 		s.stopped = false
 		s.windup = -1.0
 		return
+	var speed: float = s.get("speed",135)*(1.0+s.get("squad_speed",0.0))
+	if s.kind=="ward":
+		if s.order=="move":
+			b._walk(s,waypoint(b,s,s.goal),speed,dt)
+			if s.pos.distance_to(s.goal)<0.05: s.order = "idle"
+		return
 	var foe: Dictionary = b.enemy(s.target_id)
 	if foe.is_empty() or foe.hp<=0 or not b.visible_at(foe.pos) or foe.get("item_invulnerable",false):
 		s.target_id = -1
@@ -129,9 +140,9 @@ static func step(b, s: Dictionary, dt: float) -> void:
 			return
 		s.windup = -1.0
 		if s.order in ["attack","attack_move"]:
-			b._walk(s,waypoint(b,s,foe.pos),135,dt)
+			b._walk(s,waypoint(b,s,foe.pos),speed,dt)
 			return
 		s.target_id = -1
 	if s.order in ["move","attack_move"]:
-		b._walk(s,waypoint(b,s,s.goal),135,dt)
+		b._walk(s,waypoint(b,s,s.goal),speed,dt)
 		if s.pos.distance_to(s.goal)<0.05: s.order = "idle"

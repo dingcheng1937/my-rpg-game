@@ -2,6 +2,25 @@ extends "res://scenes/hunt/item_effects.gd"
 ## Personal buffs and charges stay on the owner. Area support checks each
 ## living ally at release, independently of the currently selected portrait.
 const AID_RADIUS := 260.0
+const Rogue = preload("res://scenes/rpg/survival/rogue_book.gd")
+const Allies = preload("res://scenes/rpg/survival/rogue_allies.gd")
+
+
+func on_hurt(b, source: Dictionary, amount: float, spell: bool, normal := false) -> float:
+	var dealt := super(b,source,amount,spell,normal)
+	if Allies.active(b.hero,Rogue.GRAVE,b.clock): return minf(dealt,maxf(0,b.hero.hp-1.0))
+	return dealt
+
+
+func modify_hit(b, u: Dictionary, amount: float, damage_type: String) -> float:
+	# Let Hunt combine reductions with its item modifiers before mitigation.
+	if damage_type!="physical" or u.get("gush_until",0.0)<=b.clock:
+		return super(b,u,amount,damage_type)
+	var loss: int = u.get("aura_loss",0)
+	u.aura_loss = loss+u.gush_armor
+	var result := super(b,u,amount,damage_type)
+	u.aura_loss = loss
+	return result
 
 
 func pending_damage() -> bool:

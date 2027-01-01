@@ -2,6 +2,17 @@ extends "res://scenes/hunt/spellcraft.gd"
 ## Enemy spells stay with the action context of the hero targeted at cast
 ## start. Area hits resolve against each body, even after switching control.
 var _fade_until := 0.0
+const Rogue = preload("res://scenes/rpg/survival/rogue_book.gd")
+
+
+func release(b, h: Dictionary, action: int, target: Dictionary) -> void:
+	if action<Rogue.CALL:
+		super(b,h,action,target)
+		return
+	h.released_at = b.clock
+	h.released_action = action
+	h.fired += 1
+	b.team().rogue_magic.release(b,action,target)
 
 
 func _targets(b, caster: Dictionary) -> Array:

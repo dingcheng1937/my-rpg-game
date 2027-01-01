@@ -7,6 +7,7 @@ const AVAILABLE := [1,2,0,3,4]
 const EXPEDITION := [1,3,4,1,2,0]
 const WOODLAND := [1,2,0,1,2,0]
 const Rogue = preload("res://scenes/rpg/survival/rogue_book.gd")
+const RogueMagic = preload("res://scenes/rpg/survival/rogue_magic.gd")
 const ROGUE := [5,6,7,5,6,7]
 const Growth = preload("res://scenes/rpg/survival/growth.gd")
 const Items = preload("res://scenes/hunt/items.gd")
@@ -39,6 +40,7 @@ var _opening_seal := false
 var _next_unit := MAX_MEMBERS
 var roster: Array[int] = []
 var rogue := false
+var rogue_magic := RogueMagic.new()
 
 
 class TeamBuild extends Arsenal:
@@ -343,6 +345,7 @@ func _sweep() -> void:
 
 func _unsafe() -> bool:
 	if boss_count>0 or not bolts.is_empty(): return true
+	if rogue and rogue_magic.pending_damage(): return true
 	for g in squads:
 		if g.active: return true
 	for a in actors:
@@ -590,7 +593,44 @@ func _concealed(h: Dictionary) -> bool:
 	return h.get("item_hidden",false) or a.supplies.smoked(a)
 
 
+func _tick_actor(u: Dictionary, dt: float, attack_speed := 1.0) -> void:
+	if u.get("dazed_until",0.0)>clock: attack_speed *= 0.25
+	super(u,dt,attack_speed)
+
+
 func _mob_step(u: Dictionary, dt: float) -> void:
+	if not rogue:
+		_enemy_action(u,dt)
+		return
+	# Compose with item effects for this action only.
+	var speed: float = u.get("item_speed",1.0)
+	var silence: float = u.get("item_silence",0.0)
+	u.item_silence = maxf(silence,u.get("sealed_until",0.0)-clock)
+	var slow := 0.0
+	if u.get("dazed_until",0.0)>clock: slow = 0.75
+	if u.get("gush_until",0.0)>clock: slow = maxf(slow,0.4)
+	if u.get("shrapnel_at",0.0)>clock: slow = maxf(slow,u.shrapnel_slow)
+	u.item_speed = speed*(1.0-slow)
+	var taunt: Dictionary = members.get(u.get("taunt",-1),{})
+	if u.get("taunt_until",0.0)>clock and taunt.get("hp",0)>0:
+		u.moving = false
+		if u.has("hero_id"):
+			# Keep the actual pursuer's attack point, projectile and timers.
+			u.item_silence = maxf(u.item_silence,u.taunt_until-clock)
+			Wilds.Source.pursue(actors[taunt.party_index],u,taunt.pos,dt)
+		elif u.stun<=0 and u.recovery<=0 and not u.get("item_invulnerable",false):
+			var reach: float = u.range+(26.0 if u.has("neutral") else 0.0)
+			if u.pos.distance_to(taunt.pos)>reach or is_blocked(u.pos,taunt.pos):
+				u.windup = -1.0
+				_walk(u,taunt.pos,u.speed,dt)
+			elif u.get("item_disarm",0.0)<=0: _attack(u,taunt,dt)
+	else:
+		_enemy_action(u,dt)
+	u.item_speed = speed
+	u.item_silence = silence
+
+
+func _enemy_action(u: Dictionary, dt: float) -> void:
 	if u.has("hero_id"):
 		wilds.pursue(self,u,dt)
 		return
@@ -719,6 +759,7 @@ func _tick(dt: float) -> void:
 		_presence_check = clock+0.12
 	wilds.patrol(self,dt)
 	team_magic.update_team(self)
+	if rogue: rogue_magic.tick(self)
 	loot.tick_ground(dt)
 	for a in actors: a.advance_status(dt)
 	_update_groups(dt)
@@ -746,6 +787,7 @@ func _tick(dt: float) -> void:
 func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int) -> bool:
 	if blocked() or h.hp<=0: return false
 	if h.get("temporary",false) and (action not in Companions.ACTIONS or not members.has(h.id)): return false
+	if h.kind=="ward" and action not in ["move","guard","stance","stop"]: return false
 	if action in ["stop","guard","stance"]: return true
 	if action == "attack":
 		var foe := enemy(victim)

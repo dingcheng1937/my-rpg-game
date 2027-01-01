@@ -6,6 +6,9 @@ const Costumes = preload("res://scenes/hero_lab/costumes.gd")
 const Symbols = preload("res://scenes/hero_lab/symbols.gd")
 const Arsenal = preload("res://scenes/hunt/classic/arsenal.gd")
 const SCALE := Arsenal.Skills.SCALE
+# Party separation holds bodies 54 px apart (64 for a pursuit captain).
+# Warcraft's melee ranges measure from the edge of the target hull.
+const HULL := 28.0
 
 enum {
 	CALL = 36, HELIX, BLOOD, BLINK,
@@ -107,7 +110,7 @@ static func rows() -> Array:
 		if id==SHRAPNEL: reach = 1800.0
 		if id==BLINK: reach = spec[3][0]
 		_rows.append({"code":origin.id,"name":origin.name,"icon":Symbols.icon(origin.id),
-			"target":spec[1],"reach":reach*SCALE,"radius":spec[2]*SCALE,"power":spec[3],
+			"target":spec[1],"reach":reach*SCALE+(HULL if id==CULL else 0.0),"radius":spec[2]*SCALE,"power":spec[3],
 			"windup":0.0 if spec[1]=="passive" else (1.7 if id==ASSASSINATE else 0.3),
 			"cost":[50,50,50,50] if id==SHRAPNEL else origin.mp,
 			"cd":[0.0,0.0,0.0,0.0] if id==SHRAPNEL else origin.cd,

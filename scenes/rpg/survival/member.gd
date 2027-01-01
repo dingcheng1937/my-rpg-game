@@ -4,6 +4,9 @@ extends "res://scenes/hunt/battle.gd"
 const TeamMagic = preload("res://scenes/rpg/survival/team_magic.gd")
 const Encounters683 = preload("res://scenes/hunt/classic/encounters.gd")
 const TeamItems = preload("res://scenes/rpg/survival/party_items.gd")
+const R = preload("res://scenes/rpg/survival/rogue_book.gd")
+const RogueMagic = preload("res://scenes/rpg/survival/rogue_magic.gd")
+var _new_target := -1
 var _party: WeakRef
 var _resume_alert := false
 var _item_order := {}
@@ -42,6 +45,11 @@ func team():
 	return _party.get_ref()
 
 
+func sync_stats() -> void:
+	super()
+	if loadout.hero_id in R.CODES and loadout.melee: hero.range += R.HULL
+
+
 func visible_at(p: Vector2) -> bool:
 	return team().visible_at(p)
 
@@ -54,7 +62,64 @@ func sees(owner: Dictionary, target: Dictionary) -> bool:
 	return super(owner,target)
 
 
+func _mobility_spell(i: int) -> bool:
+	return skill_id(i)==R.BLINK or super(i)
+
+
+func can_aim(i: int) -> bool:
+	if skill_id(i)==R.SHRAPNEL and hero.get("ammo",3)<=0:
+		return _reject("榴霰弹补充中  ·  %.1f 秒" % maxf(0,hero.reload_at-clock))
+	return super(i)
+
+
+func _recipient(id: int) -> Dictionary:
+	return team().members.get(id,{}) if id<=0 else enemy(id)
+
+
+func aim_error(i: int, point: Vector2, id: int) -> String:
+	var action := skill_id(i)
+	if action<R.CALL: return super(i,point,id)
+	if not point.is_finite(): return "请选择有效位置"
+	if action==R.BLINK:
+		point = hero.pos.move_toward(point,reach(i))
+		return super(i,point,id)
+	var mode: String = _entry(i).target
+	if mode in ["ally","unit","enemy"]:
+		var u := _recipient(id)
+		if u.get("hp",0)<=0 or (mode=="ally" and id>0) or (mode=="enemy" and id<=0):
+			return "请选择友军或敌人" if mode=="unit" else ("请选择存活友军" if mode=="ally" else "请选择一名敌人")
+		if u.get("item_invulnerable",false): return "目标暂时无敌"
+		if id>0:
+			if not visible_at(u.pos): return "目标已离开视野"
+			if RogueMagic.immune(u) and action!=R.CULL: return "目标魔免"
+		return ""
+	return super(i,point,id)
+
+
+func cast_at(i: int, point: Vector2, id := -1) -> bool:
+	_new_target = id
+	if skill_id(i)==R.BLINK: point = hero.pos.move_toward(point,reach(i))
+	return super(i,point,id)
+
+
 func _position_for_spell(dt: float) -> void:
+	if _entry(approach.slot).target in ["ally","unit"]:
+		# Keep -1 as the shared Hunt cast sentinel. Allied IDs include both
+		# zero and negative numbers and must never be looked up as enemies.
+		var id: int = approach.get("recipient",_new_target)
+		approach.recipient = id
+		var u := _recipient(id)
+		if not aim_error(approach.slot,approach.point,id).is_empty():
+			approach.clear()
+			return
+		approach.point = u.pos
+		if hero.pos.distance_to(u.pos)>reach(approach.slot)+EPS or is_blocked(hero.pos,u.pos):
+			if dt>0: _walk(hero,u.pos,loadout.stats.speed*SCALE,dt)
+			return
+		if Combat.face(hero,hero.pos.direction_to(u.pos),dt):
+			hero.recipient = id
+			_begin_cast()
+		return
 	if approach.id>0:
 		var target := enemy(approach.id)
 		if not target.is_empty() and visible_at(target.pos) and not target.get("item_invulnerable",false) and is_blocked(hero.pos,target.pos):
@@ -88,11 +153,24 @@ func _shoot(u: Dictionary, target: Dictionary, amount: float, speed: float) -> v
 	bolts.back().attacker = u
 	bolts.back().target_id = target.id
 	bolts.back().source_id = u.id
+	if u.id==hero.id and team().rogue: bolts.back().headshot = loadout.skill_rank(R.HEADSHOT)
+
+
+func _resolve_hit(u: Dictionary, amount: float, spell: bool, shot: Dictionary) -> void:
+	var before: float = u.hp
+	super(u,amount,spell,shot)
+	if team().rogue and not spell and before>u.hp:
+		team().rogue_magic.attack(self,u,shot.get("headshot",loadout.skill_rank(R.HEADSHOT)))
 
 
 func _apply_damage(u: Dictionary, amount: float, kind: String) -> float:
+	if kind=="magic" and not u.is_empty():
+		if u.get("magic_immune",false): return 0.0
+		if u.get("sealed_until",0.0)>clock: amount *= 1.0+u.seal_amp
+		amount *= 1.0-u.get("camp_resist",0.0)
 	var dealt := super(u,amount,kind)
 	hero.dealt += dealt
+	if team().rogue and kind!="bond" and dealt>0: team().rogue_magic.transfer(self,u,dealt)
 	return dealt
 
 
@@ -104,6 +182,7 @@ func _take_wound(amount: float, source: String, spell: bool, normal: bool) -> vo
 	var before: float = hero.hp
 	super(amount,source,spell,normal)
 	hero.taken += maxf(0.0,before-hero.hp)
+	if team().rogue and normal and hero.hp>0: team().rogue_magic.counter(self)
 	if before>0 and hero.hp<=0 and _attacker.has("hero_id"):
 		magic.collect(_attacker,hero)
 	team().last_event = hero.name+"  ·  "+last_event
@@ -288,6 +367,15 @@ func act(dt: float) -> void:
 	var marching := _attack_move
 	var casting: bool = hero.cast != "" or not approach.is_empty()
 	var previous_shots := shots
+	if hero.cast!="" and hero.action>=R.CALL:
+		var mode: String = _entry(hero.cast_slot).target
+		if mode in ["ally","unit","enemy"]:
+			var id: int = hero.cast_id if mode=="enemy" else hero.recipient
+			var u := _recipient(id)
+			if not aim_error(hero.cast_slot,hero.aim,id).is_empty() or is_blocked(hero.pos,u.pos) \
+					or (mode!="enemy" and hero.pos.distance_to(u.pos)>reach(hero.cast_slot)+EPS):
+				_cancel(hero)
+			else: hero.aim = u.pos
 	_hero_step(dt)
 	hero.attacks += shots-previous_shots
 	if marching:
@@ -328,6 +416,9 @@ func project_order() -> void:
 
 func die() -> void:
 	stop()
+	hero.erase("boons")
+	hero.erase("fervor")
+	hero.erase("last_hit")
 	magic.requiem(self,hero,true)
 	target_id = -1
 	hero.item_teleport = 0.0
