@@ -39,6 +39,39 @@ var roster: Array[int] = []
 
 
 class TeamBuild extends Arsenal:
+	# A transfer moves a physical instance. Never mint a fresh item, refund
+	# it or run automatic crafting on the way through the shared stash.
+	func receive(piece: Dictionary, slot: int) -> bool:
+		if piece.is_empty() or slot < -1 or slot>=gear.size(): return false
+		if slot==-1:
+			bag.append(piece)
+		else:
+			if gear[slot]>=0 or material_only(piece.item): return false
+			_put(slot,piece)
+			_rebuild()
+		return true
+
+	func material_only(id: int) -> bool:
+		return Items.scroll(id) and not Items.active(id)
+
+	func free_slot(id: int) -> int:
+		if Items.scroll(id) and Items.active(id): return gear.find(-1)
+		return super(id)
+
+	func equip(index: int, slot := -1) -> bool:
+		if index>=0 and index<bag.size() and material_only(bag[index].item):
+			return _fail("配方卷轴只能存入共享背包")
+		return super(index,slot)
+
+	func claim(id: int, slot: int = -1, from_chest := false) -> bool:
+		if slot>=0 and material_only(id): return false
+		return super(id,slot,from_chest)
+
+	func swap_slots(first: int, second: int) -> bool:
+		if not super(first,second): return false
+		_rebuild()
+		return true
+
 	func roster() -> Array:
 		return Profiles.WOODS + Profiles.PURSUERS
 
@@ -631,6 +664,7 @@ func _tick(dt: float) -> void:
 		_presence_check = clock+0.12
 	wilds.patrol(self,dt)
 	team_magic.update_team(self)
+	loot.tick_ground(dt)
 	for a in actors: a.advance_status(dt)
 	_update_groups(dt)
 	if _active.is_empty(): _separate()
@@ -663,12 +697,17 @@ func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int)
 		return h.stun<=0 and not foe.is_empty() and visible_at(foe.pos) and not foe.get("item_invulnerable",false)
 	if action in ["move","attack_move"]: return h.stun<=0 and point.is_finite()
 	var a := actors[h.party_index]
+	if action.begins_with("swap_"):
+		var slot := int(action.get_slice("_",1))
+		return slot>=0 and slot<6 and victim>=0 and victim<6 and slot!=victim and h.build.gear[slot]>=0
 	if action.begins_with("item_"):
 		var slot := int(action.get_slice("_",1))
 		if slot<0 or slot>=6: return false
 		var id: int = h.build.gear[slot]
 		return Items.active(id) and a.item_aim_error(id,point,victim).is_empty()
 	if h.stun>0: return false
+	if loot.is_transfer(action):
+		return loot.transfer_error(self,h,action,point,victim).is_empty()
 	if action in ["pickup","collect"]: return loot.can_pick(self,a,victim,action=="collect")
 	if action in ["potion","mana"]: return a.potion_cd<=EPS
 	if action == "cast" or action.begins_with("skill_"):
@@ -679,6 +718,7 @@ func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int)
 
 func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim := -1) -> bool:
 	if not can_command_for(h,action,point,victim): return false
+	if action.begins_with("swap_"): return swap_gear(h,int(action.get_slice("_",1)),victim)
 	if action not in ["potion","mana"]:
 		h.erase("formation_goal")
 		h.erase("settle_until")
@@ -700,21 +740,34 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 			h.potions_used += 1
 		_:
 			var slot := 0 if action == "cast" else int(action.get_slice("_",1))
-			if action.begins_with("item_"):
+			if loot.is_transfer(action):
+				loot.start_transfer(a,action,point,victim)
+			elif action.begins_with("item_"):
 				if not a.order_item(slot,point,victim): return false
+				a.end_delivery()
 				_expire_companions()
 				# Instant item kills can level the team outside a physics tick.
 				growth.deal(party)
-			elif not a.cast_at(slot,point,victim): return false
-			a.end_delivery()
+			else:
+				if not a.cast_at(slot,point,victim): return false
+				a.end_delivery()
 	a.project_order()
 	_record(h,action,point,victim)
 	if h.id == hero.id: _project_selection()
 	return true
 
 
+func swap_gear(h: Dictionary, source: int, dest: int) -> bool:
+	if blocked() or h.hp<=0 or h.get("temporary",false): return false
+	if source<0 or source>=6 or h.build.gear[source]<0: return false
+	if not h.build.swap_slots(source,dest): return false
+	actors[h.party_index].refresh_equipment()
+	loot.received.emit({"owner":h.party_index,"item":h.build.gear[dest],"slot":dest,"replaced":false})
+	return true
+
+
 func nearest_chest() -> Dictionary:
-	return loot.nearest(self)
+	return loot.nearest(self,-1,false)
 
 
 func open_chest(id: int) -> Dictionary:

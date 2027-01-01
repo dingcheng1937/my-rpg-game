@@ -23,7 +23,7 @@ const WARNING := Rect2(977,75,288,36)
 const TRAVEL := Rect2(1130,75,135,36)
 const THREAT_HINTS := {"heal":"治疗 · 打断","rush":"冲锋 · 侧移","snipe":"狙击 · 找掩体","curse":"魔爆 · 离圈","slam":"重击 · 离圈"}
 const COMMANDS := ["bag","forge","library","chest","potion","mana"]
-const TITLES := ["背包  B","商店  G","技能  K","开箱  F","D","T"]
+const TITLES := ["背包  B","商店  G","技能  K","拾取  F","D","T"]
 
 
 func _member(i: int, count: int) -> Rect2:
@@ -220,10 +220,10 @@ func _actions(b) -> void:
 		var item: int = l.gear[i]
 		var amount: int = l._worn[i].get("charges",0)
 		_socket_art(_socket(i,true),Items.icon(item) if item>=0 else null,game.bindings.label(i+4),BRASS,
-			l.item_cd(i) if item>=0 else 0.0,game.aim_slot==i+4,str(amount) if amount>0 else "")
+			l.item_cd(i) if item>=0 else 0.0,game.aim_slot==i+4 or game.held.get("slot",-1)==i,str(amount) if amount>0 else "")
 		var r := _quick(i)
 		var p := r.get_center()
-		var highlight: bool = i==3 and not b.nearest_chest().is_empty()
+		var highlight: bool = i==3 and not b.loot.nearest(b).is_empty()
 		_button(r,TITLES[i] if i<4 else "",true,highlight)
 		if i>=4:
 			var count: int = l.potions[i-4]
@@ -278,6 +278,7 @@ func _map(b) -> void:
 		elif not b.visible_at(g.home):
 			draw_rect(Rect2(at-Vector2(1,1),Vector2(3,3)),BRASS)
 	for c in b.chests: _gem(_map_pos(area,c.pos),3,GOLD)
+	for drop in b.loot.ground: _gem(_map_pos(area,drop.pos),3,MINT)
 	if b.incoming != Vector2.ZERO:
 		var at := _map_pos(area,b.incoming)
 		_gem(at,5,RED)
@@ -455,9 +456,49 @@ func _enemy_tip(u: Dictionary) -> void:
 	_tip("%s   Lv.%d    ·    DOTA 6.83d" % [u.name,u.level],body,stats,RED,true)
 
 
+func _held_prompt(b) -> void:
+	var held: Dictionary = game.held
+	var dest: Dictionary = game.placement()
+	var label: String = b.Loot.label(b.hero)+"  ·  "+Items.title(held.item)
+	var action := "点格换位，点队友递交，点地放下"
+	var color := MINT
+	if dest.has("slot"):
+		var id: int = b.loadout.gear[dest.slot]
+		action = "移到 "+game.gear.gear_keys[dest.slot]+" 格"
+		if held.slot==dest.slot: action = "点另一格换位，点队友递交，点地放下"
+		elif id>=0: action += "，与"+Items.title(id)+"交换"
+	elif not dest.get("error","").is_empty():
+		action = dest.error
+		color = RED
+	elif dest.has("target"):
+		if dest.target<0: action = "左键在此放下"
+		else:
+			var h: Dictionary = b.party[dest.target]
+			var slot: int = h.build.free_slot(held.item)
+			action = "交给 %s  ·  %s 格" % [b.Loot.label(h),game.gear.gear_keys[slot]]
+	if dest.get("target",-1)>=0 and dest.target<b.party.size():
+		draw_rect(_member(dest.target,b.party.size()),color,false,2)
+	var text := "%s    →    %s     ·     右键或 Esc 取消" % [label,action]
+	var width := _plain.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+54
+	_plate(Rect2(640-width/2,522,width,39),Color(INK,0.96),color)
+	_label(text,640,541,16,IVORY)
+	var pos: Vector2 = (game.cursor+Vector2(14,-50)).clamp(Vector2(0,0),Vector2(1236,676))
+	if dest.get("target",-1)>=0 and game.cursor.y>600:
+		pos.y = 562
+	var icon := Rect2(pos,Vector2(42,42))
+	_plate(icon,INK,color)
+	draw_texture_rect(Items.icon(held.item),icon.grow(-4),false)
+
+
 func _prompt(b) -> void:
 	_guide_strip(b)
+	if game.held.get("active",false):
+		_held_prompt(b)
+		return
 	var hint: String = game.toast
+	if not hint.is_empty() and hint==game.item_notice and game._toast_left>1.65 and game.aim_slot<0 and not game.attack_aim:
+		_hint_bar(hint)
+		return
 	var l = b.loadout
 	if game.attack_aim:
 		hint = "攻击    ·    左键点地沿途迎敌，点敌锁定    ·    右键取消"
@@ -472,8 +513,10 @@ func _prompt(b) -> void:
 			var reason: String = b.current().aim_error(i,game.cursor-game.field.position,game.field.hover_id)
 			if not reason.is_empty(): hint = title+"  ·  "+reason+"    右键取消"
 	elif (hint.is_empty() or hint==game._opening_hint("survival")) and not b.hero.get("temporary",false) and not game._pointed_loot().is_empty():
-		hint = "右键  ·  %s 前往开箱" % b.Loot.label(b.hero)
-	elif not b.nearest_chest().is_empty() and hint.is_empty(): hint = "F  开启主控附近的高亮宝箱    ·    任选一件战利品"
+		var source: Dictionary = game._pointed_loot()
+		hint = "右键  ·  %s 前往" % b.Loot.label(b.hero)
+		hint += "拾取"+Items.title(source.piece.item) if source.has("piece") else "开箱"
+	elif not b.loot.nearest(b).is_empty() and hint.is_empty(): hint = "F  拾取主控附近的高亮物品    ·    右键可走近拾取"
 	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    按 P 同时执行"
 	elif hint.is_empty() and b.order_log.is_empty(): hint = "右键移动或集火    ·    Tab 切换主控    ·    %s 施法" % _ability_key(0)
 	if _hover(MAP): hint = "左键确认攻击移动    ·    右键取消" if game.attack_aim else "左键拖动查看  ·  右键前往       铜点营地  ·  金色宝箱  ·  红色追兵"
@@ -517,16 +560,23 @@ func _prompt(b) -> void:
 				break
 			var info := "被动  ·  穿戴生效"
 			if Items.active(id):
-				info = "%s 施放  ·  %s  ·  %d 法力  ·  %s 秒冷却" % [game.bindings.label(i+4),NAMES_BY_TYPE.get(Items.target(id),"主动"),Items.cost(id),Items.cooldown(id)]
-			_tip(Items.title(id),l.item_description(id),info,GOLD)
+				info = "%s %s  ·  %d 法力" % [game.bindings.label(i+4),NAMES_BY_TYPE.get(Items.target(id),"主动"),Items.cost(id)]
+			var amount: int = l.charges(i)
+			if amount>0 or Items.initial_charges(id)>0: info += "  ·  剩 %d 次" % amount
+			if l.item_cd(i)>0: info += "  ·  冷却剩 %.1f 秒" % l.item_cd(i)
+			elif Items.cooldown(id)>0: info += "  ·  冷却 %s 秒" % String.num(Items.cooldown(id),1).trim_suffix(".0")
+			_tip(Items.title(id)+"    ·    右键拿起",l.item_description(id),info,GOLD)
 			return
 		if _hover(_quick(i)):
-			hint = ["共享背包  ·  穿戴给当前主控","为%s购买装备  ·  可用金币补齐缺件" % b.hero.name,"查看已学技能  ·  脱战后可换槽","只开主控可及的高亮宝箱  ·  右键宝箱走近","为主控恢复生命","为主控恢复法力"][i]
+			hint = ["共享背包  ·  穿戴给当前主控","为%s购买装备  ·  可用金币补齐缺件" % b.hero.name,"查看已学技能  ·  脱战后可换槽","只取主控可及的高亮目标  ·  右键箱名或物品走近","为主控恢复生命","为主控恢复法力"][i]
 	if game.aim_slot<0 and not game.attack_aim and game.field.hover_id>0 and action_at(game.cursor).is_empty():
 		var foe: Dictionary = b.enemy(game.field.hover_id)
 		if not foe.is_empty() and foe.hp>0 and b.visible_at(foe.pos):
 			_enemy_tip(foe)
-	if hint.is_empty(): return
+	if not hint.is_empty(): _hint_bar(hint)
+
+
+func _hint_bar(hint: String) -> void:
 	var w := minf(1180,_plain.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+55)
 	_plate(Rect2(640-w/2,522,w,39),Color(INK,0.93),BRASS)
 	_label(hint,640,541,16,IVORY)

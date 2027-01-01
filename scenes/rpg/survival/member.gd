@@ -123,7 +123,7 @@ func _retaliate(attacker: Dictionary) -> void:
 
 
 func stop() -> void:
-	end_delivery()
+	end_delivery(true)
 	super()
 	_resume_alert = false
 	hero.hold = false
@@ -136,11 +136,22 @@ func open_chest(id: int) -> Dictionary:
 	return team().loot.open(team(),self,id)
 
 
-func end_delivery() -> void:
+func end_delivery(interrupted := false) -> void:
 	if delivery.is_empty(): return
+	if interrupted and delivery.has("uid"):
+		team().loot.feedback.emit(hero.name+" 已取消操作，原物保留")
 	delivery = {}
 	destination = hero.pos
 	hero.moving = false
+	project_order()
+
+
+func refresh_equipment() -> void:
+	for piece: Dictionary in loadout._worn:
+		if piece.is_empty(): continue
+		piece.cd = maxf(piece.cd,item_effects.remaining(self,piece.item))
+	item_effects._refresh(self)
+	sync_stats()
 	project_order()
 
 
@@ -160,7 +171,7 @@ func move_to(point: Vector2) -> void:
 
 
 func pursue(id: int) -> void:
-	end_delivery()
+	end_delivery(true)
 	# A new target cancels an unreleased spell. Repeated clicks on the same
 	# enemy still go through the shared attack-progress check.
 	if hero.cast != "" or not queued_cast.is_empty() or not approach.is_empty() or not _item_order.is_empty(): stop()

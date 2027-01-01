@@ -32,7 +32,6 @@ func _take(index: int, slot := -2) -> void:
 		_notice = "未领取，请检查距离与装备格，或按 Esc 暂缓"
 		return
 	_finish()
-	game.received(result)
 
 
 func _destination(item: int) -> String:

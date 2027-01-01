@@ -370,7 +370,7 @@ func _manual(b) -> void:
 		["S  /  H","取消前摇  /  守位攻击，不追击"],
 		[" ".join(game.bindings.names(0,4)),"主控施法，右键取消瞄准"],
 		[" ".join(game.bindings.names(4,6)),"主控使用对应槽的装备"],
-		["D  /  T  /  F","血药  /  蓝药  /  开箱"],
+		["D  /  T  /  F","血药  /  蓝药  /  主控近取"],
 		["B  /  G  /  K","背包  /  商店  /  技能库"],
 		["中键  /  空格","拖图或边缘推屏  /  跟随主控"],
 		["小地图","左键查看，右键指挥前往"]]
@@ -380,7 +380,8 @@ func _manual(b) -> void:
 		_plate(Rect2(x,y-17,142,34),INK,RIM)
 		_label(lines[i][0],x+71,y,14,GOLD,true)
 		_label(lines[i][1],x+277,y,15,IVORY)
-	_label("脱战重置技能冷却。L 快进赶路，预警时自动减速。全员回到火圈后按 J 休整、复活。",640,501,16,MINT)
+	_label("右键宝箱或物品走近拾取。右键拿起装备，左键点格换位、点队友递交、点地放下。",640,483,16,GOLD)
+	_label("脱战重置技能冷却。L 快进赶路，预警时自动减速。全员回到火圈后按 J 休整、复活。",640,510,16,MINT)
 	_button(ABANDON,"放弃本局")
 	_button(SOUND,"音效已关闭" if game._muted else "音效已开启")
 	_button(BINDINGS,"键位与镜头")

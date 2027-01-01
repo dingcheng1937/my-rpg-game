@@ -90,7 +90,7 @@ func bind(battle) -> void:
 
 
 func loot_at(point: Vector2) -> Dictionary:
-	if b.chests.is_empty(): return {}
+	if b.chests.is_empty() and b.loot.ground.is_empty(): return {}
 	# Labels are placed around bodies. A click on an enemy itself always
 	# focuses it, even when it is standing on the requested chest.
 	for id in loot_labels:
@@ -100,22 +100,40 @@ func loot_at(point: Vector2) -> Dictionary:
 	if b.pick(point)>=0: return {}
 	var nearest := {}
 	var distance := INF
-	for source in b.chests:
-		var size := 64.0 if source.boss else 48.0
-		var center: Vector2 = source.pos-Vector2(0,size/2-5)
-		if not Rect2(center-Vector2.ONE*size/2,Vector2.ONE*size).has_point(point): continue
-		var d := center.distance_squared_to(point)
+	for source in b.loot.sources(b):
+		var body := _loot_body(source)
+		if not body.has_point(point): continue
+		var d := body.get_center().distance_squared_to(point)
 		if d<distance and b.visible_at(source.pos):
 			nearest = source
 			distance = d
 	return nearest
 
 
+func _loot_body(source: Dictionary) -> Rect2:
+	var size := 38.0 if source.has("piece") else (64.0 if source.boss else 48.0)
+	return Rect2(source.pos-Vector2(size*0.5,size-5),Vector2.ONE*size)
+
+
+func _draw_supplies() -> void:
+	super()
+	for source in b.loot.ground:
+		if not _view.grow(40).has_point(source.pos) or not b.visible_at(source.pos): continue
+		var body := _loot_body(source)
+		var tint: Color = LOOT_COLORS[source.tier]
+		_ring(source.pos,23,GOLD if source.id==_highlight else tint)
+		draw_rect(body,DARK)
+		draw_rect(body,tint,false,1.5)
+		draw_texture_rect(b.Items.icon(source.piece.item),body.grow(-3),false)
+		var title: String = b.Items.title(source.piece.item)
+		_reserve_loot(source,body,maxi(88,ceili(_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x)+40))
+
+
 func _chest(chest: Dictionary, _near: bool) -> void:
 	var p: Vector2 = chest.pos.round()
-	var size := 64.0 if chest.boss else 48.0
+	var body := _loot_body(chest)
+	var size := body.size.x
 	var phase: float = _time*3.8+chest.id
-	var body := Rect2(p-Vector2(size*0.5,size-5),Vector2.ONE*size)
 	var image := LARGE if chest.tier>=2 else SMALL
 	var region := Rect2(0,0,16,image.get_height())
 	var tint: Color = LOOT_COLORS[chest.tier]
@@ -146,7 +164,7 @@ func _loot_names() -> void:
 	for id in loot_labels:
 		var source: Dictionary = b.loot.find(b,id)
 		var box: Rect2 = loot_labels[id]
-		var title := "Lv.%d %s" % [source.level,"首领箱" if source.boss else "宝箱"]
+		var title: String = b.Items.title(source.piece.item) if source.has("piece") else "Lv.%d %s" % [source.level,"首领箱" if source.boss else "宝箱"]
 		var tint: Color = LOOT_COLORS[source.tier]
 		labels.append([id,box,title,tint])
 		var point: Vector2 = source.pos-Vector2(0,25)
@@ -194,7 +212,7 @@ func advance(dt: float) -> void:
 
 func _orders() -> void:
 	super()
-	if not b.chests.is_empty():
+	if not b.chests.is_empty() or not b.loot.ground.is_empty():
 		_occupied.append(Rect2(Vector2(0,70)-position,Vector2(1280,45)))
 		for u in _units:
 			if u.id<=0: _occupied.append(Rect2(_ground_pos(u)-Vector2(37,83),Vector2(74,87)))
@@ -273,6 +291,16 @@ func _draw() -> void:
 		var life: float = mark.left/PING_TIME
 		_reticle(at,(27 if locked else 3)+18*life*life,Color(mark.tint,minf(life*3,1)))
 	var game = get_parent()
+	if game.held.get("active",false):
+		var dest: Dictionary = game.placement()
+		if dest.has("point"):
+			var tint := AQUA if dest.error.is_empty() else HOSTILE
+			if dest.target<0:
+				_ring(dest.point,20,tint)
+				_reticle(dest.point,13,tint)
+			elif _view.has_point(dest.point):
+				_reticle(dest.point-Vector2(0,26),36,tint)
+		return
 	if game.attack_aim and _view.has_point(aim_point) and game.hud.action_at(game.cursor).is_empty():
 		_reticle(aim_point,7,HOSTILE)
 

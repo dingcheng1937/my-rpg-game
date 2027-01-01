@@ -22,6 +22,8 @@ var _pointer_in_window := true
 var _pan_fraction := Vector2.ZERO
 var _clicked_at := -100
 var gear := Gear.new()
+var held := {}
+var item_notice := ""
 var panel := ""
 var chosen := -1
 var learner := -1
@@ -126,6 +128,7 @@ func _opening_hint(_mode: String) -> String:
 
 
 func start_run(_mode: String, size: int) -> void:
+	held = {}
 	while departure_roles.size()<Survival.MAX_MEMBERS:
 		departure_roles.append(Survival.EXPEDITION[departure_roles.size()])
 	initial_size = clampi(size,1,Survival.MAX_MEMBERS)
@@ -146,6 +149,8 @@ func start_run(_mode: String, size: int) -> void:
 	orders.accepted.connect(_acknowledge)
 	_queue = orders
 	battle.command_queue = _queue
+	battle.loot.received.connect(received)
+	battle.loot.feedback.connect(_item_notice)
 	_choose(range(battle.party.size()))
 	_focus()
 	_following = false
@@ -161,9 +166,14 @@ func _focus() -> void:
 func _acknowledge(h: Dictionary, action: String, point: Vector2, target: int) -> void:
 	if toast==_opening_hint("survival"): toast = ""
 	if action in ["pickup","collect"]:
-		_notify(Survival.Loot.label(h)+(" 已排队开箱" if tactical_pause else " 前往开箱"))
+		var verb := "拾取" if target<0 else "开箱"
+		_notify(Survival.Loot.label(h)+(" 已排队" if tactical_pause else " 前往")+verb)
+	elif battle.loot.is_transfer(action):
+		var task := "交给 "+Survival.Loot.label(battle.party[target]) if target>=0 else "放下物品"
+		_item_notice(Survival.Loot.label(h)+"  ·  "+task)
 	if not tactical_pause or action in ["stance","stop","potion","mana"]:
-		field.confirm(h,action,point,-1 if action in ["pickup","collect"] else target)
+		var mark := -1 if action in ["pickup","collect"] or battle.loot.is_transfer(action) or action.begins_with("swap_") else target
+		field.confirm(h,action,point,mark)
 	var now := Time.get_ticks_msec()
 	if _muted or now-_clicked_at < 85: return
 	_clicked_at = now
@@ -273,6 +283,7 @@ func _render(simulated: float) -> void:
 
 
 func _show(kind: String) -> void:
+	held = {}
 	battle.fast_travel = false
 	panel = kind
 	aim_slot = -1
@@ -324,6 +335,7 @@ func _process(dt: float) -> void:
 	var lead: int = battle.hero.id
 	super(dt)
 	if lead != battle.hero.id: attack_aim = false
+	if not held.is_empty() and not _still_held(): held = {}
 	_check_events()
 
 
@@ -341,10 +353,12 @@ func _open_gear(kind: String) -> void:
 	if kind == "chest":
 		var near := nearby_loot()
 		if near.is_empty():
-			_notify("主控附近没有宝箱    ·    右键宝箱可走近开启")
+			_notify("主控附近没有可取物品    ·    右键宝箱或物品可走近拾取")
 			return
 		if tactical_pause or _shift:
 			_personal("collect",near.pos,near.id,_shift)
+		elif near.has("piece"):
+			battle.loot.recover(battle,battle.current(),near)
 		elif not battle.open_chest(near.id).is_empty():
 			_check_events()
 		return
@@ -355,22 +369,26 @@ func _open_gear(kind: String) -> void:
 		_: gear.open_inventory(battle.loadout)
 
 
+func _item_notice(message: String) -> void:
+	item_notice = message
+	_notify(message)
+
+
 func received(result: Dictionary) -> void:
 	var who := Survival.Loot.label(battle.party[result.owner])
 	var title := Items.title(result.item)
 	if result.slot<0:
-		_notify("%s  ·  %s已入包，未装备    ·    B 查看" % [who,title])
+		_item_notice("%s  ·  %s已入包，未装备    ·    B 查看" % [who,title])
 	else:
-		_notify("%s  ·  %s已装备到 %s 格" % [who,title,gear.gear_keys[result.slot]]+("，旧物入包" if result.replaced else ""))
-	_render(0.0)
+		_item_notice("%s  ·  %s已装备到 %s 格" % [who,title,gear.gear_keys[result.slot]]+("，旧物入包" if result.replaced else ""))
+	hud.queue_redraw()
 
 
 func _close_gear() -> void:
 	battle.loot.close(battle)
 	for a in battle.actors:
 		if a.hero.hp<=0: continue
-		a.sync_stats()
-		a.project_order()
+		a.refresh_equipment()
 	_shift = false
 	_ctrl = false
 	_render(0.0)
@@ -619,6 +637,9 @@ func _keyboard(key: Key) -> void:
 		_menu_key(key)
 		return
 	if battle.blocked(): return
+	if not held.is_empty() and key not in [KEY_SHIFT,KEY_CTRL,KEY_P]:
+		held = {}
+		if key==KEY_ESCAPE: return
 	if key != _last_select and key not in [KEY_SHIFT,KEY_CTRL]: _last_select = -1
 	if key == KEY_ESCAPE:
 		if attack_aim: attack_aim = false
@@ -652,6 +673,100 @@ func _keyboard(key: Key) -> void:
 			KEY_SPACE,KEY_P,KEY_TAB,KEY_H,KEY_S: super(key)
 
 
+func _grab(slot: int, right: bool, append: bool) -> void:
+	if not _hero_selected() or battle.blocked(): return
+	var piece: Dictionary = battle.loadout._worn[slot]
+	if piece.is_empty():
+		_notify("装备格空缺    ·    B 打开共享背包")
+		return
+	aim_slot = -1
+	attack_aim = false
+	box_start = Vector2.INF
+	held = {"owner":battle.hero.party_index,"slot":slot,"uid":piece.uid,"item":piece.item,
+		"click":right,"active":right,"origin":cursor,"append":append}
+	toast = ""
+
+
+func _still_held() -> bool:
+	var h: Dictionary = battle.hero
+	if h.hp<=0 or h.party_index!=held.owner: return false
+	var piece: Dictionary = h.build._worn[held.slot]
+	return piece.get("uid",-1)==held.uid and piece.item==held.item
+
+
+func _unit_under_cursor(point: Vector2) -> int:
+	var best := 36.0
+	var index := -1
+	for h in battle.command_units():
+		var d: float = point.distance_to(h.pos-Vector2(0,22))
+		if d<best:
+			index = h.party_index
+			best = d
+	return index
+
+
+func placement() -> Dictionary:
+	# The preview and click share one hit test, including disabled targets.
+	if held.is_empty() or not held.active: return {}
+	var hit: Array = hud.action_at(cursor)
+	var point := cursor-field.position
+	var target := -1
+	if not hit.is_empty():
+		if hit[0]=="prime" and hit[1]>=4: return {"slot":hit[1]-4}
+		if hit[0]!="select": return {}
+		target = hit[1]
+	elif VIEW.has_point(cursor) and not Hud.MAP.has_point(cursor):
+		target = _unit_under_cursor(point)
+		if target<0 and battle.pick(point)>=0: return {"error":"不能交给敌人"}
+	else: return {}
+	var action := ("give_" if target>=0 else "drop_")+str(held.slot)
+	if target>=0: point = battle.unit_at(target).pos
+	var reason: String = battle.loot.transfer_error(battle,battle.hero,action,point,target,held.uid)
+	return {"action":action,"point":point,"target":target,"error":reason}
+
+
+func _release(append: bool) -> void:
+	var dest := placement()
+	var source := held
+	held = {}
+	if dest.is_empty(): return
+	if dest.has("slot"):
+		if source.slot==dest.slot: return
+		if tactical_pause or append:
+			_personal("swap_%d" % source.slot,battle.hero.pos,dest.slot,append)
+		else:
+			battle.swap_gear(battle.hero,source.slot,dest.slot)
+		return
+	if not dest.error.is_empty():
+		_item_notice(dest.error)
+		return
+	_personal(dest.action,dest.point,dest.target,append)
+
+
+func _held_input(event: InputEventMouse) -> void:
+	if not _still_held():
+		held = {}
+		return
+	if cursor.distance_to(held.origin)>=6: held.active = true
+	if not event is InputEventMouseButton: return
+	if event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
+		held = {}
+		return
+	if event.button_index!=MOUSE_BUTTON_LEFT or event.pressed!=held.click: return
+	var append: bool = _shift or event.shift_pressed or held.append
+	if held.active:
+		_release(append)
+	else:
+		# Wait for button-up so a left drag never casts or spends a charge.
+		var slot: int = held.slot
+		held = {}
+		if hud.action_at(cursor)!=["prime",slot+4]: return
+		var before := _shift
+		_shift = append
+		_prime(slot+4)
+		_shift = before
+
+
 func _input(event: InputEvent) -> void:
 	if battle == null: return
 	if gear.visible:
@@ -664,6 +779,9 @@ func _input(event: InputEvent) -> void:
 			if event is InputEventMouseButton and event.pressed:
 				if event.button_index == MOUSE_BUTTON_LEFT: _action(hud.action_at(cursor))
 				elif event.button_index == MOUSE_BUTTON_RIGHT: _back()
+			return
+		if not held.is_empty():
+			_held_input(event)
 			return
 		if _map_drag:
 			if event is InputEventMouseMotion:
@@ -684,6 +802,9 @@ func _input(event: InputEvent) -> void:
 			# translating the same point into a spell or movement order.
 			var action: Array = hud.action_at(cursor)
 			if not action.is_empty():
+				if (right or left) and action[0]=="prime" and action[1]>=4:
+					_grab(action[1]-4,right,_shift or event.shift_pressed)
+					return
 				if left and event.double_click and action[0]=="select" and battle.unit_at(action[1]).get("hp",0)>0:
 					_choose([action[1]])
 					_focus()
@@ -726,6 +847,7 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_MOUSE_EXIT: _pointer_in_window = false
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and battle != null:
+		held = {}
 		_dragging = false
 		_map_drag = false
 		_pointer_in_window = false
