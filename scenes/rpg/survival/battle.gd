@@ -744,13 +744,13 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 				loot.start_transfer(a,action,point,victim)
 			elif action.begins_with("item_"):
 				if not a.order_item(slot,point,victim): return false
-				a.end_delivery()
+				a.end_delivery(true)
 				_expire_companions()
 				# Instant item kills can level the team outside a physics tick.
 				growth.deal(party)
 			else:
 				if not a.cast_at(slot,point,victim): return false
-				a.end_delivery()
+				a.end_delivery(true)
 	a.project_order()
 	_record(h,action,point,victim)
 	if h.id == hero.id: _project_selection()

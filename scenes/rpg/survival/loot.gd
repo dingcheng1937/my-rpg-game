@@ -213,6 +213,9 @@ func recover(b, a, source: Dictionary) -> bool:
 	var piece: Dictionary = source.piece
 	var slot: int = a.loadout.free_slot(piece.item)
 	if not a.loadout.receive(piece,slot): return false
+	# Direct F can replace a different active pickup. End it only after
+	# the new receipt succeeds, keeping explicit Shift follow-ups queued.
+	a.end_delivery(true)
 	if slot==BAG: recent_uid = piece.uid
 	ground.erase(source)
 	_cancel_pickups(b,source.id)

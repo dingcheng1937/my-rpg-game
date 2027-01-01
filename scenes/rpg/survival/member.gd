@@ -139,7 +139,9 @@ func open_chest(id: int) -> Dictionary:
 func end_delivery(interrupted := false) -> void:
 	if delivery.is_empty(): return
 	if interrupted and delivery.has("uid"):
-		team().loot.feedback.emit(hero.name+" 已取消操作，原物保留")
+		var task := "递交" if delivery.to>=0 else "放下物品"
+		var retained: bool = loadout._worn[delivery.slot].get("uid",-1)==delivery.uid
+		team().loot.feedback.emit(team().Loot.label(hero)+" 已取消"+task+("，原物保留" if retained else ""))
 	delivery = {}
 	destination = hero.pos
 	hero.moving = false

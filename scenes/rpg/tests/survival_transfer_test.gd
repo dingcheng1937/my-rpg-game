@@ -6,7 +6,7 @@ extends "res://scenes/rpg/tests/survival_loot_test.gd"
 func _initialize() -> void:
 	await process_frame
 	_spawn(true)
-	for test in [_slots,_give,_failed_give,_drop,_duplicates,_race,_temporary,_toggles,_planning]:
+	for test in [_slots,_give,_failed_give,_drop,_redirect,_duplicates,_race,_temporary,_toggles,_planning]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -177,6 +177,39 @@ func _drop() -> bool:
 	_check(b.loot.ground.is_empty() and is_same(ally.loadout._worn[0],piece) and _copies(piece)==1,"walk and reclaim original")
 	_check(ally.loadout.resale(0,true)==price and is_equal_approx(piece.cd,15-b.clock) and piece.charges==2,"charge, price and cooldown after return")
 	_check(b.loot.claimed==0 and ally.supplies.delivery==0 and not b.loot.recover(b,ally,drop),"no chest counter, courier fee or duplicate")
+	return true
+
+
+func _redirect() -> bool:
+	var b = _start()
+	var a = b.current()
+	_key(KEY_F1)
+	a.loadout.claim(179,0)
+	var drum: Dictionary = a.loadout._worn[0]
+	_click(_slot(0),true)
+	_click(a.hero.pos+game.field.position+Vector2(0,70))
+	var box := _chest(a.hero.pos+Vector2(75,-143))
+	_click(_screen(box),true)
+	_click(a.hero.pos+game.field.position+Vector2(-115,0),true,true)
+	_check(a.delivery.get("id")==box.id and game.plans_for(0).size()==1,"walking to chest with an explicit follow-up")
+	_key(KEY_F)
+	_check(a.delivery.is_empty() and is_same(a.loadout._worn[0],drum),"F collects the loose drum instead of continuing to the distant chest")
+	_check(game.plans_for(0).size()==1 and b.loot.claimed==0,"redirect preserves explicit Shift order")
+	game._process(0.1)
+	_check(game.plans_for(0).is_empty() and a.hero.order=="move" and a.delivery.is_empty(),"only the queued move runs")
+	_click(_screen(box),true)
+	_key(KEY_F)
+	_check(a.delivery.get("id")==box.id,"unavailable F target cannot cancel a valid order")
+	b.party[1].pos = a.hero.pos+Vector2(0,178)
+	var boots: Dictionary = a.loadout._worn[2]
+	_click(_slot(2),true)
+	_click(_owner(1))
+	_check(a.delivery.get("uid")==boots.uid,"new handoff supersedes the previous pickup")
+	_click(_slot(3))
+	_check(a.delivery.get("uid")==boots.uid,"passive click does not interrupt a handoff")
+	_click(_slot(0))
+	_check(drum.charges==5 and a.delivery.is_empty() and game.toast.contains("取消"),"instant use explicitly cancels a pending handoff")
+	_check(is_same(a.loadout._worn[2],boots) and _copies(boots)==1 and b.chests==[box],"interrupted item and skipped chest both survive")
 	return true
 
 
