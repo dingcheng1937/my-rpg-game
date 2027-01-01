@@ -116,10 +116,15 @@ func _rogue_hand(party: Array) -> void:
 				upgrades.append(id)
 		if not learned and id in legal: fresh.append(id)
 	if ultimate:
+		# Reserve one upgrade across the entire hand. When the squad split
+		# its first two picks, keep the other two schools fully random.
+		var preferred := -1
+		if not upgrades.is_empty():
+			var pick := 0 if upgrades.size()==1 else _rng.randi_range(0,upgrades.size()-1)
+			preferred = upgrades[pick]
 		for school in range(6,9):
 			var pool := legal.filter(func(id): return Rogue.school(id)==school)
-			var higher := pool.filter(func(id): return id in upgrades)
-			_draw(pool if higher.is_empty() else higher)
+			_draw([preferred] if preferred in pool else pool)
 		return
 	_draw(fresh.filter(func(id): return not Rogue.combo(id,equipped).is_empty()))
 	if pending.front()==2:

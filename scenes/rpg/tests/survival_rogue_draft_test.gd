@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_roster()
 	_hands()
 	_levels()
+	_split_ultimates()
 	_replace()
 	print("Survival rogue draft: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
@@ -103,6 +104,26 @@ func _levels() -> void:
 			var slot: int = g.suggested(b.party[2],id)
 			_check(g.learn(b,id,2,g.sockets(id)[0] if slot<0 else slot),"successive pick %d" % level)
 	_check(g.pending.is_empty() and g.choices.is_empty() and g.picks==16,"one team award per level")
+
+
+func _split_ultimates() -> void:
+	# At 16 two different schools may already be represented. Guarantee
+	# one promotion, leaving the other schools' full draws available.
+	var b := Battle.new(683,false,3,Battle.ROGUE)
+	for i in 2:
+		var id: int = [R.CULL,R.OFFERING][i]
+		var build = b.party[i].build
+		build.known[id] = 1
+		build.slots[1] = id
+		build.sync_skills()
+	var faces := {}
+	for seed_value in 96:
+		var g := Battle.Growth.new(seed_value,true)
+		g.pending.assign([16])
+		g.deal(b.party)
+		_check(g.choices.map(R.school)==[6,7,8] and (R.CULL in g.choices or R.OFFERING in g.choices),"retain a promotion")
+		faces[str(g.choices)] = true
+	_check(faces.size()==6,"all six legal hands reachable after two schools")
 
 
 func _replace() -> void:
