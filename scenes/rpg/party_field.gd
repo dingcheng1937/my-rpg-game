@@ -194,7 +194,7 @@ func _draw() -> void:
 	for spell: Dictionary in b.effects: _skill(spell)
 	for pass_no in 3:
 		for u in _units:
-			var casting: bool = u.cast in THREATS
+			var casting: bool = _warning_cast(u)
 			var priority := 0 if casting or u.id==b.hero.id else (1 if u.id<=0 else 2)
 			if priority != pass_no: continue
 			var center := _ground_pos(u)-Vector2(0,23)
@@ -234,6 +234,10 @@ func _telegraph(u: Dictionary) -> void:
 	# The shooter tracks one party member even across a camera/hero switch.
 	var tint := AQUA if _snipe_blocked(u) else ROSE
 	_lane(u,Threat.SHOT_WIDTH,tint,u.cast_left<=Threat.SHOT_LOCK,1.0-u.cast_left/u.cast_time)
+
+
+func _warning_cast(u: Dictionary) -> bool:
+	return u.cast in THREATS
 
 
 func _warning(u: Dictionary, box: Rect2, direction := Vector2.ZERO) -> void:
@@ -451,7 +455,7 @@ func _bar(u: Dictionary) -> void:
 	var captain: bool = u.get("captain",false) and not u.get("dummy",false)
 	var tint := (SELECTED if selected else FRIEND) if ally else HOSTILE
 	var label := ""
-	var casting: bool = u.cast in THREATS
+	var casting: bool = _warning_cast(u)
 	if not ally and not casting:
 		if u.get("dummy",false): label = "练习靶"
 		elif marked or captain or b.mode=="practice": label = u.name

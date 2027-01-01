@@ -132,7 +132,7 @@ func _top(b) -> void:
 	_label(_time(b),280,30,22,MINT,true)
 	var remaining := maxi(0,ceili(b.next_boss_at-b.clock))
 	var danger := remaining<=20
-	_label("第 %d 队追兵" % (b.hunts+1),390,25,15,RED if danger else IVORY,true)
+	_label("第%d轮 %s" % [b.hunts+1,b.next_captain().name],390,25,15,RED if danger else IVORY,true)
 	_label(_duration(remaining),477,25,20,RED if danger else AMBER,true)
 	_bar(Rect2(350,44,154,5),b.BOSS_INTERVAL-remaining,b.BOSS_INTERVAL,RED if danger else BRASS,false)
 	var l = b.loadout
@@ -310,12 +310,12 @@ func _hunters(b) -> void:
 		n += 1
 		var lead: Dictionary = g.members.front()
 		var alive: bool = g.captain_id>0
-		var status := "首领  %d%%" % ceili(100.0*lead.hp/lead.max_hp) if alive else "残队"
+		var status := "%s  %d%%" % [lead.name,ceili(100.0*lead.hp/lead.max_hp)] if alive else "残队"
 		var info := "%s  ·  %d 人" % [status,g.members.size()]
 		var casting := false
 		for u in g.members:
-			if u.cast not in THREAT_HINTS or not b.visible_at(u.pos): continue
-			info = "%s   %.1f 秒" % [THREAT_HINTS[u.cast],maxf(0,u.cast_left)]
+			if u.cast=="" or not b.visible_at(u.pos): continue
+			info = "%s   %.1f 秒" % [THREAT_HINTS.get(u.cast,u.cast),maxf(0,u.cast_left)]
 			casting = true
 			break
 		_plate(box,Color("351f25ed") if casting else Color(INK,0.91),GOLD if _hover(box) else (RED if casting else RIM))
@@ -364,7 +364,7 @@ func _guide_strip(b) -> void:
 		_label("布令中  P",912,93,15,GOLD,true)
 	if b.incoming != Vector2.ZERO:
 		_plate(WARNING,Color("351f25"),RED)
-		_label("追兵将从%s来袭    ·    %d 秒" % [_bearing(b.hero.pos,b.incoming),
+		_label("%s将从%s来袭    ·    %d 秒" % [b.next_captain().name,_bearing(b.hero.pos,b.incoming),
 			ceili(b.next_boss_at-b.clock)],1121,93,16,RED,true)
 	if b.boss_count>0: _hunters(b)
 	elif b.incoming==Vector2.ZERO:
@@ -407,6 +407,22 @@ func _tip(title: String, body: String, notes: String, tint: Color) -> void:
 	_label(notes,x,566,14,MIST)
 
 
+func _enemy_tip(u: Dictionary) -> void:
+	var stats := "生命 %d/%d   法力 %d/%d   攻击 %d   护甲 %.1f" % [
+		ceili(u.hp),u.max_hp,ceili(u.mp),u.max_mp,roundi(u.dmg),u.armor-u.get("aura_loss",0)]
+	var body := ""
+	if u.has("hero_id"):
+		var gear := PackedStringArray()
+		for item in u.build.gear:
+			if item>=0: gear.append(Items.title(item))
+		body = "%s。%s。装备  %s" % [u.hero_skill,u.hero_tip,"、".join(gear)]
+	elif u.kind=="khan":
+		body = "战争践踏  ·  见到脚下红圈就分散，或用眩晕和吹风打断。消耗 %d 法力，冷却 %d 秒。" % [game.battle.Wilds.STOMP.cost,game.battle.Wilds.STOMP.cooldown]
+	else:
+		body = "半人马可汗的同伴。拉开距离逐个击破，留意可汗的战争践踏。"
+	_tip("%s   Lv.%d    ·    6.83d" % [u.name,u.level],body,stats,RED)
+
+
 func _prompt(b) -> void:
 	_guide_strip(b)
 	var hint: String = game.toast
@@ -434,8 +450,15 @@ func _prompt(b) -> void:
 		hint = "全队恢复、复活阵亡队友、补至两瓶药剂" if b.rest_blocker().is_empty() else b.rest_blocker()+"    ·    点击查看篝火"
 	if _hover(NEXT): hint = "点击查看目标    ·    空格回到主控"
 	if b.boss_count>0:
-		for i in b.boss_count:
-			if _hover(_hunt_box(i)): hint = "点击查看追兵  ·  首领倒下掉箱，清完随从可救一名阵亡队友"
+		var n := 0
+		for g in b.squads:
+			if not g.boss or g.members.is_empty(): continue
+			if _hover(_hunt_box(n)):
+				if g.captain_id>0 and g.has("record"):
+					_enemy_tip(g.members.front())
+					return
+				hint = "点击查看追兵  ·  首领倒下掉箱，清完随从可救一名阵亡队友"
+			n += 1
 	elif _hover(TRAVEL) and b.incoming==Vector2.ZERO: hint = "脱战可选 6 倍速    ·    遭遇敌人或收到预警时自动恢复"
 	for i in (0 if b.hero.get("temporary",false) else 6):
 		if _hover(_socket(i)):
@@ -461,6 +484,11 @@ func _prompt(b) -> void:
 			return
 		if _hover(_quick(i)):
 			hint = ["共享背包  ·  穿戴给当前主控","为%s购买装备  ·  可用金币补齐缺件" % b.hero.name,"查看已学技能  ·  脱战后可换槽","任意队员靠近宝箱即可开启","为主控恢复生命","为主控恢复法力"][i]
+	if game.aim_slot<0 and not game.attack_aim and game.field.hover_id>0 and action_at(game.cursor).is_empty():
+		var foe: Dictionary = b.enemy(game.field.hover_id)
+		if (foe.has("hero_id") or foe.has("neutral")) and b.visible_at(foe.pos):
+			_enemy_tip(foe)
+			return
 	if hint.is_empty(): return
 	var w := minf(1180,_plain.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+55)
 	_plate(Rect2(640-w/2,522,w,39),Color(INK,0.93),BRASS)

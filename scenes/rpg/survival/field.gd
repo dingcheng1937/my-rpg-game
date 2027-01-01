@@ -1,6 +1,8 @@
 extends "res://scenes/rpg/tactics/tactics_field.gd"
 ## The cursor always describes the currently selected caster, but particles
 ## are keyed to the actual source of a released spell.
+const HuntArt = preload("res://scenes/hunt/classic/battle_art.gd")
+var art := HuntArt.new()
 const PING_TIME := 0.35
 const Markers = preload("res://scenes/rpg/survival/markers.gd")
 var marks: Array[Dictionary] = []
@@ -72,7 +74,13 @@ func _place_label(home: Rect2) -> Rect2:
 	return super(home)
 
 
+func _ready() -> void:
+	super()
+	art.prepare()
+
+
 func bind(battle) -> void:
+	art.clear()
 	marks.clear()
 	super(battle)
 
@@ -98,14 +106,44 @@ func tick_feedback(dt: float) -> void:
 
 func advance(dt: float) -> void:
 	super(dt)
-	if b == null or b.item_effects.summons.is_empty(): return
+	if b == null: return
+	art.advance(b)
+	if b.item_effects.summons.is_empty(): return
 	for unit: Dictionary in b.item_effects.summons:
 		if unit.id!=b.hero.id: _units.append(unit)
 	_units.sort_custom(func(a,c): return a.pos.y<c.pos.y)
 
 
+func _orders() -> void:
+	super()
+	var preview: bool = not b.hero.get("temporary",false) and b.hero.hp>0 and b.hero.id<=0 \
+		and b.loadout.slots.any(func(id): return id in Book.RAZES) and aim_slot<0
+	art.ground(self,preview)
+	for a in b.actors: art.souls(self,a.magic.flights)
+
+
+func _warning_cast(u: Dictionary) -> bool:
+	return super(u) or (u.id>0 and u.cast!="" and (u.has("hero_id") or u.has("neutral")))
+
+
+func _warning(u: Dictionary, box: Rect2, direction := Vector2.ZERO) -> void:
+	if u.cast in THREATS: super(u,box,direction)
+	else: art.cast_bar(self,u,box)
+
+
+func _skill(e: Dictionary) -> void:
+	if e.action in [Book.HAIL,Book.METEOR]: super(e)
+
+
+func _hunt_bolt(bolt: Dictionary) -> void:
+	if bolt.has("style"): art.bolt(self,bolt)
+	else: super(bolt)
+
+
 func _character(s: Dictionary) -> void:
 	if not s.get("temporary",false):
+		var marked: bool = s.id>0 and (s.id==b.hero.target_id or s.id==hover_id)
+		if art.character(self,s,_ground_pos(s),marked): return
 		super(s)
 		return
 	var p: Vector2 = s.pos.round()
@@ -172,6 +210,7 @@ func _base(u: Dictionary) -> void:
 
 
 func _on_cue(kind: String, pos: Vector2, to: Vector2, value: float) -> void:
+	if art.cue(b,kind,pos,to,value): return
 	var h: Dictionary = b.cue_actor
 	if not h.is_empty() and kind.begins_with("cast_"): _cast_releases[h.id] = b.clock
 	if kind == "starshot" and not h.is_empty():
@@ -210,7 +249,7 @@ func _event_labels() -> void:
 		var edge := _view.size*0.5-Vector2(76,60)
 		var scale_to_edge := minf(edge.x/maxf(absf(d.x),0.001),edge.y/maxf(absf(d.y),0.001))
 		var p := _view.get_center()+d*scale_to_edge
-		var text := "追兵  Lv.%d" % g.level if g.captain_id >= 0 else "残兵"
+		var text := "%s  Lv.%d" % [g.get("title","追兵"),captain.level] if g.captain_id >= 0 else "残兵"
 		var box := _place_label(Rect2(p-Vector2(51,13),Vector2(102,26)))
 		draw_rect(box,Color(DARK,0.92))
 		_text(box.get_center(),text,HOSTILE,15)

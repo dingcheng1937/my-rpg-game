@@ -372,7 +372,7 @@ func _check_party() -> void:
 func _sense() -> void:
 	var scouts := command_units()
 	for group in squads:
-		if group.members[0].get("dummy",false): continue
+		if group.get("separate_aggro",false) or group.members[0].get("dummy",false): continue
 		var closest := INF
 		for h in scouts:
 			if h.hp<=0: continue

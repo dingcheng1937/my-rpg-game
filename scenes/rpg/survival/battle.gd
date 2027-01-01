@@ -5,10 +5,14 @@ const Growth = preload("res://scenes/rpg/survival/growth.gd")
 const Items = preload("res://scenes/hunt/items.gd")
 const Orders = preload("res://scenes/rpg/survival/orders.gd")
 const Companions = preload("res://scenes/rpg/survival/companions.gd")
+const Wilds = preload("res://scenes/rpg/survival/wilds.gd")
+const TeamMagic = preload("res://scenes/rpg/survival/team_magic.gd")
 const WARNING_SECONDS := 12.0
 const TRAVEL_SPEED := 6
 const FIRE_RADIUS := 144.0
 const FIRE_POS := Groups.SPAWN
+var wilds := Wilds.new()
+var team_magic := TeamMagic.new()
 var rests := 0
 var _fought := false
 var actors: Array[Member] = []
@@ -65,6 +69,14 @@ func _build(index: int, seed_value: int):
 
 
 func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp := false) -> Dictionary:
+	if not boss and (lineup=="centaurs" or (squads.size()==2 and p==Groups.OPENING[2])):
+		# The clearing is a fixed pair, independent of chosen squad size.
+		if lineup.is_empty():
+			# Keep the seeded formation draw for the rest of the map.
+			Groups.formation({"boss":false,"level":level,"tier":Groups.tier_for(level,false)},_rng)
+		var group := super(p,level,false,"GG",fixed_camp)
+		wilds.populate(group,roll)
+		return group
 	var count := roster.size()
 	if count==3 or not lineup.is_empty(): return super(p,level,boss,lineup,fixed_camp)
 	# Roll the original camp exactly once. Scale from departure strength,
@@ -181,6 +193,10 @@ func credit(member: Member, u: Dictionary, group: Dictionary) -> void:
 	_fought = true
 	_by_id.erase(u.id)
 	if u.get("dominated",false): return
+	member.magic.collect(member.hero,u)
+	if u.has("hero_id"):
+		u.record.defeated_at = clock
+		member.magic.requiem(member,u,true)
 	kills += 1
 	if u.captain:
 		group.captain_id = -1
@@ -210,9 +226,13 @@ func _sweep() -> void:
 		cleared_squads += 1
 		if group.boss:
 			boss_count -= 1
+			if group.has("record"): group.record.cleared_at = clock
 			defeated_hunts += 1
 			_reward_count += 1
 			notice.emit("追兵已肃清  ·  继续探索")
+		elif group.has("separate_aggro"):
+			wilds.camp = {}
+			_pending.append({"at":clock+30.0,"from":group.home,"centaurs":true})
 		else: _queue_respawn(group)
 
 
@@ -356,6 +376,9 @@ func _retire_hunt() -> void:
 	for i in range(bolts.size()-1,-1,-1):
 		var bolt := bolts[i]
 		if not bolt.friendly and bolt.attacker.squad_id == oldest.id: bolts.remove_at(i)
+	for a in actors:
+		for i in range(a.effects.size()-1,-1,-1):
+			if a.effects[i].owner.get("squad_id",-1)==oldest.id: a.effects.remove_at(i)
 	_by_squad.erase(oldest.id)
 	squads.erase(oldest)
 	boss_count -= 1
@@ -367,11 +390,20 @@ func _schedule() -> void:
 	for i in range(_pending.size()-1,-1,-1):
 		var entry := _pending[i]
 		if clock < entry.at: continue
+		if entry.has("centaurs"):
+			if not wilds.near_home(self,entry.from):
+				_create_squad(entry.from,5,false,"centaurs")
+				_pending.remove_at(i)
+			continue
 		var p := _location(false,entry.from)
 		if p == Vector2.ZERO: entry.at = clock+1.0
 		else:
 			_create_squad(p,Groups.level_for(self,_rng,false),false)
 			_pending.remove_at(i)
+
+
+func next_captain() -> Dictionary:
+	return Profiles.ALL[Profiles.PURSUERS[hunts%Profiles.PURSUERS.size()]]
 
 
 func _schedule_hunt() -> void:
@@ -392,7 +424,11 @@ func _schedule_hunt() -> void:
 	var group := _create_squad(incoming,Groups.level_for(self,_rng,true),true)
 	group.departure = clock
 	hunts += 1
-	group.wave = hunts
+	var difficulty: int = group.level
+	var lead := Wilds.Source.captain(group,hunts,difficulty,clock)
+	# The captain caps at 25, escort levels continue to grow.
+	group.level = difficulty
+	notice.emit("第 %d 轮追猎  ·  Lv.%d %s率队出发" % [hunts,lead.level,lead.name])
 	next_boss_at += BOSS_INTERVAL
 	incoming = Vector2.ZERO
 
@@ -450,6 +486,12 @@ func _concealed(h: Dictionary) -> bool:
 
 
 func _mob_step(u: Dictionary, dt: float) -> void:
+	if u.has("hero_id"):
+		wilds.pursue(self,u,dt)
+		return
+	if u.has("neutral"):
+		wilds.neutral_step(self,u,dt)
+		return
 	u.moving = false
 	if u.stun>0 or u.recovery>0: return
 	if u.cast!="":
@@ -570,6 +612,8 @@ func _tick(dt: float) -> void:
 	if clock >= _presence_check:
 		_sense()
 		_presence_check = clock+0.12
+	wilds.patrol(self,dt)
+	team_magic.update_team(self)
 	for a in actors: a.advance_status(dt)
 	_update_groups(dt)
 	if _active.is_empty(): _separate()

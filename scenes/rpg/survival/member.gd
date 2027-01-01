@@ -1,6 +1,8 @@
 extends "res://scenes/hunt/battle.gd"
 ## A private Hunt action context, sharing the party's world by reference.
 ## Only the party advances time, enemies, pursuit, drops and victory checks.
+const TeamMagic = preload("res://scenes/rpg/survival/team_magic.gd")
+const Encounters683 = preload("res://scenes/hunt/classic/encounters.gd")
 const TeamItems = preload("res://scenes/rpg/survival/party_items.gd")
 var _party: WeakRef
 var _resume_alert := false
@@ -18,6 +20,8 @@ func _init(world, h: Dictionary, seed_value: int) -> void:
 	_party = weakref(world)
 	hero = h
 	item_effects = TeamItems.new()
+	magic = TeamMagic.new()
+	magic.effects = effects
 	enemies = world.enemies
 	_by_id = world._by_id
 	_by_squad = world._by_squad
@@ -66,6 +70,18 @@ func _walk(u: Dictionary, goal: Vector2, speed: float, dt: float) -> void:
 	super(u,goal,speed,dt)
 
 
+func _engage(group: Dictionary) -> void:
+	if group.has("separate_aggro") and group.state=="return": return
+	super(group)
+
+
+func stun_enemy(u: Dictionary, seconds: float) -> void:
+	if u.has("neutral") or u.has("hero_id"):
+		Encounters683.interrupt(self,u,seconds)
+	else:
+		super(u,seconds)
+
+
 func _shoot(u: Dictionary, target: Dictionary, amount: float, speed: float) -> void:
 	super(u,target,amount,speed)
 	bolts.back().attacker = u
@@ -87,6 +103,8 @@ func _take_wound(amount: float, source: String, spell: bool, normal: bool) -> vo
 	var before: float = hero.hp
 	super(amount,source,spell,normal)
 	hero.taken += maxf(0.0,before-hero.hp)
+	if before>0 and hero.hp<=0 and _attacker.has("hero_id"):
+		magic.collect(_attacker,hero)
 	team().last_event = hero.name+"  ·  "+last_event
 	if hero.hp < before and hero.hp > 0 and not _attacker.is_empty():
 		_retaliate(_attacker)
@@ -196,6 +214,7 @@ func advance_status(dt: float) -> void:
 	potion_cd = maxf(0.0,potion_cd-dt)
 	_tick_actor(hero,dt)
 	Combat.tick_skills(hero,dt)
+	if not magic.flights.is_empty(): magic._souls(self,dt)
 	if hero.hp <= 0:
 		item_effects._tick_debuffs(self)
 		return
@@ -262,6 +281,7 @@ func project_order() -> void:
 
 func die() -> void:
 	stop()
+	magic.requiem(self,hero,true)
 	target_id = -1
 	hero.item_teleport = 0.0
 	supplies.channel = 0.0

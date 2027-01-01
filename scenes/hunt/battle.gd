@@ -571,7 +571,7 @@ func _walk(u: Dictionary, goal: Vector2, speed: float, dt: float) -> void:
 	if not Combat.face(u,p.direction_to(waypoint),dt):
 		u.moving = false
 		return
-	if u.id!=0 and u.get("weak_until",0.0)>clock: speed *= Skills.NOVA_MOVE_FACTOR
+	if u.id>0 and u.get("weak_until",0.0)>clock: speed *= Skills.NOVA_MOVE_FACTOR
 	var next := _outside(p.move_toward(waypoint,speed*dt),p)
 	u.moving = p.distance_squared_to(next)>0.000001
 	if u.moving:
