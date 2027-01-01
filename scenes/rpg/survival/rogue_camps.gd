@@ -216,7 +216,7 @@ func retire(b) -> void:
 			if bolt.friendly and b.enemy(bolt.target_id).get("squad_id",-1)==g.id:
 				incoming = true
 				break
-		if incoming: continue
+		if incoming or b.rogue_magic.incoming(b,g): continue
 		for u in g.members:
 			b._by_id.erase(u.id)
 			b.enemies.erase(u)

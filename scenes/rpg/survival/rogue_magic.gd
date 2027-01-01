@@ -255,6 +255,19 @@ func _resolve(a, e: Dictionary, target: Dictionary) -> void:
 			e.at += 0.1
 
 
+func incoming(b, group: Dictionary) -> bool:
+	# Camps retire before this tick's impacts. Track released projectiles
+	# by victim, and delayed ground hits by the same footprint as _resolve.
+	for e in events:
+		if e.left<=0: continue
+		if e.target>0 and b.enemy(e.target).get("squad_id",-1)==group.id: return true
+		if e.id not in [R.SHRAPNEL,R.OFFERING]: continue
+		var radius: float = R.rows()[e.id].radius
+		for u in group.members:
+			if u.hp>0 and u.pos.distance_squared_to(e.pos)<=radius*radius: return true
+	return false
+
+
 func pending_damage() -> bool:
 	for e in events:
 		if e.target>0 or e.id==R.OFFERING: return true

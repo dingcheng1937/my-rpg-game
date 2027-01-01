@@ -15,7 +15,7 @@ func _check(ok: bool, label: String) -> void:
 
 func _initialize() -> void:
 	await process_frame
-	for test in [_layout,_retire,_slow,_elites,_actions,_immunity,_waves]:
+	for test in [_layout,_retire,_spell_in_flight,_slow,_elites,_actions,_immunity,_waves]:
 		_check(test.call()==true,test.get_method()+" completed")
 	print("Survival rogue camps: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
@@ -81,6 +81,30 @@ func _retire() -> bool:
 	b.clock = 35.0
 	b._schedule()
 	_check(b.squads.size()==37 and b.squads.slice(-3).all(func(g): return g.dota and b._outside_sight(g.home,false)),"fog replacements")
+	return true
+
+
+func _spell_in_flight() -> bool:
+	# A second party member reaches level 6 between release and impact.
+	# Only the camp actually under fire may remain in sight.
+	for id in [B.Rogue.STORM,B.Rogue.CASK,B.Rogue.SHRAPNEL]:
+		var b := B.new(683,false,3,B.ROGUE)
+		var a := b.actors[1]
+		var u: Dictionary = b.squads[0].members.front()
+		var other: int = b.squads[1].id
+		var initial: float = u.hp
+		a.loadout.known[id] = 1
+		a.loadout.slots[0] = id
+		a.loadout.sync_skills()
+		a.hero.aim = u.pos
+		b.rogue_magic.release(a,id,u)
+		b.loadout.gain_xp(2000)
+		b.growth.share(b,b.loadout)
+		b.camps.retire(b)
+		_check(b._by_squad.has(u.squad_id) and not b._by_squad.has(other),"pending spell preserves only target camp %d" % id)
+		b.clock = b.rogue_magic.events.front().at
+		b.rogue_magic.tick(b)
+		_check(u.hp<initial and b._by_squad.get(u.squad_id,{}).get("active",false),"released spell connects %d" % id)
 	return true
 
 
