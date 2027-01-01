@@ -369,22 +369,35 @@ func _inventory(hot: Vector2i) -> void:
 			draw_rect(rect.grow(2),GOLD,false,2)
 			draw_rect(Rect2(rect.position,Vector2(22,21)),GOLD)
 			_label("新",rect.position.x+11,rect.position.y+10,14,INK,true,20,true)
-	if _indices.is_empty():
+	if _indices.is_empty() and _drag.x!=GEAR:
 		_frame(Rect2(292,441,350,51),PANEL,LINE)
 		_label("背包为空，领取战利品后可在这里整理" if _filter==0 else "没有这类物品",467,466,16,MUTED,true,320)
 	_details(hot)
 	var help := "点头像切换队员    ·    拖动换位或卸下    ·    点背包物品再点装备格穿戴    ·    滚轮翻页"
-	var ref := _drag if _drag!=EMPTY else _selected
 	if locked: help = "倒地队员只能查看    ·    点击存活队员的头像可继续整理或合成"
-	elif ref.x==BAG and hot.x==GEAR:
-		help = _change_text(_item(ref),hot.y,ref.y)
-	elif _drag.x==GEAR and hot.x==BAG and _item(hot)>=0:
-		help = "换上%s    ·    " % Items.title(_item(hot))+_change_text(_item(hot),_drag.y,hot.y)
 	elif _drag!=EMPTY:
-		help = "松手完成移动    ·    拖到背包空白处卸下    ·    右键或 Esc 取消"
+		help = _drop_hint(hot)
+	elif _selected.x==BAG and hot.x==GEAR:
+		help = _change_text(_item(_selected),hot.y,_selected.y)
 	elif _selected.x==BAG:
-		help = "仅用于合成，不能穿戴" if _material_only(_item(ref)) else "点装备格穿戴，换下的物品回到原背包格    ·    右键取消选择"
+		help = "仅用于合成，不能穿戴" if _material_only(_item(_selected)) else "点装备格穿戴，换下的物品回到原背包格    ·    右键取消选择"
 	_note(help)
+
+
+func _drop_hint(hot: Vector2i) -> String:
+	if hot==EMPTY or hot==_drag: return "松手保留原位    ·    拖到其他物品格移动    ·    右键或 Esc 取消"
+	var item := _item(hot)
+	if _drag.x==BAG:
+		if hot.x==GEAR: return _change_text(_item(_drag),hot.y,_drag.y)
+		if item<0: return "共享背包自动紧排，拖到另一件物品上可交换位置"
+		return "松手与背包中的%s交换位置" % Items.title(item)
+	if hot.x==GEAR:
+		var move := "移到 %s 格" % gear_keys[hot.y]
+		if item>=0: move += "，与%s交换" % Items.title(item)
+		return "%s    ·    %s%s" % [_wearer(),Items.title(_item(_drag)),move]
+	if item<0: return "松手卸下%s，存入共享背包" % Items.title(_item(_drag))
+	var change := _change_text(item,_drag.y,hot.y)
+	return change if _material_only(item) else "换上%s    ·    " % Items.title(item)+change
 
 
 func _description(ref: Vector2i) -> String:
@@ -404,6 +417,8 @@ func _comparison(ref: Vector2i, hot: Vector2i) -> Dictionary:
 	var slot := ref.y
 	var bag := ref.y
 	if ref.x==GEAR:
+		if _drag!=EMPTY and hot.x==GEAR and hot!=ref:
+			view.heading = "%s  ·  %s 格 → %s 格" % [_wearer(),gear_keys[ref.y],gear_keys[hot.y]]
 		if _drag!=EMPTY and hot.x!=BAG: return view
 		id = _item(hot) if _drag!=EMPTY else -1
 		bag = hot.y

@@ -466,18 +466,20 @@ func _held_prompt(b) -> void:
 	var held: Dictionary = game.held
 	var dest: Dictionary = game.placement()
 	var label: String = b.Loot.label(b.hero)+"  ·  "+Items.title(held.item)
-	var action := "点格换位，点队友递交，点地放下"
-	var color := MINT
+	var action := "此处不能放置，"+("左键取消" if held.click else "松手取消")
+	var color := MIST if dest.is_empty() else MINT
 	if dest.has("slot"):
 		var id: int = b.loadout.gear[dest.slot]
 		action = "移到 "+game.gear.gear_keys[dest.slot]+" 格"
-		if held.slot==dest.slot: action = "点另一格换位，点队友递交，点地放下"
+		if held.slot==dest.slot:
+			action = "点另一格换位，点队友递交，点地放下" if held.click else "松手保留原位"
+			color = MIST
 		elif id>=0: action += "，与"+Items.title(id)+"交换"
 	elif not dest.get("error","").is_empty():
 		action = dest.error
 		color = RED
 	elif dest.has("target"):
-		if dest.target<0: action = "左键在此放下"
+		if dest.target<0: action = "左键在此放下" if held.click else "松手在此放下"
 		else:
 			var h: Dictionary = b.party[dest.target]
 			var slot: int = h.build.free_slot(held.item)

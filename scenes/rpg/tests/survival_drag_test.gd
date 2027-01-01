@@ -7,7 +7,7 @@ func _initialize() -> void:
 	await process_frame
 	_spawn(true)
 	game.set_process_input(true)
-	for test in [_bag_edges,_rewards,_battle_slots,_interrupt_drag]:
+	for test in [_bag_edges,_drop_preview,_rewards,_battle_slots,_interrupt_drag]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -56,6 +56,26 @@ func _bag_edges() -> bool:
 	var back: Vector2 = g._bag_rect(7).position-Vector2(3,3)
 	_button(back,false)
 	_check(is_same(b.loadout.bag[7],original) and is_same(b.loadout._worn[4],other),"fast reverse drag uses release coordinates")
+	_key(KEY_B)
+	return true
+
+
+func _drop_preview() -> bool:
+	var b = _start()
+	var g = game.gear
+	b.loadout.claim(42,4)
+	var piece: Dictionary = b.loadout._worn[4]
+	_key(KEY_B)
+	_button(g._gear_rect(4).get_center(),true)
+	_motion(g._gear_rect(5).get_center())
+	var key: String = g.gear_keys[5]+" 格"
+	_check(key in g._drop_hint(g._hit()) and key in g._comparison(g._drag,g._hit()).heading,"move preview shows the destination key")
+	_motion(Vector2(900,463))
+	_check("保留原位" in g._drop_hint(g._hit()),"outside a grid the hint promises no move")
+	_motion(g._bag_rect(8).get_center())
+	_check("卸下" in g._drop_hint(g._hit()),"empty storage can receive a worn item")
+	_button(g._cursor,false)
+	_check(is_same(b.loadout.bag.back(),piece) and b.loadout.gear[4]==-1,"released item stored intact")
 	_key(KEY_B)
 	return true
 
