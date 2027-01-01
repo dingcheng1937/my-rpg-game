@@ -4,6 +4,10 @@ const Items = preload("res://scenes/hunt/items.gd")
 
 
 func _initialize() -> void:
+	await _generate("荒野追猎 v4","按 **C** 搜索物品。","1、2、Z、X、V、N","单人",Items.desc)
+
+
+func _generate(title: String, store: String, keys: String, mode: String, describe: Callable) -> void:
 	# The full project autoloads music. The isolated release project does not.
 	var music := root.get_node_or_null("SoundManager/Music") as AudioStreamPlayer
 	if music:
@@ -33,13 +37,13 @@ func _initialize() -> void:
 		for child in Items.parts(id): components.append(Items.title(child))
 		if not components.is_empty() and not reference: recipes += 1
 		var formula := " ＋ ".join(components) if components.size() else "—"
-		rows[category].append("| %s | %s | %s | %s | %s |" % [Items.title(id),price,formula,casting,Items.desc(id)])
-	print("# 烬林 · 荒野追猎 v4 装备与配方\n")
+		rows[category].append("| %s | %s | %s | %s | %s |" % [Items.title(id),price,formula,casting,describe.call(id)])
+	print("# 烬林 · %s 装备与配方\n" % title)
 	print("图鉴共 %d 项，其中 %d 项可购买，2 项来自首领宝箱，%d 项仅供查阅。可合成 %d 种成品，%d 项可主动使用，含消耗品和切换形态。\n" % [
 		Items.IDS.size(),sales,Items.REFERENCE.size(),recipes,active])
-	print("按 **C** 搜索物品。配方列给出直接材料，同名材料需要多份。价格为没有任何材料时的总价。主动栏列出施放方式、法力消耗和初始冷却时间。装备格按从左至右依次使用 **1、2、Z、X、V、N**。\n")
+	print(store+"配方列给出直接材料，同名材料需要多份。价格为没有任何材料时的总价。主动栏列出施放方式、法力消耗和初始冷却时间。装备格按从左至右依次使用 **%s**。\n" % keys)
 	print("所有标价商品都可随处购买。已有材料按全价抵扣，缺件可随处补购。出售时按物品标价的五折结算，金币向下取整。\n")
-	print("本表从对局数据生成。近战与远程指持有者的攻击方式。不同英雄、充能和临时状态可能改变实际冷却或收益。单人模式的特殊规则见《试玩说明》。")
+	print("本表从对局数据生成。近战与远程指持有者的攻击方式。不同英雄、充能和临时状态可能改变实际冷却或收益。%s模式的特殊规则见《试玩说明》。" % mode)
 	for i in rows.size():
 		if rows[i].is_empty(): continue
 		var heading: String = Items.CATEGORIES[i] if i<Items.CATEGORIES.size() else "仅供查阅"
