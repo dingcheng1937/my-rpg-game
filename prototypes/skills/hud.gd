@@ -9,10 +9,12 @@ const BAR := Rect2(74, 548, 1132, 84)
 const KEYS := ["q", "w", "e"]
 const MUTED := Color("afc8c1")
 const TIPS := ["沿直线钩回第一个单位，队友无伤", "短距瞬移，可越过障碍", "持续引导 2 秒，吸住范围内敌人"]
+var _tabs := ["木桩练习", "追击走砍", "小队交战"]
 
 
 func _tab(i: int) -> Rect2:
-	return Rect2(337 + 166 * i, 24, 164, 42)
+	var step := floorf((TABS.size.x - 12) / _tabs.size())
+	return Rect2(TABS.position + Vector2(7 + step * i, 6), Vector2(step - 2, 42))
 
 
 func _slot(i: int) -> Rect2:
@@ -30,8 +32,9 @@ func button_at(p: Vector2) -> String:
 	if ALL.has_point(p): return "all"
 	if MODE.has_point(p): return "strafe" if game.arena.drill == Arena.Drill.DUMMY else "weapon"
 	if SOUND.has_point(p): return "sound"
-	for i in 3:
+	for i in _tabs.size():
 		if _tab(i).has_point(p): return str(i)
+	for i in KEYS.size():
 		if _slot(i).has_point(p): return KEYS[i]
 	return ""
 
@@ -41,21 +44,22 @@ func _center(value: String, x: float, y: float, w: float, size: int, tint: Color
 
 
 func _top(b: Arena, hover: String) -> void:
-	_header(b, hover, "技能试炼", ["木桩练习", "追击走砍", "小队交战"], b.drill)
+	_header(b, hover, "技能试炼", b.drill)
 
 
-func _header(b: Arena, hover: String, title: String, labels: Array, index: int) -> void:
+func _header(b: Arena, hover: String, title: String, index: int) -> void:
 	_panel(TITLE)
 	Glyph.icon(self, 0, Vector2(52, 45))
 	_text("松风演武场", Vector2(83, 53), 21, LIGHT, true)
 	_text(title, Vector2(206, 51), 15, MINT)
 	_panel(TABS)
-	for i in 3:
+	for i in _tabs.size():
 		var r := _tab(i)
 		var active := index == i
 		if active or hover == str(i): draw_rect(r, MINT if active else Color("375a58"))
-		_text("F%d" % (i + 1), r.position + Vector2(23, 27), 15, INK if active else GOLD, true)
-		_text(labels[i], r.position + Vector2(59, 28), 17, INK if active else LIGHT, true)
+		var origin := r.position + Vector2((r.size.x - 104) * 0.5, 0)
+		_text("F%d" % (i + 1), origin + Vector2(0, 27), 15, INK if active else GOLD, true)
+		_text(_tabs[i], origin + Vector2(34, 28), 17, INK if active else LIGHT, true)
 	for area in [MODE, SOUND, RESET]:
 		_panel(area)
 		if area.has_point(game.pointer): draw_rect(area.grow(-6), Color("365154"))
@@ -113,6 +117,7 @@ func _bar(b: Arena, hover: String) -> void:
 	draw_rect(Rect2(96, 587, 167 * u.hp / float(u.max_hp), 6), MINT)
 	var status := "准备就绪"
 	if u.hp <= 0: status = "已倒下"
+	elif b.result != "": status = "战斗结束"
 	elif i == 0 and b.casting != -1: status = "施法  ·  " + Arena.NAMES[b.casting]
 	elif i == 0 and b.well_left > 0: status = "持续引导中"
 	elif b.hook.get("victim", -1) == i: status = "回拉中"

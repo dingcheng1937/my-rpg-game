@@ -110,8 +110,138 @@ func _run() -> void:
 	_check(game.muted, "mute key")
 	_click(Vector2(1126, 48))
 	_check(not game.muted, "sound button")
+	await _pincer()
 	game.queue_free()
 	await process_frame
 	if DisplayServer.get_name() != "headless": await create_timer(0.25).timeout
 	print("Enemies input: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _pincer() -> void:
+	var b: Field = game.arena
+	_key(KEY_F4)
+	_check(b.lesson == Field.Lesson.PINCER and game.selected == [0, 1, 2], "F4 selects the squad")
+	_key(KEY_E)
+	_hover(_unit(3))
+	_ticks(60)
+	_key(KEY_ESCAPE)
+	_click(Vector2(186, 119), MOUSE_BUTTON_RIGHT)
+	_check(not b.started and b.flank_remaining() == 3, "aiming and clicking the objective do not start F4")
+	_hover(Vector2(866, 413))
+	_ticks(1)
+	await _capture("pincer-ready")
+	_click(_unit(3), MOUSE_BUTTON_RIGHT)
+	_ticks(120)
+	_key(KEY_R)
+	_check(not b.started and b.units.size() == 4 and b.flank_remaining() == 3, "R restores the full delay")
+	_click(_unit(3), MOUSE_BUTTON_RIGHT)
+	_ticks(100)
+	_click(Vector2(644, 44))
+	_check(b.lesson == Field.Lesson.MIXED and b.units.size() == 6 and b.flank_remaining() == 0, "F3 tab clears F4")
+	_click(Vector2(774, 44))
+	_check(b.lesson == Field.Lesson.PINCER and not b.started, "fourth tab opens the same lesson")
+	_click(_unit(3), MOUSE_BUTTON_RIGHT)
+	_ticks(240)
+	_check(not b.volley.is_empty() and b.strikes > 0, "the northern volley is in flight")
+	_key(KEY_F2)
+	_check(b.lesson == Field.Lesson.VOLLEY and b.volley.is_empty() and b.strikes == 0, "F2 clears the flank")
+	_key(KEY_F4)
+	_click(_unit(3), MOUSE_BUTTON_RIGHT)
+	_ticks(1200)
+	_check(b.result == "lost" and game.selected.is_empty(), "ignoring the flank loses the fight")
+	_check(b.squad_status() == {"alive": 0, "hp": 0, "max_hp": 470}, "defeat reports the entire squad")
+	await _capture("pincer-lost")
+	_click(Vector2(964, 486))
+	_check(b.result == "" and not b.started and b.lesson == Field.Lesson.PINCER, "retry from the report")
+
+	# Same opening order in all three runs. Compare a full focus fire with
+	# spending E on the first charge or reserving it for the two reinforcements.
+	_click(_unit(3), MOUSE_BUTTON_RIGHT)
+	_ticks(200)
+	_click(_unit(5), MOUSE_BUTTON_RIGHT)
+	var focus := _finish("focus")
+	var early := await _early_well()
+	var late := await _split_squad()
+	_check(early.hp > late.hp and late.time < early.time, "early control saves health, splitting saves time")
+	_check(early.hp > focus.hp and late.time < focus.time, "focus fire cannot beat both tactics")
+	_key(KEY_F1)
+	_check(b.party == 1 and not b.started and b.elapsed == 0 and b.units.size() == 2, "leave F4 after victory")
+
+
+func _early_well() -> Dictionary:
+	var b: Field = game.arena
+	_key(KEY_R)
+	_click(_unit(3), MOUSE_BUTTON_RIGHT)
+	_ticks(20)
+	_key(KEY_E)
+	_click(game.world.to_global(b.units[3].pos))
+	_ticks(73)
+	_check(b.well_left > 0 and b.interrupts == 1 and b.flank_remaining() > 0, "early well covers the front")
+	await _capture("pincer-front")
+	_ticks(65)
+	_key(KEY_Q)
+	_hover(game.world.to_global(Field.NORTH[1]))
+	_ticks(2)
+	await _capture("pincer-aim")
+	_ticks(38)
+	await _capture("pincer-hook-preview")
+	_ticks(2)
+	_click(_unit(5))
+	_ticks(21)
+	_key(KEY_W)
+	_click(game.world.to_global(b.units[0].pos + Vector2(96, 10)))
+	_ticks(14)
+	_click(_unit(5), MOUSE_BUTTON_RIGHT)
+	_ticks(12)
+	await _capture("pincer-hook")
+	_check(b.interrupts == 2 and b.catches == 1 and not b.ready(Field.Spell.WELL), "hook covers the second tell")
+	var early := _finish("early")
+	_check(b.dodges > 0, "blink escapes the second charge")
+	await _capture("pincer-early")
+	return early
+
+
+func _split_squad() -> Dictionary:
+	var b: Field = game.arena
+	_click(Vector2(1200, 48))
+	_check(b.ready(Field.Spell.WELL) and b.interrupts == 0 and b.dodges == 0 and b.strikes == 0, "clean reset")
+	_check(b.squad_status() == {"alive": 3, "hp": 470, "max_hp": 470}, "restart restores all three fighters")
+	_click(_unit(3), MOUSE_BUTTON_RIGHT)
+	_ticks(190)
+	_check(b.units[4].tell > 0 and b.units[5].tell > 0, "the flank telegraphs both attacks")
+	await _capture("pincer-flank")
+	_key(KEY_E)
+	var center: Vector2 = game.world.to_global(Field.NORTH[0].lerp(Field.NORTH[1], 0.5))
+	_hover(center)
+	_ticks(10)
+	await _capture("pincer-well-preview")
+	_click(center)
+	_ticks(18)
+	_key(KEY_2)
+	_click(_unit(5), MOUSE_BUTTON_RIGHT)
+	_ticks(16)
+	_key(KEY_3)
+	_click(_unit(4), MOUSE_BUTTON_RIGHT)
+	_ticks(18)
+	_check(b.well_left > 0 and b.interrupts == 2 and b.units[1].target == 5 and b.units[2].target == 4,
+			"split the swordsmen while the archer holds both enemies")
+	await _capture("pincer-split")
+	var late := _finish("split")
+	await _capture("pincer-win")
+	return late
+
+
+func _finish(label: String) -> Dictionary:
+	var b: Field = game.arena
+	for i in 600:
+		if b.units[4].hp <= 0 or b.units[5].hp <= 0: break
+		_ticks(1)
+	_ticks(20)
+	_key(KEY_A, true)
+	_click(_unit(4 if b.units[4].hp > 0 else 5), MOUSE_BUTTON_RIGHT)
+	_ticks(600)
+	_check(b.result == "won", label + " wins by viewport orders")
+	var squad := b.squad_status()
+	print("Pincer %s: %.2fs, %d hp, %d alive" % [label, b.elapsed, squad.hp, squad.alive])
+	return {"hp": squad.hp, "time": b.elapsed}

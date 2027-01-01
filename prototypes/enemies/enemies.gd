@@ -13,11 +13,21 @@ func _ready() -> void:
 	print_verbose("EnemiesLab ready ", arena.units[0].name, " ", arena.units[1].name)
 
 
-# Both solo lessons use the same chase layout. Restart the chosen lesson.
+func _launch(drill: int) -> void:
+	super._launch(drill)
+	# Keep the northern telegraphs below the skill hints at the opening zoom.
+	if drill == Field.Lesson.PINCER: _pan(camera - Vector2(0, 44))
+
+
+# Each pair of lessons shares a drill. Restart the actual lesson.
 func _key(event: InputEventKey) -> void:
-	if event.keycode == KEY_R and event.pressed and not event.echo:
-		_button_action("reset")
-		return
+	if event.pressed and not event.echo:
+		if event.keycode == KEY_F4:
+			_launch(Field.Lesson.PINCER)
+			return
+		if event.keycode == KEY_R:
+			_button_action("reset")
+			return
 	super._key(event)
 
 

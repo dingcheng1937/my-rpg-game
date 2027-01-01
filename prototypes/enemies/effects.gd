@@ -96,6 +96,10 @@ func _gauge(u: Dictionary, bar: Vector2, hover: bool, targeted: bool) -> void:
 func _effects(underfoot: bool, occupied: Array[Rect2]) -> void:
 	var b: Field = game.arena
 	if underfoot:
+		var left := b.flank_remaining()
+		if left > 0:
+			for i in Field.NORTH.size():
+				_incoming(Field.NORTH[i], "冲锋兵" if i == 0 else "游弓手", left)
 		for i in range(b.party, b.units.size()):
 			var u := b.units[i]
 			if u.tell <= 0 and not u.rushing: continue
@@ -107,6 +111,25 @@ func _effects(underfoot: bool, occupied: Array[Rect2]) -> void:
 	elif not b.volley.is_empty():
 		_arrows_in_flight(b.volley)
 	super._effects(underfoot, occupied)
+
+
+func _incoming(p: Vector2, label: String, left: float) -> void:
+	# Hollow beacons mark the entries, not units or a damage radius.
+	var tint := AMBER if left > 1 else SCARLET
+	var bounce := roundf(sin(_time * (5 if left > 1 else 10)) * 3)
+	draw_set_transform(p, 0, Vector2(1, 0.48))
+	draw_circle(Vector2.ZERO, 28, Color(INK, 0.42))
+	for i in 4:
+		var angle := i * PI / 2
+		draw_arc(Vector2.ZERO, 28, angle + 0.15, angle + 1.42, 12, INK, 7)
+		draw_arc(Vector2.ZERO, 28, angle + 0.15, angle + 1.42, 12, tint, 3)
+	draw_set_transform(Vector2.ZERO)
+	for i in 2:
+		var tip := p + Vector2(0, bounce - 9 - 11 * i)
+		var arrow := PackedVector2Array([tip - Vector2(11, 7), tip, tip + Vector2(11, -7)])
+		draw_polyline(arrow, INK, 8)
+		draw_polyline(arrow, tint, 4)
+	_label(p - Vector2(0, 40), label, IVORY, 15)
 
 
 func _lane(u: Dictionary) -> void:

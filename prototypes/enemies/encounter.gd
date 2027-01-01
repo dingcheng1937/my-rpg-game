@@ -58,6 +58,15 @@ func flank_remaining() -> float:
 	return FLANK_AT - elapsed if not _reserves.is_empty() and result == "" else 0.0
 
 
+func squad_status() -> Dictionary:
+	var status := {"alive": 0, "hp": 0, "max_hp": 0}
+	for i in party:
+		if friendly(i): status.alive += 1
+		status.hp += int(units[i].hp)
+		status.max_hp += int(units[i].max_hp)
+	return status
+
+
 func _place(u: Dictionary, at: Vector2) -> void:
 	u.pos = at
 	u.goal = at
