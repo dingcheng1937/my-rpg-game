@@ -1,6 +1,6 @@
 #requires -Version 7.0
 param(
-    [Parameter(Mandatory)] [ValidateSet('controls', 'combat')] [string] $Lab,
+    [Parameter(Mandatory)] [ValidateSet('controls', 'combat', 'skills')] [string] $Lab,
     [string] $Godot = 'D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe',
     [switch] $ExportWindows,
     [switch] $KeepStage
@@ -11,8 +11,8 @@ $root = (Resolve-Path -LiteralPath "$PSScriptRoot/..").Path
 $cache = Join-Path $root '.godot'
 $work = Join-Path $cache ("$Lab-" + [guid]::NewGuid().ToString('N'))
 $project = Join-Path $work 'project'
-$app = if ($Lab -eq 'combat') { 'CombatLab' } else { 'ControlsLab' }
-$ready = if ($Lab -eq 'combat') { 'CombatLab ready 弓手 木桩' } else { 'ControlsLab ready 3' }
+$app = @{ controls='ControlsLab'; combat='CombatLab'; skills='SkillsLab' }[$Lab]
+$ready = @{ controls='ControlsLab ready 3'; combat='CombatLab ready 弓手 木桩'; skills='SkillsLab ready 弓手 铁索飞钩' }[$Lab]
 $entry = "prototypes/$Lab/$Lab.tscn"
 $tests = Get-ChildItem -LiteralPath "$PSScriptRoot/$Lab/tests" -Filter '*_test.gd' -File
 if (!$tests) { throw "No $Lab tests found" }
@@ -26,8 +26,9 @@ while ($pending.Count) {
     $file = $pending.Dequeue()
     if (!$seen.Add($file)) { continue }
     $shared = $file -cmatch '^(prototypes/controls/[\w/]+\.(gd|tscn)|scenes/(rpg/tactics/(formation|command_queue)|hunt/terrain|wave_trial/arena)\.gd|Sprites/[\w/]+\.png)$'
-    $combat = $Lab -eq 'combat' -and $file -cmatch '^(prototypes/combat/[\w/]+\.(gd|tscn)|combat/core\.gd|Audio/Sounds/[\w& /]+\.wav)$'
-    if (!$shared -and !$combat) { throw "Unexpected $Lab dependency: $file" }
+    $combat = $Lab -in 'combat','skills' -and $file -cmatch '^(prototypes/combat/[\w/]+\.(gd|tscn)|combat/core\.gd|Audio/Sounds/[\w& /]+\.wav)$'
+    $skills = $Lab -eq 'skills' -and $file -cmatch '^prototypes/skills/[\w/]+\.(gd|tscn)$'
+    if (!$shared -and !$combat -and !$skills) { throw "Unexpected $Lab dependency: $file" }
     $target = Join-Path $project $file
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
     [IO.File]::Copy((Join-Path $root $file), $target)
@@ -65,7 +66,7 @@ function Invoke-LabCheck([string] $name, [string[]] $options, [string] $expected
     $log = Join-Path $work "$name.log"
     $output = & $Godot --headless --path $project --log-file $log @options 2>&1
     Assert-LabLog $log $LASTEXITCODE $expected
-    $output | Where-Object { $_ -match '^(Combat|Controls) .+ checks,' }
+    $output | Where-Object { $_ -match '^(Combat|Controls|Skills) .+ checks,' }
 }
 
 Invoke-LabCheck 'import' @('--import')
