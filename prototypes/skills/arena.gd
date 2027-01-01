@@ -248,7 +248,8 @@ func _channel(dt: float) -> void:
 		if not trapped(u) or hook.get("victim", -1) == u.id: continue
 		_interrupt(u)
 		if u.order == "move": _rest(u)
-		var offset := Vector2.from_angle((u.id - party) * TAU / party) * 32 if party > 1 else Vector2.ZERO
+		# The upper and lower raiders keep their lanes as they converge.
+		var offset := Vector2.from_angle(-(u.id - party) * TAU / party) * 32 if party > 1 else Vector2.ZERO
 		var p: Vector2 = u.pos.move_toward(well_center + offset, 116 * dt)
 		if course.clear(u.pos, p, PackedVector2Array()) and _occupant(p, u, false).is_empty(): u.pos = p
 		if pulse: _hit(u, 12)
