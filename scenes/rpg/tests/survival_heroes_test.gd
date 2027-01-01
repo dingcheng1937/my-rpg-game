@@ -43,6 +43,11 @@ func _default_party() -> void:
 			_check(run.stats_for(run.gear)==ref.stats_for(ref.gear),"attribute growth Lv.%d" % level)
 		run.level = 1
 	_key(KEY_ENTER)
+	for pos in [Vector2(577,373),Vector2(812,397),Vector2(1121,93)]:
+		game.cursor = pos
+		var box: Rect2 = game.hud._tip_box(true)
+		_check(not box.intersects(Rect2(pos-Vector2(180,180),Vector2(360,360))),"inspection clear of target and telegraph")
+		_check(box.position.y>game.hud._hunt_box(1).end.y and box.end.y<game.hud.MAP.position.y,"timers and controls stay visible")
 	_key(KEY_F1)
 	_key(KEY_K)
 	_key(KEY_2)

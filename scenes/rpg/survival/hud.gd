@@ -401,12 +401,21 @@ func _companions(b) -> void:
 		_bar(Rect2(r.position+Vector2(4,24),Vector2(r.size.x-8,4)),s.hp,s.max_hp,color,false)
 
 
-func _tip(title: String, body: String, notes: String, tint: Color) -> void:
-	var x := clampf(game.cursor.x,212,1068)
-	_plate(Rect2(x-202,432,404,156),Color(INK,0.97),tint)
-	_label(title,x,457,19,tint,true)
-	_wrap(body,x,489,368,15,IVORY,3)
-	_label(notes,x,566,14,MIST)
+func _tip_box(enemy: bool) -> Rect2:
+	# A battlefield tooltip must not obscure the unit, its telegraph or the
+	# pursuit timers. Keep inventory and portrait tips close to the hotbar.
+	if enemy: return Rect2(15 if game.cursor.x>=640 else 861,204,404,156)
+	return Rect2(clampf(game.cursor.x,212,1068)-202,432,404,156)
+
+
+func _tip(title: String, body: String, notes: String, tint: Color, enemy := false) -> void:
+	var box := _tip_box(enemy)
+	var x := box.get_center().x
+	var y := box.position.y
+	_plate(box,Color(INK,0.97),tint)
+	_label(title,x,y+25,19,tint,true)
+	_wrap(body,x,y+57,368,15,IVORY,3)
+	_label(notes,x,y+134,14,MIST)
 
 
 func _member_tip(h: Dictionary) -> void:
@@ -421,6 +430,16 @@ func _member_tip(h: Dictionary) -> void:
 
 
 func _enemy_tip(u: Dictionary) -> void:
+	if not u.has("hero_id") and not u.has("neutral"):
+		var box := _tip_box(true)
+		box.size.y = 88
+		var x := box.get_center().x
+		var skill: String = THREAT_HINTS.get(u.special,"")
+		if u.has("hero_skill"): skill = u.hero_skill+"  ·  "+Items.title(u.hero_item)
+		_plate(box,Color(INK,0.97),RED)
+		_label("%s   Lv.%d   ·   烬林%s" % [u.name,u.level,"随从" if u.boss else "营地"],x,box.position.y+24,18,RED,true)
+		_label("生命 %d/%d    护甲 %.1f    %s" % [ceili(u.hp),u.max_hp,u.armor-u.get("aura_loss",0),skill],x,box.position.y+61,14,IVORY)
+		return
 	var stats := "生命 %d/%d   法力 %d/%d   攻击 %d   护甲 %.1f" % [
 		ceili(u.hp),u.max_hp,ceili(u.mp),u.max_mp,roundi(u.dmg),u.armor-u.get("aura_loss",0)]
 	var body := ""
@@ -433,7 +452,7 @@ func _enemy_tip(u: Dictionary) -> void:
 		body = "战争践踏  ·  见到脚下红圈就分散，或用眩晕和吹风打断。消耗 %d 法力，冷却 %d 秒。" % [game.battle.Wilds.STOMP.cost,game.battle.Wilds.STOMP.cooldown]
 	else:
 		body = "半人马可汗的同伴。拉开距离逐个击破，留意可汗的战争践踏。"
-	_tip("%s   Lv.%d    ·    6.83d" % [u.name,u.level],body,stats,RED)
+	_tip("%s   Lv.%d    ·    DOTA 6.83d" % [u.name,u.level],body,stats,RED,true)
 
 
 func _prompt(b) -> void:
@@ -503,9 +522,8 @@ func _prompt(b) -> void:
 			hint = ["共享背包  ·  穿戴给当前主控","为%s购买装备  ·  可用金币补齐缺件" % b.hero.name,"查看已学技能  ·  脱战后可换槽","任意队员靠近宝箱即可开启","为主控恢复生命","为主控恢复法力"][i]
 	if game.aim_slot<0 and not game.attack_aim and game.field.hover_id>0 and action_at(game.cursor).is_empty():
 		var foe: Dictionary = b.enemy(game.field.hover_id)
-		if (foe.has("hero_id") or foe.has("neutral")) and b.visible_at(foe.pos):
+		if not foe.is_empty() and foe.hp>0 and b.visible_at(foe.pos):
 			_enemy_tip(foe)
-			return
 	if hint.is_empty(): return
 	var w := minf(1180,_plain.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+55)
 	_plate(Rect2(640-w/2,522,w,39),Color(INK,0.93),BRASS)
