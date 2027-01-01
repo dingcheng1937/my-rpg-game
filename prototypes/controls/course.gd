@@ -22,6 +22,10 @@ func _init() -> void:
 	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.update()
+	_layout()
+
+
+func _layout() -> void:
 	# 116 px between the boulders, 92 px of travel for a unit's center.
 	_add(PASS + Vector2(0, -164), 106, "rock")
 	_add(PASS + Vector2(0, 164), 106, "rock")

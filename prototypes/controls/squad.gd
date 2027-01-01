@@ -11,13 +11,14 @@ const STOP_SPACING := 28.0
 
 signal notice(message: String)
 var phase := "fight" # CommandQueue's active-input phase.
-var course := Course.new()
+var course: Course
 var queue := Orders.new()
 var units: Array[Dictionary] = []
 var _forecast: Array[Dictionary] = []
 
 
-func _init(count := 3) -> void:
+func _init(count := 3, arena := Course.new()) -> void:
+	course = arena
 	reset(count)
 
 
@@ -48,7 +49,7 @@ func _occupant(point: Vector2, u: Dictionary, landing: bool) -> Dictionary:
 	for other in units:
 		if other.id == u.id or other.hp <= 0: continue
 		var ally: bool = other.team == u.team
-		if ally and (not landing or other.order != "idle"): continue
+		if ally and (not landing or other.order == "move"): continue
 		var spacing := STOP_SPACING if ally else Course.CONTACT
 		if point.distance_squared_to(other.pos) < spacing * spacing - 0.01: return other
 	return {}
@@ -71,7 +72,7 @@ func _vacant(point: Vector2, u: Dictionary, landing: bool) -> Vector2:
 	return u.pos
 
 
-func move(selection: Array[int], point: Vector2, append: bool) -> void:
+func move(selection: Array[int], point: Vector2, append: bool, action := "move") -> void:
 	if selection.is_empty(): return
 	var actors: Array[Dictionary] = []
 	if append:
@@ -80,14 +81,14 @@ func move(selection: Array[int], point: Vector2, append: bool) -> void:
 		for u in units:
 			var plans := queue.plans_for(u.id)
 			var future: Vector2 = u.goal if plans.is_empty() else plans.back().point
-			_forecast.append({"id": u.id, "pos": future, "order": "idle", "hp": 1})
+			_forecast.append({"id": u.id, "pos": future, "order": "idle", "hp": u.hp})
 	for i in selection: actors.append(command_units()[i])
 	var slots := Formation.destinations(self, actors, point)
 	_forecast.clear()
 	for i in selection:
 		var u := units[i]
 		var goal := course.project(slots[u.id], u.pos)
-		queue.issue(self, u, {"action": "move", "point": goal, "target": -1}, append, false)
+		queue.issue(self, u, {"action": action, "point": goal, "target": -1}, append, false)
 
 
 func stop(selection: Array[int]) -> void:
