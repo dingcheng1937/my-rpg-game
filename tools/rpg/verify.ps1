@@ -20,6 +20,10 @@ if ($selected -and (!$Tests -or @($Tests -match '^\s*$').Count)) {
 $timer = [Diagnostics.Stopwatch]::StartNew()
 $project = & (Join-Path $PSScriptRoot 'stage.ps1') -Tactics:$Tactics -Journey:$Journey -Defense:$Defense -Survival:$Survival
 $folder = Split-Path -Parent $project
+$profileRoot = [IO.Directory]::CreateDirectory("$folder/profile").FullName
+if ($ExportWindows -and $Survival) {
+    [IO.File]::Copy("$PSScriptRoot/survival-replay.txt","$folder/survival-replay.txt")
+}
 $manifest = Get-Content -LiteralPath "$folder/manifest.json" -Raw | ConvertFrom-Json
 Write-Output "Snapshot: $folder ($($manifest.files.Count) files)"
 $entries = $manifest.entries
@@ -41,7 +45,15 @@ $stageTime = $timer.Elapsed.TotalSeconds
 
 function Invoke-SquadCheck([string] $label, [string[]] $arguments) {
     $log = Join-Path $folder "$label.log"
-    $output = & $Godot --headless --path $project --log-file $log @arguments 2>&1
+    # Keep generated settings and caches in this snapshot. For an installed
+    # export template, Godot must still be able to see its normal location.
+    $previousProfile = $env:APPDATA
+    try {
+        if ($label -ne 'export' -or $custom) { $env:APPDATA = $profileRoot }
+        $output = & $Godot --headless --path $project --log-file $log @arguments 2>&1
+    } finally {
+        $env:APPDATA = $previousProfile
+    }
     $failed = $LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $log)
     if (!$failed) {
         $failed = Select-String -LiteralPath $log -Pattern '^(SCRIPT )?ERROR: (?!Failed to read the root certificate store\.)' -Quiet
@@ -73,7 +85,9 @@ if (!$ExportWindows) { return }
 
 # Godot's selected-scene export can omit GDScript preloads on a cold import.
 # The stage has already followed the resource graph. Exclude the test harnesses.
-$preset = @'
+$template = Join-Path (Split-Path -Parent $folder) 'export-env/Godot/export_templates/4.8.stable/windows_release_x86_64.exe'
+$custom = if (Test-Path -LiteralPath $template) { $template.Replace('\','/') } else { '' }
+$preset = @"
 [preset.0]
 name="Windows Desktop"
 platform="Windows Desktop"
@@ -82,13 +96,14 @@ export_filter="all_resources"
 include_filter=""
 exclude_filter="scenes/rpg/tests/*,scenes/hunt/tests/*,scenes/hunt/main.tscn,scenes/hunt/main.gd,tools/*"
 [preset.0.options]
+custom_template/release="$custom"
 binary_format/architecture="x86_64"
 binary_format/embed_pck=true
 debug/export_console_wrapper=0
 application/modify_resources=false
-'@
+"@
 [IO.File]::WriteAllText("$project/export_presets.cfg",$preset)
-$app = if ($Survival) { 'EmberSurvival' } elseif ($Defense) { 'EmberDefense' } elseif ($Journey) { 'EmberJourney' } elseif ($Tactics) { 'EmberTactics' } else { 'EmberSquad' }
+$app = if ($Survival) { 'EmberHuntSquad-683d' } elseif ($Defense) { 'EmberDefense' } elseif ($Journey) { 'EmberJourney' } elseif ($Tactics) { 'EmberTactics' } else { 'EmberSquad' }
 if ($Survival) {
     # Stage tests get a fresh user:// directory. Releases share only this
     # mode's record across builds, independently of the larger RPG project.
@@ -97,6 +112,10 @@ if ($Survival) {
     [IO.File]::WriteAllText("$project/project.godot", $settings)
 }
 $build = Join-Path $PSScriptRoot "../../build/$app"
+# Keep each survival executable paired with its matching catalogue.
+if ($Survival -and (Test-Path -LiteralPath "$build/$app.exe")) {
+    $build += '-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+}
 [void][IO.Directory]::CreateDirectory($build)
 $name = $app
 if (Test-Path -LiteralPath "$build/$name.exe") { $name += '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') }
@@ -109,7 +128,14 @@ if ($Survival) {
     $resources += 'rpg/survival/main.gdc','rpg/survival/hud.gdc','rpg/survival/dialogs.gdc',
         'rpg/survival/field.gdc','rpg/survival/battle.gdc','rpg/survival/member.gdc',
         'rpg/survival/party_items.gdc','rpg/survival/orders.gdc','rpg/survival/growth.gdc',
-        'hunt/gear_panel.gdc','hunt/forge_panel.gdc'
+        'rpg/survival/wilds.gdc','rpg/survival/team_magic.gdc','rpg/survival/replay.gdc',
+        'hunt/classic/arsenal.gdc','hunt/classic/encounters.gdc','hunt/classic/battle_art.gdc',
+        'hunt/hero_profiles.gdc','hunt/gear_panel.gdc','hunt/forge_panel.gdc','hunt/loadout.gdc',
+        'hunt/items.gdc','hunt/item_effects.gdc','hunt/supplies.gdc','frontline/hero_data.gdc',
+        'frontline/lane_data.gdc','frontline/forge_data.gdc','frontline/abilities.gdc','frontline/opening_art.gdc'
+    if (Select-String -LiteralPath "$folder/export.log" -SimpleMatch '/tests/' -Quiet) {
+        throw 'Unexpected test resources in export'
+    }
 }
 if ($hasTactics) {
     $resources += 'rpg/journey_battle.gdc','rpg/tactics/journey_art.gdc','rpg/tactics/journey_hud.gdc'
@@ -140,6 +166,22 @@ foreach ($scene in $modes) {
         throw "Standalone $scene failed. Inspect $folder/$log"
     }
     Write-Output "standalone $scene OK"
+}
+if ($Survival) {
+    $ready = 'EmberSurvival ready survival 3 6.83d 铁誓卫士 / 影魔 / 火女  skills=34  items=188  neutrals=2'
+    if (!(Select-String -LiteralPath "$folder/standalone-survival.log" -SimpleMatch $ready -Quiet)) {
+        throw 'Unexpected survival roster or data'
+    }
+    & "$PSScriptRoot/verify-replay.ps1" -Binary $binary
+    Invoke-SquadCheck 'catalogue' @('--script','res://scenes/rpg/tests/survival_catalogue.gd')
+    $index = [IO.File]::ReadAllText("$folder/catalogue.log")
+    $heading = $index.IndexOf('# 烬林 · 小队追猎 6.83d 装备与配方',[StringComparison]::Ordinal)
+    if ($heading -lt 0 -or [regex]::Matches($index,'(?m)^\| (?!物品 \||---)').Count -ne 188 -or
+        !$index.Contains('Z、X、C、V、N、M') -or !$index.Contains('主动惠及 260 范围内的队友')) {
+        throw 'Incorrect equipment index'
+    }
+    [IO.File]::WriteAllText("$build/便携启动.cmd",([IO.File]::ReadAllText("$PSScriptRoot/portable.cmd") -replace '\r?\n',"`r`n"),[Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText("$build/装备与配方.md",$index.Substring($heading).TrimEnd() + [Environment]::NewLine)
 }
 $release = Join-Path (Resolve-Path -LiteralPath $build).Path "$name.exe"
 [IO.File]::Copy($binary,$release)
