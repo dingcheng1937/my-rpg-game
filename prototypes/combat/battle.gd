@@ -157,7 +157,7 @@ func step(dt: float) -> void:
 		u.retry = maxf(0.0, u.retry - dt)
 		if u.hp > 0 and not u.dummy: _act(u, dt)
 	queue.advance(self)
-	if drill != Drill.DUMMY and arrows.is_empty():
+	if drill != Drill.DUMMY and not _in_flight():
 		if not units.any(func(u): return u.team == 0 and u.hp > 0): result = "lost"
 		elif not units.any(func(u): return u.team == 1 and u.hp > 0): result = "won"
 		if result != "":
@@ -166,6 +166,10 @@ func step(dt: float) -> void:
 				_rest(u)
 				u.windup = 0.0
 				u.target = -1
+
+
+func _in_flight() -> bool:
+	return not arrows.is_empty()
 
 
 func _act(u: Dictionary, dt: float) -> void:
