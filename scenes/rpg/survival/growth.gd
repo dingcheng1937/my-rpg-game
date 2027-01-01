@@ -2,6 +2,8 @@ extends RefCounted
 ## One award queue per team. Which member scored the kill never advances the
 ## map, loot or skill RNG of another member.
 const Book = preload("res://scenes/hunt/skill_book.gd")
+const Arsenal = preload("res://scenes/hunt/classic/arsenal.gd")
+var rows := Arsenal._rows()
 var pending: Array[int] = []
 var choices: Array[int] = []
 var picks := 0
@@ -38,7 +40,11 @@ func deal(party: Array) -> void:
 	var pool: Array[int] = []
 	var upgrades: Array[int] = []
 	var fresh: Array[int] = []
-	for id in Book.ALL.size():
+	# Preserve the original trio's seeded opening hand. From the next
+	# draft onwards even a woodland-only party can learn all 34 groups.
+	var has_opening := party.any(func(h): return h.hero_id in Arsenal.Profiles.PURSUERS)
+	var count: int = party.front().build.group_count if has_opening or picks>0 else Book.ALL.size()
+	for id in count:
 		var best := 0
 		for h in party:
 			var rank := rank_after(h,id)
@@ -53,6 +59,14 @@ func deal(party: Array) -> void:
 			var pick: int = candidates[_rng.randi_range(0,candidates.size()-1)]
 			pool.erase(pick)
 			choices.append(pick)
+	# A party setting out with the 6.83d heroes sees a skill from their
+	# schools on the first draw, without replacing an eligible upgrade.
+	if has_opening and picks==0 and not choices.any(_signature):
+		var options := pool.filter(_signature)
+		if not options.is_empty():
+			var pick: int = options[_rng.randi_range(0,options.size()-1)]
+			pool.erase(pick)
+			choices.append(pick)
 	while choices.size() < 3 and not pool.is_empty():
 		choices.append(pool.pop_at(_rng.randi_range(0,pool.size()-1)))
 	for i in range(choices.size()-1,0,-1):
@@ -62,12 +76,23 @@ func deal(party: Array) -> void:
 		choices[j] = tmp
 
 
+func _signature(id: int) -> bool:
+	return id in Book.SHADOW_GROUPS or id in Book.MAGE_GROUPS
+
+
 func sockets(id: int) -> Array:
-	return [4,5] if Book.ALL[id].target == "passive" else [0,1,2,3]
+	return [4,5] if rows[id].target == "passive" else [0,1,2,3]
+
+
+func _occupied(h: Dictionary, id: int) -> int:
+	for action in Book.ACTION_GROUPS.get(id,[id]):
+		var index: int = h.build.slots.find(action)
+		if index>=0: return index
+	return -1
 
 
 func suggested(h: Dictionary, id: int) -> int:
-	var slot: int = h.build.slots.find(id)
+	var slot := _occupied(h,id)
 	if slot >= 0: return slot
 	for i in sockets(id):
 		if h.build.slots[i] == -1: return i
@@ -80,14 +105,16 @@ func learn(b, id: int, index: int, slot := -1) -> bool:
 	var rank := rank_after(h,id)
 	if not rank: return false
 	var build = h.build
-	var equipped: int = build.slots.find(id)
+	var equipped := _occupied(h,id)
 	if slot < 0: slot = suggested(h,id)
 	if slot not in sockets(id) or (equipped >= 0 and equipped != slot): return false
 	build.known[id] = rank
-	build.slots[slot] = id
+	# Upgrading Shadowraze must not replace an equipped mid/far action.
+	if equipped<0: build.slots[slot] = id
 	build.sync_skills()
 	b.actors[index].skill_changed()
-	b.notice.emit("%s  ·  %s  Lv.%d" % [h.name,Book.ALL[id].name,rank])
+	var row: Dictionary = build.skill_rows[id]
+	b.notice.emit("%s  ·  %s  Lv.%d" % [h.name,row.get("group_name",row.name),rank])
 	picks += 1
 	choices.clear()
 	pending.pop_front()

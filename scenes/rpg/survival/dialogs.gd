@@ -1,7 +1,8 @@
 extends "res://scenes/rpg/survival/hud.gd"
 ## All overlays use the same hit boxes for rendering and for input.
 const BEGIN := Rect2(104,469,324,56)
-const ALT := Rect2(98,415,336,42)
+const PRESET := Rect2(91,421,169,34)
+const ALT := Rect2(270,421,171,34)
 const CLOSE_BOOK := Rect2(963,90,120,40)
 const BACK := Rect2(532,550,216,43)
 const CONTINUE := Rect2(822,544,218,48)
@@ -62,7 +63,8 @@ func action_at(p: Vector2) -> Array:
 		"": return super(p)
 		"start":
 			if BEGIN.has_point(p): return ["begin"]
-			if ALT.has_point(p) and game.unlocked: return ["seal"]
+			if PRESET.has_point(p): return ["roster"]
+			if ALT.has_point(p) and game.unlocked and 0 in b.roster: return ["seal"]
 			for i in b.MAX_MEMBERS:
 				if _size_button(i).has_point(p): return ["size",i+1]
 			for i in b.party.size():
@@ -159,15 +161,15 @@ func _primary(r: Rect2, caption: String) -> void:
 
 func _start(b) -> void:
 	_frame(Rect2(56,86,420,490))
-	_trim(Vector2(266,122),254)
-	_plate(Rect2(188,104,156,36),SLATE,SLATE)
-	_label("小队战术  ·  生存",266,122,16,GOLD,true)
+	_trim(Vector2(266,122),304)
+	_plate(Rect2(159,104,214,36),SLATE,SLATE)
+	_label("DOTA 6.83d  ·  小队生存",266,122,16,GOLD,true)
 	_label("无 尽 追 猎",266,165,36,IVORY,true)
 	_label("人数",114,221,16,IVORY,true)
 	var count: int = b.party.size()
 	for i in b.MAX_MEMBERS:
 		_button(_size_button(i),str(i+1),true,i==count-1)
-	var hint := "点击头像或按对应 F 键切换职业"
+	var hint := "点头像或按 F1 – F%d 换人    ·    可重复选择" % count
 	for i in count:
 		var h: Dictionary = b.party[i]
 		var r := _role_button(i)
@@ -180,35 +182,55 @@ func _start(b) -> void:
 		var id: int = h.build.slots[0]
 		var badge := Rect2(face.end-Vector2(21,21),Vector2(23,23))
 		draw_rect(badge,GOLD)
-		draw_texture_rect(Book.ALL[id].icon,badge.grow(-1),false)
+		var skill: Dictionary = h.build.skill_rows[id]
+		draw_texture_rect(skill.icon,badge.grow(-1),false)
 		var caption: String = h.name.right(2)
-		if count<=3: caption += " · "+Book.ALL[id].name
+		var ability: String = "三段影压" if id==Book.RAZE else skill.name
+		if count<=3: caption += " · "+ability
 		_label(caption,x,326,14,GOLD if over else MINT,true)
-		if over: hint = "F%d  %s   ·   %s   ·   点击换职业" % [i+1,h.name,Book.ALL[id].name]
-	_label(hint,266,353,14,GOLD)
-	_label("清营赚钱，买装备，迎战追来的首领。",266,383,17,IVORY)
-	_label("每三分钟来一队，全队阵亡时结算。",266,405,15,MIST)
+		if over:
+			hint = "F%d %s   ·   攻击 %s   ·   射程 %d   ·   %s" % [i+1,h.name,h.build.attack_text(),h.build.stats.range,ability]
+	_label(hint,266,354,14,GOLD)
+	_label("清营选技，开箱配装，逃过一轮又一轮追猎。",266,380,15,IVORY)
+	_label("03:00  影魔    ·    06:00  火女    ·    此后轮换",266,403,15,AMBER,true)
+	_button(PRESET,"F8  影魔与火女" if game.departure_roles==b.WOODLAND else "F8  烬林三职业")
 	if game.unlocked and 0 in b.roster:
-		_button(ALT,"Tab  术士开局  ·  "+("烬光阵" if game.seal else "炎潮")+"    切换")
+		_button(ALT,"Tab  术士 · "+("烬光阵" if game.seal else "炎潮"))
 	else:
-		_label("右键下令    ·    P 暂停    ·    Esc 帮助",266,436,15,MIST)
+		_label("右键下令  ·  P 暂停",356,438,15,MIST)
 	_primary(BEGIN,"出发     Enter")
 	_label("最佳生存   "+(_duration(game.best) if game.best>0 else "尚无记录"),266,548,13,GOLD)
 
 
+func _skill_row(id: int) -> Dictionary:
+	# Woodland mage variants share a learning group with Lina. Use the
+	# actual recipient's icon, cast details and name once one is indicated.
+	var b = game.battle
+	if game.panel=="draft":
+		if game.learner>=0: return b.party[game.learner].build.skill_rows[id]
+		if game.chosen==id:
+			for h in b.party:
+				if _hover(_recipient(h.party_index)): return h.build.skill_rows[id]
+		for h in b.party:
+			if h.hp>0 and h.build.profile.style=="opening": return h.build.skill_rows[id]
+		for h in b.party:
+			if h.hp>0 and h.build.known.has(id): return h.build.skill_rows[id]
+	return b.loadout.skill_rows[id]
+
+
 func _tint(id: int) -> Color:
-	if Book.ALL[id].get("ultimate",false): return GOLD
-	return PLUM if Book.ALL[id].target=="passive" else MAGIC
+	if _skill_row(id).get("ultimate",false): return GOLD
+	return PLUM if _skill_row(id).target=="passive" else MAGIC
 
 
 func _ability_icon(id: int, p: Vector2, side: int) -> void:
 	var r := Rect2(p-Vector2.ONE*(side*0.5),Vector2.ONE*side)
 	_plate(r.grow(4),INK,_tint(id))
-	draw_texture_rect(Book.ALL[id].icon,r,false)
+	draw_texture_rect(_skill_row(id).icon,r,false)
 
 
 func _skill_info(id: int, rank: int) -> String:
-	var s: Dictionary = Book.ALL[id]
+	var s: Dictionary = _skill_row(id)
 	var i := maxi(0,rank-1)
 	if s.target=="passive":
 		var unit := "%" if id in [Book.AMBUSH,Book.SPLASH,Book.GRIT,Book.SIPHON] else ""
@@ -223,7 +245,7 @@ func _draft(b) -> void:
 	_heading("小队升级    Lv.%d" % g.pending.front(),caption,106)
 	for i in g.choices.size():
 		var id: int = g.choices[i]
-		var entry: Dictionary = Book.ALL[id]
+		var entry: Dictionary = _skill_row(id)
 		var r := _card(i)
 		var x := r.get_center().x
 		var active: bool = id == game.chosen
@@ -234,12 +256,18 @@ func _draft(b) -> void:
 		_plate(Rect2(r.position+Vector2(14,12),Vector2(28,28)),SLATE,RIM)
 		_label(str(i+1),r.position.x+28,197,15,GOLD,true)
 		_ability_icon(id,Vector2(x,228),62)
-		_label(entry.name,x,287,23,IVORY,true)
+		_label(entry.get("group_name",entry.name),x,287,23,IVORY,true)
 		var category: String = NAMES_BY_TYPE.get(entry.target,"主动")
 		if entry.get("ultimate",false): category = "终极  ·  "+category
+		if id in Book.SHADOW_GROUPS: category = "影魔  ·  "+category
+		elif id in Book.MAGE_GROUPS and entry.icon!=Book.ALL[id].icon: category = "火女  ·  "+category
 		_label(category,x,316,15,color,true)
-		_wrap(entry.desc,x,348,266,16,MIST)
-		_label(_skill_info(id,1),x,431,14,color)
+		_wrap(entry.get("learning",entry.desc),x,348,258,16,MIST)
+		var rank := 1
+		if active:
+			for h in b.party:
+				if _hover(_recipient(h.party_index)): rank = maxi(1,g.rank_after(h,id))
+		_label(_skill_info(id,rank),x,431,14,color)
 	if game.chosen<0:
 		_trim(Vector2(640,531),200)
 		_label("全队共享一次选择    ·    按 1 / 2 / 3 选牌",640,577,18,GOLD,true)
@@ -264,7 +292,10 @@ func _draft(b) -> void:
 			_face(h,Rect2(r.position+Vector2(11,13),Vector2(62,62)))
 			_label("%d   %s" % [i+1,h.name],x,503,18,IVORY if rank else MIST,true)
 			_label(text,x,536,16,MINT if rank else RED,true)
-		_label("按队员编号确认学习者    ·    右键或 Esc 取消选中",640,595,16,GOLD)
+		var line := "按队员编号确认学习者    ·    右键或 Esc 取消选中"
+		if id==Book.RAZE: line = "新学先装近影压，脱战按 K 装中、远段    ·    已装备的影压同步升级"
+		elif id in Book.MAGE_GROUPS and 0 in b.roster: line = "术士使用烬林版本。移到队员头像上查看技能，点选确认学习。"
+		_label(line,640,595,16,GOLD)
 	if g.pending.size()>1: _label("本次升级还可选 %d 次" % g.pending.size(),640,627,14,MIST)
 
 
@@ -275,15 +306,15 @@ func _replacement(b) -> void:
 	_frame(Rect2(133,111,1014,505))
 	_heading("替换一个技能",h.name+"的技能槽已满。被换下的技能仍保留在技能库中。",163)
 	_ability_icon(id,Vector2(640,267),74)
-	_label(Book.ALL[id].name,640,335,25,IVORY,true)
-	_wrap(Book.ALL[id].desc,640,373,610,17,MIST,2)
+	_label(h.build.skill_rows[id].name,640,335,25,IVORY,true)
+	_wrap(h.build.skill_rows[id].desc,640,373,610,17,MIST,2)
 	for i in slots.size():
 		var r := _replace(i,slots.size())
 		var old: int = h.build.slots[slots[i]]
 		_plate(r,WASH,GOLD if r.has_point(game.cursor) else RIM)
 		_ability_icon(old,r.position+Vector2(38,40),44)
 		_label("%d   换下 %s" % [i+1,_ability_key(slots[i])],r.get_center().x+30,477,15,MIST)
-		_label(Book.ALL[old].name,r.get_center().x+30,507,18,IVORY,true)
+		_label(h.build.skill_rows[old].name,r.get_center().x+30,507,18,IVORY,true)
 	_button(BACK,"返回原牌面  Esc")
 
 
@@ -303,8 +334,8 @@ func _library(b) -> void:
 		var r := _book(i)
 		if r.has_point(game.cursor): preview = id
 		_plate(r,INK,GOLD if game.chosen==id or _hover(r) else RIM)
-		draw_texture_rect(Book.ALL[id].icon,r.grow(-5),false)
-		if l.equipped(id): _gem(r.end-Vector2(8,8),6,MINT)
+		draw_texture_rect(l.skill_rows[id].icon,r.grow(-5),false)
+		if id in l.slots: _gem(r.end-Vector2(8,8),6,MINT)
 	for i in 6:
 		var id: int = l.slots[i]
 		var r := _holder(i)
@@ -312,12 +343,12 @@ func _library(b) -> void:
 		var valid: bool = not b.in_combat and game.chosen>=0 and l.fits_slot(game.chosen,i)
 		_plate(r,WASH if valid else INK,GOLD if valid and _hover(r) else (MINT if valid else RIM))
 		if id>=0:
-			draw_texture_rect(Book.ALL[id].icon,Rect2(p-Vector2(18,31),Vector2(36,36)),false)
+			draw_texture_rect(l.skill_rows[id].icon,Rect2(p-Vector2(18,31),Vector2(36,36)),false)
 			if _hover(r): preview = id
 		_label(_ability_key(i),p.x-42,p.y-25,14,GOLD,true)
-		_label(Book.ALL[id].name if id>=0 else "空槽",p.x,p.y+23,14,IVORY if id>=0 else RIM)
+		_label(l.skill_rows[id].name if id>=0 else "空槽",p.x,p.y+23,14,IVORY if id>=0 else RIM)
 	_plate(Rect2(760,155,323,264),INK,RIM)
-	var row: Dictionary = Book.ALL[preview]
+	var row: Dictionary = l.skill_rows[preview]
 	var rank: int = l.learned_rank(preview)
 	_ability_icon(preview,Vector2(921,201),48)
 	_label(row.name+"   Lv.%d" % rank,921,257,20,_tint(preview),true)
@@ -329,7 +360,7 @@ func _library(b) -> void:
 
 func _manual(b) -> void:
 	_frame(Rect2(183,79,914,563))
-	_heading("战斗已暂停","清营升级、合成装备。每三分钟加入一队追兵，清完一队可救回一人。",130)
+	_heading("战斗已暂停","03:00 影魔，06:00 火女，此后轮换。提前 12 秒预警，清完一队可救一人。",130)
 	var lines := [
 		["右键  /  A 再左键","移动或集火  /  沿途迎敌或锁定"],
 		["框选  /  Ctrl A","框选或全选，双击选同屏同类"],
@@ -414,7 +445,7 @@ func _report(b) -> void:
 			var icon := Rect2(704+j*62,y+8,38,38)
 			_plate(icon,SLATE,RIM)
 			if id>=0:
-				draw_texture_rect(Book.ALL[id].icon,icon.grow(-2),false)
+				draw_texture_rect(h.build.skill_rows[id].icon,icon.grow(-2),false)
 				_label(str(h.build.learned_rank(id)),icon.end.x+7,icon.end.y-9,13,GOLD,true)
 			icon.position.y += 42
 			_plate(icon,SLATE,RIM)
@@ -440,7 +471,7 @@ func _compact_report(h: Dictionary, i: int) -> void:
 		var icon := Rect2(x+222+j*39,y+11,33,33)
 		_plate(icon,SLATE,RIM)
 		if id>=0:
-			draw_texture_rect(Book.ALL[id].icon,icon.grow(-1),false)
+			draw_texture_rect(h.build.skill_rows[id].icon,icon.grow(-1),false)
 			draw_rect(Rect2(icon.end-Vector2(13,14),Vector2(14,15)),INK)
 			_label(str(h.build.learned_rank(id)),icon.end.x-6,icon.end.y-7,12,GOLD,true)
 		icon.position.y += 41

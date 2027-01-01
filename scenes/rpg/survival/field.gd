@@ -117,8 +117,8 @@ func advance(dt: float) -> void:
 func _orders() -> void:
 	super()
 	var preview: bool = not b.hero.get("temporary",false) and b.hero.hp>0 and b.hero.id<=0 \
-		and b.loadout.slots.any(func(id): return id in Book.RAZES) and aim_slot<0
-	art.ground(self,preview)
+		and b.loadout.slots.any(func(id): return id in Book.RAZES) and aim_slot<0 and get_parent().panel.is_empty()
+	art.ground(self,preview,get_parent().bindings.names(0,4) if preview else [])
 	for a in b.actors: art.souls(self,a.magic.flights)
 
 

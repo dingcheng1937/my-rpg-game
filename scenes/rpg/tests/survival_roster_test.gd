@@ -33,8 +33,14 @@ func _departure() -> void:
 	_key(KEY_TAB)
 	for i in [0,2,5]:
 		_check(game.battle.party[i].build.known=={Book.WAVE:1},"all mages toggle together")
-	_key(KEY_F1)
+	for title in ["影魔","火女","铁誓卫士"]:
+		_key(KEY_F1)
+		_check(game.battle.party.front().name==title,"cycle to "+title)
 	_check(game.battle.roster==[1,2,0,1,2,0],"cycle through all roles")
+	_click(game.hud.PRESET)
+	_check(game.battle.roster==[1,3,4,1,2,0],"one click mixed roster")
+	_key(KEY_F8)
+	_check(game.battle.roster==[1,2,0,1,2,0],"keyboard woodland preset")
 	_check(game.seed_override==-1 and game.battle.seed_used==seed_used and game.battle.clock==0,"same preview map, zero elapsed")
 	_check(ground==game.field._grove._ground,"changing roster reuses the rendered terrain")
 	game.seed_override = 18

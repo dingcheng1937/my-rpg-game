@@ -51,8 +51,10 @@ func _ready() -> void:
 	gear.forge.recommendations.assign([42,104,107])
 	gear.gear_keys = bindings.names(4,6)
 	gear.closed.connect(_close_gear)
-	get_window().title = "烬林小队 · 无尽生存"
-	print_verbose("EmberSurvival ready ",battle.mode," ",battle.party.size())
+	get_window().title = "烬林 · 小队追猎   6.83d"
+	print_verbose("EmberSurvival ready ",battle.mode," ",battle.party.size()," 6.83d ",
+		" / ".join(battle.party.map(func(h): return h.name)),"  skills=",battle.loadout.group_count,
+		"  items=",battle.loadout._catalogue.size(),"  neutrals=",battle.wilds.camp.members.size())
 
 
 func _read_record() -> void:
@@ -92,11 +94,13 @@ func _new_battle(_mode: String, size: int):
 	return Survival.new(seed_override,unlocked and seal,size,departure_roles)
 
 
-func _preview_party(size: int, change := -1) -> void:
+func _preview_party(size: int, change := -1, switch_roster := false) -> void:
 	if panel!="start" or size<1 or size>Survival.MAX_MEMBERS: return
-	if change>=0 and change<battle.party.size():
-		var role: int = Survival.ROLES.find(departure_roles[change])
-		departure_roles[change] = Survival.ROLES[(role+1)%Survival.ROLES.size()]
+	if switch_roster:
+		departure_roles.assign(Survival.EXPEDITION if departure_roles==Survival.WOODLAND else Survival.WOODLAND)
+	elif change>=0 and change<battle.party.size():
+		var role: int = Survival.AVAILABLE.find(departure_roles[change])
+		departure_roles[change] = Survival.AVAILABLE[(role+1)%Survival.AVAILABLE.size()]
 	elif size==battle.party.size(): return
 	# Changing a slot is a preview of the same run, not a map reroll.
 	var previous := seed_override
@@ -111,7 +115,7 @@ func _opening_hint(_mode: String) -> String:
 
 func start_run(_mode: String, size: int) -> void:
 	while departure_roles.size()<Survival.MAX_MEMBERS:
-		departure_roles.append(Survival.ROLES[departure_roles.size()%Survival.ROLES.size()])
+		departure_roles.append(Survival.EXPEDITION[departure_roles.size()])
 	initial_size = clampi(size,1,Survival.MAX_MEMBERS)
 	panel = "start"
 	chosen = -1
@@ -372,6 +376,7 @@ func _menu_action(action: Array) -> void:
 	match action[0]:
 		"back": _back()
 		"size": _preview_party(action[1])
+		"roster": _preview_party(initial_size,-1,true)
 		"role": _preview_party(initial_size,action[1])
 		"seal":
 			if not unlocked or 0 not in battle.roster: return
@@ -465,7 +470,7 @@ func _prime(slot: int) -> void:
 			_notify("主动位空缺  ·  升级学新招，按 K 调整技能")
 			return
 		if not battle.current().can_aim(slot): return
-		if Book.ALL[id].target in ["self","facing"]:
+		if h.build.skill_rows[id].target in ["self","facing"]:
 			_personal("skill_%d" % slot,h.pos,-1,_shift)
 			return
 	else:
@@ -543,6 +548,7 @@ func _menu_key(key: Key) -> void:
 				_save_controls()
 		"start":
 			if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]: _action(["begin"])
+			elif key == KEY_F8: _action(["roster"])
 			elif key == KEY_TAB: _action(["seal"])
 			elif n>=0 and n<Survival.MAX_MEMBERS: _action(["size",n+1])
 			elif key>=KEY_F1 and key<KEY_F1+battle.party.size(): _action(["role",int(key)-KEY_F1])

@@ -1,6 +1,11 @@
 extends "res://scenes/rpg/hunt_battle.gd"
 ## A single open world. The Hunt contexts own actions, never world ticks.
 const Member = preload("res://scenes/rpg/survival/member.gd")
+const Arsenal = preload("res://scenes/hunt/classic/arsenal.gd")
+# Preserve the three original role IDs stored by formations.
+const AVAILABLE := [1,2,0,3,4]
+const EXPEDITION := [1,3,4,1,2,0]
+const WOODLAND := [1,2,0,1,2,0]
 const Growth = preload("res://scenes/rpg/survival/growth.gd")
 const Items = preload("res://scenes/hunt/items.gd")
 const Orders = preload("res://scenes/rpg/survival/orders.gd")
@@ -31,7 +36,17 @@ var _next_unit := MAX_MEMBERS
 var roster: Array[int] = []
 
 
-class TeamBuild extends Build:
+class TeamBuild extends Arsenal:
+	func roster() -> Array:
+		return Profiles.WOODS + Profiles.PURSUERS
+
+	func _rows_for(definition: Dictionary) -> Array:
+		var rows := super(definition)
+		for i in RAZES.size():
+			var row: Dictionary = rows[RAZES[i]]
+			row.desc = "沿当前朝向在 %d 距离爆发。三段共享等级，各自冷却 10 秒。选中英雄可见落点。" % roundi(row.reach/Skills.SCALE)
+		return rows
+
 	func item_description(id: int) -> String:
 		var text := super(id)
 		if id in [78,83,107,158,171,179]: return "主动惠及 260 范围内的队友。"+text
@@ -40,7 +55,7 @@ class TeamBuild extends Build:
 
 func _init(seed_value := -1, opening_seal := false, size := 3, roles := []) -> void:
 	for i in clampi(size,1,MAX_MEMBERS):
-		roster.append(roles[i] if i<roles.size() and roles[i] in ROLES else ROLES[i%ROLES.size()])
+		roster.append(roles[i] if i<roles.size() and roles[i] in AVAILABLE else ROLES[i%ROLES.size()])
 	seed_used = randi() if seed_value < 0 else seed_value
 	_opening_seal = opening_seal
 	growth = Growth.new(seed_used)

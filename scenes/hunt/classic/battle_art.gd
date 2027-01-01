@@ -81,7 +81,7 @@ func _indicator(field, p: Vector2, r: float, color: Color, progress: float) -> v
 	for side in 4: field._gem(p+Vector2.from_angle(side*PI/2)*r,4,color)
 
 
-func _preview(field) -> void:
+func _preview(field, keys: Array) -> void:
 	var p: Vector2 = field.b.hero.pos
 	var dir: Vector2 = field.b.hero.dir
 	var run: A = field.b.loadout
@@ -98,11 +98,12 @@ func _preview(field) -> void:
 		field._gem(point,6,field.DARK)
 		field._gem(point,4,tint)
 		var label: String = field.b.SPELL_KEYS[slot].to_upper() if slot>=0 else "未装"
-		field._text(point+dir.orthogonal()*23,label+" "+str([200,450,700][i]),tint,14)
+		if slot>=0 and slot<keys.size(): label = keys[slot]
+		field._text(point+dir.orthogonal()*23,label+" "+str(roundi(row.reach/A.Skills.SCALE)),tint,14)
 
 
-func ground(field, preview: bool) -> void:
-	if preview and field.b.loadout.learned_rank(A.RAZE)>0: _preview(field)
+func ground(field, preview: bool, keys := []) -> void:
+	if preview and field.b.loadout.learned_rank(A.RAZE)>0: _preview(field,keys)
 	for u: Dictionary in field._units:
 		if u.cast=="" or u.cast_time<=0: continue
 		var progress: float = 1.0-u.cast_left/u.cast_time

@@ -101,7 +101,8 @@ func _wrap(value: String, x: float, y: float, width: int, px: int, tint: Color, 
 	var s := ""
 	var height := 0
 	for c in value:
-		if _plain.get_string_size(s+c,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x > width or c == "\n":
+		var overflow := _plain.get_string_size(s+c,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x > width
+		if (overflow and c not in "，。、）！：") or c == "\n":
 			height += 1
 			if height == lines:
 				_label(s.left(-1)+"…",x,y,px,tint)
@@ -213,7 +214,7 @@ func _actions(b) -> void:
 	var l = b.loadout
 	for i in 6:
 		var id: int = l.slots[i]
-		var icon: Texture2D = Book.ALL[id].icon if id >= 0 else null
+		var icon: Texture2D = l.skill_rows[id].icon if id >= 0 else null
 		_socket_art(_socket(i),icon,_ability_key(i),MAGIC if i<4 else PLUM,b.hero.cd[i] if i<4 else 0.0,
 			i<4 and game.aim_slot==i,str(l.learned_rank(id)) if id>=0 else "")
 		var item: int = l.gear[i]
@@ -376,6 +377,7 @@ func _guide_strip(b) -> void:
 		return
 	var a = b.current()
 	var labels := PackedStringArray()
+	if a.loadout.skill_rank(Book.SOUL)>0: labels.append("支配死灵  %d 魂" % a.loadout.souls)
 	for text in [a.spells.status(a),a.item_effects.status(a),a.supplies.status(a)]:
 		if not text.is_empty(): labels.append(text)
 	if not labels.is_empty():
@@ -407,6 +409,17 @@ func _tip(title: String, body: String, notes: String, tint: Color) -> void:
 	_label(notes,x,566,14,MIST)
 
 
+func _member_tip(h: Dictionary) -> void:
+	var stats: Dictionary = h.build.stats
+	var source := "DOTA 6.83d" if h.build.profile.style=="opening" else "烬林"
+	var body := "力量 %d    敏捷 %d    智力 %d\n攻击 %s    护甲 %.1f    移速 %d\n射程 %d    攻击间隔 %.2f 秒    前摇 %.2f 秒" % [
+		stats.strength,stats.agility,stats.intelligence,h.build.attack_text(),stats.armor,stats.speed,
+		stats.range,stats.period,stats.attack_point]
+	var note := "F%d 选中   ·   B 背包   ·   G 商店   ·   K 技能库" % (h.party_index+1)
+	if h.hp<=0: note = "可在篝火休整时复活，或在清完一轮追兵后救援"
+	_tip("%s    Lv.%d    ·    %s" % [h.name,h.build.level,source],body,note,MINT)
+
+
 func _enemy_tip(u: Dictionary) -> void:
 	var stats := "生命 %d/%d   法力 %d/%d   攻击 %d   护甲 %.1f" % [
 		ceili(u.hp),u.max_hp,ceili(u.mp),u.max_mp,roundi(u.dmg),u.armor-u.get("aura_loss",0)]
@@ -431,8 +444,8 @@ func _prompt(b) -> void:
 		hint = "攻击    ·    左键点地沿途迎敌，点敌锁定    ·    右键取消"
 	elif game.aim_slot>=0:
 		var i: int = game.aim_slot
-		var title: String = Book.ALL[l.slots[i]].name if i<4 else Items.title(l.gear[i-4])
-		var target: String = Book.ALL[l.slots[i]].target if i<4 else Items.target(l.gear[i-4])
+		var title: String = l.skill_rows[l.slots[i]].name if i<4 else Items.title(l.gear[i-4])
+		var target: String = l.skill_rows[l.slots[i]].target if i<4 else Items.target(l.gear[i-4])
 		hint = "%s  ·  %s    左键%s    右键取消" % [b.hero.name,title,NAMES_BY_TYPE.get(target,"确认")]
 		if i>=4 and Items.Effects.can_self_cast(l.gear[i-4]):
 			hint = "%s  ·  左键%s    双按 %s 对自己使用    右键取消" % [title,"点敌或地面" if l.gear[i-4]==169 else "点敌或自己",game.bindings.label(i)]
@@ -460,13 +473,17 @@ func _prompt(b) -> void:
 				hint = "点击查看追兵  ·  首领倒下掉箱，清完随从可救一名阵亡队友"
 			n += 1
 	elif _hover(TRAVEL) and b.incoming==Vector2.ZERO: hint = "脱战可选 6 倍速    ·    遭遇敌人或收到预警时自动恢复"
+	for h in b.party:
+		if _hover(_member(h.party_index,b.party.size())):
+			_member_tip(h)
+			return
 	for i in (0 if b.hero.get("temporary",false) else 6):
 		if _hover(_socket(i)):
 			var id: int = l.slots[i]
 			if id < 0:
 				hint = "空槽  ·  每人四个主动位、两个被动位，按 K 查看已学技能"
 				break
-			var s: Dictionary = Book.ALL[id]
+			var s: Dictionary = l.skill_rows[id]
 			var info := "被动  ·  装配后生效"
 			if i < 4:
 				info = "%s    ·    %d 法力    ·    %s 秒冷却" % [NAMES_BY_TYPE.get(s.target,"主动"),b.cost(i),s.cd[l.ranks[i]-1]]
