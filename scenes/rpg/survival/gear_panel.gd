@@ -270,6 +270,13 @@ func _destination(item: int) -> String:
 	return "%s  →  %s 格" % [_wearer(),gear_keys[slot]]
 
 
+func _reward_drop_hint(hot: Vector2i) -> String:
+	if _material_only(_item(_drag)): return "配方卷轴只能收入背包"
+	if hot.x!=GEAR: return "拖到装备格，松手领取"
+	var action := "替换" if _item(hot)>=0 else "穿到"
+	return "松手%s %s 的 %s 格" % [action,_wearer(),gear_keys[hot.y]]
+
+
 func _chest_hint() -> String:
 	return "点头像或按 F1～F6 选择收件人"
 
@@ -313,7 +320,10 @@ func _rewards(hot: Vector2i) -> void:
 		_label(Items.title(item),x+110,211,22,PAPER,false,209,true)
 		_label(_price_text(item),center,252,17,GOLD,true,296,true)
 		_lines(_data.item_description(item),center,301,16,MUTED,296,3)
-		if _data.free_slot(item)<0:
+		if _drag!=EMPTY and focus:
+			var valid := hot.x==GEAR and not _material_only(item)
+			_button(Rect2(x+19,347,298,41),_reward_drop_hint(hot),valid,true,valid)
+		elif _data.free_slot(item)<0:
 			_button(Rect2(x+19,347,298,41),_destination(item),focus,true)
 		else:
 			_button(Rect2(x+19,347,159,41),_destination(item),focus and hot.x!=STOW,true)
@@ -328,7 +338,7 @@ func _rewards(hot: Vector2i) -> void:
 	_label("%d 件" % _data.bag.size(),962,561,17,PAPER,true)
 	var help := "点击或按 1、2、3 领取    ·    拖到指定格替换    ·    Esc 暂缓，保留原三件"
 	if _drag!=EMPTY:
-		help = _replacement(_item(_drag),hot.y) if hot.x==GEAR else "拖到装备格穿戴，旧物入包    ·    右键或 Esc 取消拖动"
+		help = _replacement(_item(_drag),hot.y) if hot.x==GEAR else "此处松手不领取    ·    右键或 Esc 取消拖动"
 	elif hot.x==GEAR and _item(hot)>=0:
 		help = Items.title(_item(hot))+"    ·    "+_description(hot)
 	elif hot.x==STOW or (hot.x==OFFER and _data.free_slot(_item(hot))<0):

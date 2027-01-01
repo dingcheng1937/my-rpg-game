@@ -92,6 +92,8 @@ func _rewards() -> bool:
 		for p in _edges(r):
 			_motion(p)
 			_check(g._hit()==Vector2i(g.GEAR,i),"chest edge")
+		var hint: String = g._reward_drop_hint(g._hit())
+		_check(g.gear_keys[i]+" 格" in hint and ("替换" in hint)==(b.loadout.gear[i]>=0),"card shows the highlighted slot and action")
 		if i<5:
 			_motion(Vector2(r.end.x+4,r.end.y-1))
 			_check(g._hit()==Vector2i(g.GEAR,i),"chest gap snaps left")
