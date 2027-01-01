@@ -1,7 +1,7 @@
 extends "res://scenes/rpg/party_hud.gd"
 const Items = preload("res://scenes/hunt/items.gd")
 const Book = preload("res://scenes/hunt/skill_book.gd")
-const GearArt = preload("res://scenes/hunt/gear_panel.gd")
+const GearArt = preload("res://scenes/rpg/survival/gear_panel.gd")
 const Markers = preload("res://scenes/rpg/survival/markers.gd")
 var _diamond := Markers.diamond()
 const MAGIC := Color("93cfff")
@@ -33,6 +33,11 @@ func _member(i: int, count: int) -> Rect2:
 
 func _socket(i: int, item := false) -> Rect2:
 	return Rect2(504+i*52,612+(52 if item else 0),47,47)
+
+
+func drop_slot(point: Vector2) -> int:
+	var first := _socket(0,true)
+	return GearArt.grid_slot(point,first,_socket(1,true).position-first.position)
 
 
 func _ability_key(i: int) -> String:
@@ -482,12 +487,11 @@ func _held_prompt(b) -> void:
 	var width := _plain.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+54
 	_plate(Rect2(640-width/2,522,width,39),Color(INK,0.96),color)
 	_label(text,640,541,16,IVORY)
-	var pos: Vector2 = (game.cursor+Vector2(14,-50)).clamp(Vector2(0,0),Vector2(1236,676))
-	if dest.get("target",-1)>=0 and game.cursor.y>600:
-		pos.y = 562
-	var icon := Rect2(pos,Vector2(42,42))
+	var icon := GearArt.drag_rect(game.cursor,34)
 	_plate(icon,INK,color)
-	draw_texture_rect(Items.icon(held.item),icon.grow(-4),false)
+	draw_texture_rect(Items.icon(held.item),icon.grow(-2),false)
+	if dest.has("slot") and held.slot!=dest.slot:
+		draw_rect(_socket(dest.slot,true).grow(1),MINT,false,3)
 
 
 func _prompt(b) -> void:

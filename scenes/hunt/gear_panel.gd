@@ -354,11 +354,14 @@ func _draw() -> void:
 		_button(SWITCH, "装备合成   C" if recipient.is_empty() else "小队商店   C", hot.x == BROWSE, true)
 		_button(EXIT, "返回   B", hot.x == CLOSE)
 		_inventory(hot)
-	if _drag != EMPTY:
-		var p := _cursor + Vector2(10, -66)
-		_frame(Rect2(p, Vector2(62, 62)), INK, JADE)
-		_icon(_item(_drag), p + Vector2(31, 31), 50)
+	if _drag != EMPTY: _draw_drag(hot)
 	if _confirm: _confirmation(hot)
+
+
+func _draw_drag(_hot: Vector2i) -> void:
+	var p := _cursor + Vector2(10, -66)
+	_frame(Rect2(p, Vector2(62, 62)), INK, JADE)
+	_icon(_item(_drag), p + Vector2(31, 31), 50)
 
 
 func _wallet() -> void:

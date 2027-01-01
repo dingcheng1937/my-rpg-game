@@ -11,6 +11,27 @@ var _recent := -1
 var _before_shop := -1
 
 
+# Six columns in all three views. Split only the gaps at their midpoints.
+# A pointer outside the grid must never snap across a button or portrait.
+static func grid_slot(point: Vector2, first: Rect2, pitch: Vector2, rows := 1) -> int:
+	if not Rect2(first.position,first.size+pitch*Vector2(5,rows-1)).has_point(point): return -1
+	var relative := point-first.get_center()
+	var column := floori(relative.x/pitch.x+0.5)
+	var row := 0 if rows==1 else floori(relative.y/pitch.y+0.5)
+	return row*6+column
+
+
+static func drag_rect(point: Vector2, side: float) -> Rect2:
+	return Rect2(point-Vector2.ONE*side*0.5,Vector2.ONE*side)
+
+
+func cancel_pointer() -> void:
+	_pressed = EMPTY
+	_drag = EMPTY
+	forge._pressed = EMPTY
+	queue_redraw()
+
+
 func view_member(index: int) -> void:
 	var b = get_parent().battle
 	owner_index = index
@@ -129,7 +150,17 @@ func _cell(offset: int) -> Vector2i:
 
 func _hit() -> Vector2i:
 	if forge.active: return EMPTY
-	if _confirm or not _offers.is_empty(): return super()
+	if _confirm: return super()
+	if _drag!=EMPTY:
+		var first := _gear_rect(0)
+		var slot := grid_slot(_cursor,first,_gear_rect(1).position-first.position)
+		if slot>=0: return Vector2i(GEAR,slot)
+		if _offers.is_empty():
+			first = _bag_rect(0)
+			var cell := grid_slot(_cursor,first,_bag_rect(7).position-first.position,3)
+			if cell>=0: return _cell(cell)
+		return EMPTY
+	if not _offers.is_empty(): return super()
 	for i in get_parent().battle.party.size():
 		if _member_rect(i).has_point(_cursor): return Vector2i(VIEWER,i)
 	if _cursor.x<246: return EMPTY
@@ -161,10 +192,16 @@ func _click(hit: Vector2i) -> void:
 
 
 func _drop(source: Vector2i, target: Vector2i) -> void:
+	if target.x not in [GEAR,BAG]:
+		_notice = "未放入物品格，物品留在原处"
+		return
 	if not _offers.is_empty():
 		super(source,target)
 		return
-	if _read_only() or target.x not in [GEAR,BAG] or source==target: return
+	if _read_only() or source==target: return
+	if source.x==BAG and target.x==BAG and _item(target)<0:
+		_notice = "共享背包自动紧排，拖到另一件物品上可交换位置"
+		return
 	var gear := source if source.x==GEAR else target
 	var bag := source if source.x==BAG else target
 	var previous := -1
@@ -180,6 +217,24 @@ func _drop(source: Vector2i, target: Vector2i) -> void:
 		get_parent().battle.loot.recent_uid = previous
 		if _data.gear[gear.y]>=0: _notice += "    ·    旧物已回原背包格"
 	_reindex(previous>=0)
+
+
+func _draw_drag(hot: Vector2i) -> void:
+	var legal := hot!=EMPTY and hot!=_drag
+	if hot.x==GEAR and _drag.x!=GEAR and _material_only(_item(_drag)): legal = false
+	if hot.x==BAG and _drag.x==GEAR and _item(hot)>=0 and _material_only(_item(hot)): legal = false
+	if hot.x==BAG and _drag.x==BAG and _item(hot)<0: legal = false
+	var tint := JADE if legal else (MUTED if hot==EMPTY or hot==_drag else RED)
+	var r := drag_rect(_cursor,44)
+	_frame(r,Color(INK,0.9),tint)
+	draw_texture_rect(Items.icon(_item(_drag)),r.grow(-3),false,Color(1,1,1,0.92))
+	if hot.x==GEAR:
+		draw_rect(_gear_rect(hot.y).grow(1),tint,false,3)
+	elif hot.x==BAG:
+		for i in PER_PAGE:
+			if _cell(i)==hot:
+				draw_rect(_bag_rect(i).grow(1),tint,false,3)
+				break
 
 
 func _take(index: int, slot := -2) -> void:
@@ -318,6 +373,7 @@ func _comparison(ref: Vector2i, hot: Vector2i) -> Dictionary:
 		id = _item(hot) if _drag!=EMPTY else -1
 		bag = hot.y
 	else:
+		if _drag!=EMPTY and hot.x!=GEAR: return view
 		slot = hot.y if hot.x==GEAR else _data.free_slot(id)
 	if id>=0 and _material_only(id):
 		view.heading = "配方卷轴只能存入共享背包"

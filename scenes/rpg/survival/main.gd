@@ -708,11 +708,12 @@ func _unit_under_cursor(point: Vector2) -> int:
 func placement() -> Dictionary:
 	# The preview and click share one hit test, including disabled targets.
 	if held.is_empty() or not held.active: return {}
+	var slot: int = hud.drop_slot(cursor)
+	if slot>=0: return {"slot":slot}
 	var hit: Array = hud.action_at(cursor)
 	var point := cursor-field.position
 	var target := -1
 	if not hit.is_empty():
-		if hit[0]=="prime" and hit[1]>=4: return {"slot":hit[1]-4}
 		if hit[0]!="select": return {}
 		target = hit[1]
 	elif VIEW.has_point(cursor) and not Hud.MAP.has_point(cursor):
@@ -847,6 +848,7 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_MOUSE_EXIT: _pointer_in_window = false
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and battle != null:
+		if gear.visible: gear.cancel_pointer()
 		held = {}
 		_dragging = false
 		_map_drag = false
