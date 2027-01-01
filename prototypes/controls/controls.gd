@@ -35,6 +35,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		$World/Ground.generate(Course.SIZE, squad.course.obstacles)
 	_restart(3)
+	print_verbose("ControlsLab ready ", squad.units.size())
 
 
 func _restart(count: int) -> void:
