@@ -469,11 +469,22 @@ func recharge(index: int, equipped := false) -> bool:
 # Quote leaves separately. Each physical component can only be reserved once,
 # even when the same branch appears in both halves of a multilevel recipe.
 func offer(id: int, include_worn := false) -> Dictionary:
+	var stock := []
+	if include_worn:
+		for i in gear.size():
+			if gear[i]>=0: stock.append({"item":gear[i],"slot":i,"source":"gear"})
+	return offer_from(id,stock)
+
+
+# The caller chooses which physical pieces may be consumed. Use the same
+# recipe walk for a solo hero and a squad's explicitly approved materials.
+func offer_from(id: int, stock: Array) -> Dictionary:
 	if not _catalogue.has(id) or Items.price(id) <= 0: return {}
+	var available := stock.duplicate()
 	var order := {"item":id,"price":0,"bag":[],"slots":[],"missing":[],"rows":[],"restricted":[]}
 	if Items.parts(id).is_empty(): _missing(id,order)
 	else:
-		for child in Items.parts(id): _component(child,order,include_worn)
+		for child in Items.parts(id): _component(child,order,available)
 	return order
 
 
@@ -484,21 +495,21 @@ func _missing(id: int, order: Dictionary) -> void:
 	order.rows.append({"item":id,"slot":-1,"source":"missing"})
 
 
-func _component(id: int, order: Dictionary, include_worn: bool) -> void:
+func _component(id: int, order: Dictionary, available: Array) -> void:
 	for i in bag.size():
 		if bag[i].item == id and i not in order.bag:
 			order.bag.append(i)
 			order.rows.append({"item":id,"slot":i,"source":"bag"})
 			return
-	if include_worn:
-		for i in gear.size():
-			if gear[i] == id and i not in order.slots:
-				order.slots.append(i)
-				order.rows.append({"item":id,"slot":i,"source":"gear"})
-				return
+	for i in available.size():
+		if available[i].item==id:
+			var part: Dictionary = available.pop_at(i)
+			order.slots.append(part.slot)
+			order.rows.append(part)
+			return
 	if Items.parts(id).is_empty(): _missing(id,order)
 	else:
-		for child in Items.parts(id): _component(child,order,include_worn)
+		for child in Items.parts(id): _component(child,order,available)
 
 
 # Keep the inherited purchase and auto-crafting paths subject to the same
@@ -521,7 +532,6 @@ func forge(id: int, include_worn := false, confirmed := false) -> bool:
 		return _fail("请到神秘商店购买「%s」" % Items.title(order.restricted.front()))
 	if not order.slots.is_empty() and not confirmed: return _fail("需要确认使用已穿戴的材料")
 	if gold < order.price: return _fail("还差 %d 金" % (order.price-gold))
-	var result := _instance(id)
 	gold -= order.price
 	order.bag.sort()
 	order.bag.reverse()
@@ -530,16 +540,22 @@ func forge(id: int, include_worn := false, confirmed := false) -> bool:
 	for slot in order.slots:
 		used.append(_worn[slot])
 		_put(slot,{})
-	for part in used:
-		result.cd = maxf(result.cd, part.cd)
-		result.loot_value = result.get("loot_value", 0) + part.get("loot_value", 0)
-		if id == 167 and part.item == 70: result.charges = part.charges
+	var result := crafted_item(id,used)
 	if order.slots.is_empty(): bag.append(result)
 	else: _put(order.slots.front(),result)
 	_rebuild()
 	message = "%s%s  ·  %s" % ["购入" if Items.parts(id).is_empty() else "合成",Items.title(id),
 		"已收入背包" if order.slots.is_empty() else ("已穿到第 %d 格" % (order.slots.front()+1))]
 	return true
+
+
+func crafted_item(id: int, used: Array) -> Dictionary:
+	var result := _instance(id)
+	for part in used:
+		result.cd = maxf(result.cd, part.cd)
+		result.loot_value = result.get("loot_value", 0) + part.get("loot_value", 0)
+		if id == 167 and part.item == 70: result.charges = part.charges
+	return result
 
 
 func swap_bag(a: int, b: int) -> bool:
