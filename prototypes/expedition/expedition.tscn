@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://prototypes/expedition/expedition.gd" id="1"]
-[ext_resource type="Script" path="res://prototypes/combat/ground.gd" id="2"]
+[ext_resource type="Script" path="res://prototypes/expedition/ground.gd" id="2"]
 [ext_resource type="Script" path="res://prototypes/expedition/effects.gd" id="3"]
 [ext_resource type="Script" path="res://prototypes/expedition/hud.gd" id="4"]
 [ext_resource type="Script" path="res://prototypes/expedition/menus.gd" id="5"]

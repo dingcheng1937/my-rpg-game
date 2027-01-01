@@ -59,6 +59,7 @@ func _show_phase() -> void:
 	zoom = 1.0
 	var offset := 44 if run.field.stage == Stage.PASS else (14 if run.field.stage == Stage.ELITE else 0)
 	_pan(Course.PASS - VIEW / 2 - Vector2(0, offset))
+	$World/Ground.show_stage(run.field.stage, battle.course.obstacles)
 	$World/Ground.modulate = LIGHTING[run.field.stage]
 	units_view.reset()
 	hud.hint("")
