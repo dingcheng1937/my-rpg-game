@@ -6,7 +6,7 @@ extends "res://scenes/rpg/tests/survival_ui_test.gd"
 func _initialize() -> void:
 	await process_frame
 	_spawn(true)
-	for test in [_walk_to_one,_defer,_overflow,_couriers,_interrupt,_concurrent,_priority,_overlap]:
+	for test in [_walk_to_one,_recipient,_defer,_overflow,_couriers,_interrupt,_concurrent,_priority,_overlap]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -66,13 +66,62 @@ func _walk_to_one() -> bool:
 	if not game.gear.visible: return false
 	var then: float = b.clock
 	var armor: float = h.build.stats.armor
-	_key(KEY_F2)
 	game._process(2)
 	_check(game.gear._destination(42)=="F3 火女  →  N 格" and game.gear._destination(107).ends_with("Z 格"),"actual passive and active keys")
 	_check(b.clock==then and b.hero.party_index==0 and b.chests.size()==2,"reward modal freezes selection, clock and source")
 	_key(KEY_1)
 	_check(h.build.gear[4]==42 and h.build.stats.armor==armor+5 and b.hero.build.gear[4]<0,"only the walker gains armor")
 	_check(game.toast.contains("F3 火女") and game.toast.contains("N 格") and b.chests==[other],"feedback and exact source")
+	return true
+
+
+func _recipient() -> bool:
+	var b = _start(6)
+	var g = game.gear
+	var opener = b.actors[0]
+	var wear = b.actors[2]
+	wear.hero.pos += Vector2.RIGHT*530
+	var armor: float = wear.loadout.stats.armor
+	var opener_gear: Array = opener.loadout.gear.duplicate()
+	var before: Array = game.selected.duplicate()
+	var box := _chest(opener.hero.pos,[42,18,204],3)
+	var cards: Array = box.cards.duplicate()
+	b.party[4].hp = 0
+	_key(KEY_F)
+	_check(g._price_text(42)=="标价 550 金    ·    可售 275 金" and g._price_text(18).contains("82 金"),"display shop and rounded sale values")
+	_check(g._price_text(204).contains("不可出售") and g._price_text(205).contains("不可出售"),"no bogus zero price for boss rewards")
+	_key(KEY_F3)
+	_check(g._data==wear.loadout and g._destination(42)=="F3 火女  →  N 格" and b.loot.opened.owner==0,"changed recipient without changing opener")
+	_click(g._member_rect(4))
+	_check(g.owner_index==2 and g._notice.contains("倒地") and b.loot.claim(b,0,-2,4).is_empty(),"fallen cannot receive")
+	_check(b.loot.claim(b,0,-2,6).is_empty() and b.loot.claim(b,0,-2,-3).is_empty(),"invalid party indices")
+	_key(KEY_ESCAPE)
+	_key(KEY_F)
+	_check(g.owner_index==0 and g._offers==cards and b.loot.claimed==0,"reopening resets receiver only")
+	_button(g._card(0).get_center(),true)
+	_motion(g._gear_rect(0).get_center())
+	_key(KEY_F2)
+	_button(g._gear_rect(0).get_center(),false)
+	_check(g.visible and g._drag==g.EMPTY and g.owner_index==1 and b.chests==[box],"changing recipients cancels the old drag")
+	_click(g._member_rect(2))
+	_key(KEY_1)
+	_check(wear.loadout.gear[4]==42 and wear.loadout.stats.armor==armor+5 and wear.loadout.resale(4,true)==275,"intended receiver gains actual armor and sale amount")
+	_check(opener.loadout.gear==opener_gear and b.hero==opener.hero and before==game.selected,"battle selection and walking hero unchanged")
+	_check(b.loot.claimed==1 and b.chests.is_empty() and game.toast.contains("F3 火女") and game.toast.contains("N 格"),"only receiver named on a single claim")
+	_fill(wear.loadout)
+	var slots: Array = wear.loadout._worn.duplicate(true)
+	_chest(opener.hero.pos,cards)
+	_key(KEY_F)
+	_click(g._member_rect(2))
+	_click(g._card(0))
+	_check(wear.loadout._worn==slots and opener.loadout.gear==opener_gear and wear.loadout.bag.back().item==42,"full recipient stows without displacing anyone")
+	_chest(opener.hero.pos,cards)
+	_key(KEY_F)
+	_key(KEY_F3)
+	var old: Dictionary = wear.loadout._worn[0]
+	_button(g._card(2).get_center(),true)
+	_button(g._gear_rect(0).get_center(),false)
+	_check(wear.loadout.gear[0]==204 and is_same(wear.loadout.bag.back(),old) and b.loot.claimed==3,"explicit drag uses the selected full hero")
 	return true
 
 
@@ -159,8 +208,10 @@ func _couriers() -> bool:
 		_key(KEY_1)
 		_check(game.gear.visible and b.chests.has(box) and a.supplies.delivery==0,"recheck distance on claim")
 		a.hero.pos = start
+		_key(KEY_F3)
 		_key(KEY_1)
-		_check(a.supplies.delivery==(12.0 if tier==1 else 6.0) and b.loot.claimed==1,"courier pays exactly once")
+		_check(a.supplies.delivery==(12.0 if tier==1 else 6.0) and b.loot.claimed==1 and b.actors[2].supplies.delivery==0,"only opener's courier pays once")
+		_check(game.toast.contains("F3 火女"),"courier delivered to chosen teammate")
 		_chest(point)
 		_key(KEY_F)
 		_check(not game.gear.visible,"distant box blocked on cooldown")

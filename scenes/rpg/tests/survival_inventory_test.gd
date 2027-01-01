@@ -6,7 +6,7 @@ extends "res://scenes/rpg/tests/survival_transfer_test.gd"
 func _initialize() -> void:
 	await process_frame
 	_spawn(true)
-	for test in [_roster,_fallen,_latest,_replace,_filtered,_confirm_actions,_armlet,_purchase_for_member]:
+	for test in [_roster,_carry_selection,_fallen,_latest,_replace,_filtered,_confirm_actions,_armlet,_purchase_for_member]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -43,6 +43,29 @@ func _roster() -> bool:
 		_key(KEY_B)
 		_check(not g.visible and b.clock==time and b.hero.party_index==first,"time and active member unchanged")
 		_check(game.selected==selection and game.groups==groups and b.order_log.is_empty(),"B never changes command groups")
+	return true
+
+
+func _carry_selection() -> bool:
+	var b = _start(6)
+	var g = game.gear
+	for i in 20: b.loadout.claim(42)
+	var piece: Dictionary = b.loadout.bag.back()
+	var first: Array = b.loadout.gear.duplicate()
+	_key(KEY_B)
+	_click(g._tab_rect(2))
+	_click(g._page_button(1))
+	_click(g._bag_rect(2))
+	_click(g._member_rect(2))
+	_key(KEY_F4)
+	_check(g._filter==2 and g._page==1 and g._selected==Vector2i(g.BAG,20),"keep the same filtered shared item through portrait and key")
+	_check(g._wearer()=="F4 卫士" and g._comparison(g._selected,Vector2i(g.GEAR,4)).heading.contains("F4 卫士"),"preview names actual wearer")
+	_click(g._gear_rect(4))
+	_check(is_same(b.party[3].build._worn[4],piece) and _copies(piece)==1 and first==b.loadout.gear,"click first, switch, equip exact instance")
+	_click(g._gear_rect(4))
+	_key(KEY_F1)
+	_check(g._selected==g.EMPTY and b.hero.party_index==0,"personal slot selection never leaks")
+	_key(KEY_B)
 	return true
 
 

@@ -50,10 +50,18 @@ func _read_only() -> bool:
 
 
 func _switch_member(index: int) -> void:
-	if index<0 or index>=get_parent().battle.party.size(): return
+	var b = get_parent().battle
+	if index<0 or index>=b.party.size(): return
+	var keep := _selected.x==BAG and _drag==EMPTY and not _confirm and _item(_selected)>=0
+	var selected := _selected if keep else EMPTY
 	_reset()
+	if not _offers.is_empty() and b.party[index].hp<=0:
+		_notice = b.Loot.label(b.party[index])+" 已倒地，请选择存活的队员"
+		queue_redraw()
+		return
 	_notice = ""
 	view_member(index)
+	if not _read_only(): _selected = selected
 	queue_redraw()
 
 
@@ -85,12 +93,11 @@ func handle_input(event: InputEvent) -> void:
 			get_parent().battle.actors[owner_index].refresh_equipment()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if not _offers.is_empty():
-			if event.keycode==KEY_ESCAPE and _pressed==EMPTY and _drag==EMPTY:
-				_finish()
-				return
-		elif event.keycode>=KEY_F1 and event.keycode<=KEY_F6:
+		if event.keycode>=KEY_F1 and event.keycode<=KEY_F6:
 			_switch_member(event.keycode-KEY_F1)
+			return
+		if not _offers.is_empty() and event.keycode==KEY_ESCAPE and _pressed==EMPTY and _drag==EMPTY:
+			_finish()
 			return
 	super(event)
 	# Inspect a fallen member's equipment without starting a drag or selection.
@@ -101,7 +108,16 @@ func handle_input(event: InputEvent) -> void:
 
 
 func _member_rect(i: int) -> Rect2:
+	if not _offers.is_empty(): return Rect2(228+i*158,420,150,62)
 	return Rect2(103,181+i*71,132,64)
+
+
+func _card(i: int) -> Rect2:
+	return Rect2(115+i*357,139,336,266)
+
+
+func _stow(i: int) -> Rect2:
+	return Rect2(_card(i).position.x+188,347,129,41)
 
 
 func _gear_rect(i: int) -> Rect2:
@@ -160,9 +176,9 @@ func _hit() -> Vector2i:
 			var cell := grid_slot(_cursor,first,_bag_rect(7).position-first.position,3)
 			if cell>=0: return _cell(cell)
 		return EMPTY
-	if not _offers.is_empty(): return super()
 	for i in get_parent().battle.party.size():
 		if _member_rect(i).has_point(_cursor): return Vector2i(VIEWER,i)
+	if not _offers.is_empty(): return super()
 	if _cursor.x<246: return EMPTY
 	for i in TABS.size():
 		if _tab_rect(i).has_point(_cursor): return Vector2i(FILTER,i)
@@ -173,11 +189,13 @@ func _hit() -> Vector2i:
 
 
 func _click(hit: Vector2i) -> void:
+	if hit.x==VIEWER:
+		_switch_member(hit.y)
+		return
 	if not _offers.is_empty():
 		super(hit)
 		return
 	match hit.x:
-		VIEWER: _switch_member(hit.y)
 		FILTER:
 			_reset()
 			_filter = hit.y
@@ -239,7 +257,7 @@ func _draw_drag(hot: Vector2i) -> void:
 
 func _take(index: int, slot := -2) -> void:
 	var game = get_parent()
-	var result: Dictionary = game.battle.loot.claim(game.battle,index,slot)
+	var result: Dictionary = game.battle.loot.claim(game.battle,index,slot,owner_index)
 	if result.is_empty():
 		_notice = "未领取，请检查距离与装备格，或按 Esc 暂缓"
 		return
@@ -252,35 +270,62 @@ func _destination(item: int) -> String:
 	return "%s  →  %s 格" % [_wearer(),gear_keys[slot]]
 
 
+func _chest_hint() -> String:
+	return "点头像或按 F1～F6 选择收件人"
+
+
+func _price_text(item: int) -> String:
+	var price := Items.price(item)
+	if price<=0: return "首领限定    ·    不可出售"
+	return "标价 %d 金    ·    可售 %d 金" % [price,_data.resale_value(item,price)]
+
+
+func _member_tile(i: int, r: Rect2, focus: bool) -> void:
+	var b = get_parent().battle
+	var h: Dictionary = b.party[i]
+	var at := r.position
+	var current := i==owner_index
+	var color := GOLD if current else (JADE if focus else LINE)
+	_frame(r,Color("204540") if current or focus else WELL,color)
+	var tint := Color.WHITE if h.hp>0 else Color("819598")
+	draw_texture_rect(h.build.portrait_override(),Rect2(at+Vector2(6,9),Vector2(44,44)),false,tint)
+	var free: int = h.build.gear.count(-1)
+	var state := "%d / 6" % (6-free) if free>0 else "已满 6/6"
+	if h.hp<=0: state = "倒地 只读"
+	_label(b.Loot.label(h),at.x+56,at.y+19,16,GOLD if current else PAPER,false,r.size.x-60,true)
+	_label(state,at.x+56,at.y+43,14,MUTED if h.hp>0 else RED,false,r.size.x-60)
+
+
 func _rewards(hot: Vector2i) -> void:
 	for i in _offers.size():
 		var item: int = _offers[i]
 		var r := _card(i)
 		var x := r.position.x
-		var center := Vector2(r.get_center().x,214)
+		var center := r.get_center().x
 		var tint: Color = TINT[Items.tier(item)]
 		var focus := _drag.y==i if _drag!=EMPTY else hot.y==i and hot.x in [OFFER,STOW]
 		_frame(r,Color("133537") if focus else PANEL,JADE if focus else tint,true)
-		for j in 6: _gem(center,68-7*j,Color(tint,0.05))
-		for side in [-1,1]: _spark(center+Vector2(85*side,-8*side),tint)
-		_icon(item,center,84)
-		_label(GRADES[Items.tier(item)],x+22,171,16,tint)
-		_frame(Rect2(x+274,155,36,32),INK,LINE)
-		_label(str(i+1),x+292,171,17,PAPER,true,30,true)
-		_label(Items.title(item),center.x,285,23,PAPER,true,296,true)
-		_lines(_data.item_description(item),center.x,348,17,MUTED,296,3)
+		_frame(Rect2(x+20,157,74,74),INK,tint)
+		_icon(item,Vector2(x+57,194),62)
+		_label(GRADES[Items.tier(item)],x+111,176,16,tint)
+		_frame(Rect2(x+277,158,37,32),INK,LINE)
+		_label(str(i+1),x+295,174,17,PAPER,true,30,true)
+		_label(Items.title(item),x+110,211,22,PAPER,false,209,true)
+		_label(_price_text(item),center,252,17,GOLD,true,296,true)
+		_lines(_data.item_description(item),center,301,16,MUTED,296,3)
 		if _data.free_slot(item)<0:
-			_button(Rect2(x+22,398,292,42),_destination(item),focus,true)
+			_button(Rect2(x+19,347,298,41),_destination(item),focus,true)
 		else:
-			_button(Rect2(x+22,398,150,42),_destination(item),focus and hot.x!=STOW,true)
+			_button(Rect2(x+19,347,159,41),_destination(item),focus and hot.x!=STOW,true)
 			_button(_stow(i),"收入背包",hot==Vector2i(STOW,i))
-	_label(_wearer()+" 的装备",640,487,18,GOLD,true,440,true)
-	for i in 6:
-		var rect := _gear_rect(i)
-		_slot(Vector2i(GEAR,i),rect,hot)
-		_label(gear_keys[i],rect.get_center().x,599,14,GOLD,true,64,true)
-	_label("共享背包",960,534,16,MUTED,true)
-	_label("%d 件" % _data.bag.size(),960,564,17,PAPER,true)
+	_label("收件人",124,451,20,GOLD,false,94,true)
+	for i in get_parent().battle.party.size():
+		_member_tile(i,_member_rect(i),hot==Vector2i(VIEWER,i))
+	_label(_wearer(),285,535,18,GOLD,true,142,true)
+	_label("随身装备",285,561,15,MUTED,true)
+	for i in 6: _slot(Vector2i(GEAR,i),_gear_rect(i),hot)
+	_label("共享背包",962,535,16,MUTED,true)
+	_label("%d 件" % _data.bag.size(),962,561,17,PAPER,true)
 	var help := "点击或按 1、2、3 领取    ·    拖到指定格替换    ·    Esc 暂缓，保留原三件"
 	if _drag!=EMPTY:
 		help = _replacement(_item(_drag),hot.y) if hot.x==GEAR else "拖到装备格穿戴，旧物入包    ·    右键或 Esc 取消拖动"
@@ -305,17 +350,7 @@ func _inventory(hot: Vector2i) -> void:
 	var keys := "F1" if b.party.size()==1 else "F1–F%d" % b.party.size()
 	_label(keys,207,157,13,MUTED,true,45)
 	for i in b.party.size():
-		var h: Dictionary = b.party[i]
-		var r := _member_rect(i)
-		var at := r.position
-		var current: bool = i==owner_index
-		var focus := hot==Vector2i(VIEWER,i)
-		_frame(r,Color("204540") if current or focus else WELL,GOLD if current else (JADE if focus else LINE))
-		var tint := Color.WHITE if h.hp>0 else Color("819598")
-		draw_texture_rect(h.build.portrait_override(),Rect2(at+Vector2(6,10),Vector2(44,44)),false,tint)
-		_label(b.Loot.label(h),at.x+56,at.y+20,15,GOLD if current else PAPER,false,71,true)
-		var occupied: int = 6-h.build.gear.count(-1)
-		_label(("%d / 6" % occupied) if h.hp>0 else "倒地  %d/6" % occupied,at.x+56,at.y+44,14,MUTED if h.hp>0 else RED,false,70)
+		_member_tile(i,_member_rect(i),hot==Vector2i(VIEWER,i))
 	_label(_wearer()+"  ·  随身装备",246,157,20,GOLD,false,306,true)
 	_label("倒地只读" if locked else "穿戴后生效",631,157,15,RED if locked else MUTED,true,116)
 	for i in 6: _slot(Vector2i(GEAR,i),_gear_rect(i),hot)

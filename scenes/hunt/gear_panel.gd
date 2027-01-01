@@ -341,7 +341,7 @@ func _draw() -> void:
 		draw_texture_rect_region(CHEST, Rect2(113, 55, 64, 56), Rect2(16, 0, 16, 14))
 		_label("选择一件战利品", 199, 83, 28, PAPER, false, 252, true)
 		_label("Lv. %d   ·   %s宝箱" % [_level, "首领" if _tier == 3 else "队长"], 461, 85, 18, TINT[_tier])
-		_label("材料全额抵扣  ·  战利品按标价 %d%% 出售" % _data.loot_sale_percent, 700, 85, 16, MUTED)
+		_label(_chest_hint(), 700, 85, 16, MUTED)
 		_pause(1047)
 		_rewards(hot)
 	else:
@@ -356,6 +356,10 @@ func _draw() -> void:
 		_inventory(hot)
 	if _drag != EMPTY: _draw_drag(hot)
 	if _confirm: _confirmation(hot)
+
+
+func _chest_hint() -> String:
+	return "材料全额抵扣  ·  战利品按标价 %d%% 出售" % _data.loot_sale_percent
 
 
 func _draw_drag(_hot: Vector2i) -> void:
@@ -588,7 +592,7 @@ func _slot(ref: Vector2i, r: Rect2, hot: Vector2i) -> void:
 			_label(badge, r.end.x - 24, r.end.y - 12, 14, RED if cd > 0 else JADE, true)
 	if gear:
 		draw_rect(Rect2(r.position + Vector2(3, 3), Vector2(18, 18)), INK)
-		var key: String = gear_keys[ref.y] if _offers.is_empty() else str(ref.y + 1)
+		var key: String = gear_keys[ref.y] if _offers.is_empty() or not recipient.is_empty() else str(ref.y + 1)
 		_label(key, r.position.x + 12, r.position.y + 12, 14, GOLD if id >= 0 and Items.active(id) else MUTED, true)
 	if _drag == ref: draw_rect(r.grow(-2), Color("06141ac0"))
 

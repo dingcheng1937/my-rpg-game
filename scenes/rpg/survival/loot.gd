@@ -183,26 +183,30 @@ func _cancel_pickups(b, id: int) -> void:
 	b.command_queue.cancel_pickups(id)
 
 
-func claim(b, index: int, slot := AUTO) -> Dictionary:
+func claim(b, index: int, slot := AUTO, recipient := -1) -> Dictionary:
 	if opened.is_empty() or b.phase!="fight" or b.rescues>0 or not b.growth.pending.is_empty(): return {}
 	var chest: Dictionary = opened.source
-	var a = b.actors[opened.owner]
-	if not is_same(find(b,chest.id),chest) or not in_reach(a,chest): return {}
+	var opener = b.actors[opened.owner]
+	if not is_same(find(b,chest.id),chest) or not in_reach(opener,chest): return {}
+	# Only the opener made the trip. Choosing another wearer does not borrow
+	# that hero's courier, change the active hero or roll this chest again.
+	if recipient==-1: recipient = opened.owner
+	if recipient<0 or recipient>=b.party.size() or b.party[recipient].hp<=0: return {}
 	if index<0 or index>=chest.cards.size(): return {}
 	var id: int = chest.cards[index]
-	var build = a.loadout
+	var build = b.actors[recipient].loadout
 	if slot==AUTO: slot = build.free_slot(id)
 	if slot<BAG or slot>=build.gear.size(): return {}
 	if slot>=0 and build.material_only(id): return {}
 	var replaced: bool = slot>=0 and build.gear[slot]>=0
 	if not build.claim(id,slot,true): return {}
 	if slot==BAG or replaced: recent_uid = build.bag.back().uid
-	a.supplies.collected(a,chest.pos)
+	opener.supplies.collected(opener,chest.pos)
 	b.chests.erase(chest)
 	claimed += 1
 	close(b)
-	a.refresh_equipment()
-	var result := {"owner":a.hero.party_index,"item":id,"slot":slot,"replaced":replaced}
+	b.actors[recipient].refresh_equipment()
+	var result := {"owner":recipient,"item":id,"slot":slot,"replaced":replaced}
 	received.emit(result)
 	return result
 

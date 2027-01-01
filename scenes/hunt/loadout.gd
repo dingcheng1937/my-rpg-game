@@ -418,8 +418,12 @@ func resale(index: int, equipped := false) -> int:
 	var items := _worn if equipped else bag
 	if index < 0 or index >= items.size() or items[index].is_empty(): return 0
 	var piece: Dictionary = items[index]
-	var value := Items.price(piece.item)
-	var loot := mini(value, piece.get("loot_value", 0))
+	return resale_value(piece.item, piece.get("loot_value", 0))
+
+
+func resale_value(id: int, loot_value: int) -> int:
+	var value := Items.price(id)
+	var loot := mini(value, loot_value)
 	# Hunt pays half the final price for all sources. Adventure discounts loot.
 	return floori(((value - loot) * 50 + loot * loot_sale_percent) / 100.0)
 
