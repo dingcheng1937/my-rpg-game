@@ -3,6 +3,8 @@ extends RefCounted
 ## map, loot or skill RNG of another member.
 const Book = preload("res://scenes/hunt/skill_book.gd")
 const Arsenal = preload("res://scenes/hunt/classic/arsenal.gd")
+const Rogue = preload("res://scenes/rpg/survival/rogue_book.gd")
+var rogue := false
 var rows := Arsenal._rows()
 var pending: Array[int] = []
 var choices: Array[int] = []
@@ -10,7 +12,9 @@ var picks := 0
 var _rng := RandomNumberGenerator.new()
 
 
-func _init(seed_value: int) -> void:
+func _init(seed_value: int, use_rogue := false) -> void:
+	rogue = use_rogue
+	if rogue: rows = Rogue.rows()
 	_rng.seed = seed_value ^ 0x47524F57
 
 
@@ -30,6 +34,7 @@ func share(b, source) -> void:
 func rank_after(h: Dictionary, id: int) -> int:
 	if not h.has("build"): return 0
 	if pending.is_empty() or h.hp <= 0 or id < 0 or id >= h.build.group_count: return 0
+	if rogue and (id<Rogue.CALL or ((pending.front() in Rogue.ULT_LEVELS)!=(id>=Rogue.CULL))): return 0
 	var need: int = h.build.next_requirement(id)
 	if need == 0 or need > pending.front(): return 0
 	return h.build.learned_rank(id) + 1
@@ -37,6 +42,9 @@ func rank_after(h: Dictionary, id: int) -> int:
 
 func deal(party: Array) -> void:
 	if pending.is_empty() or not choices.is_empty(): return
+	if rogue:
+		_rogue_hand(party)
+		return
 	var pool: Array[int] = []
 	var upgrades: Array[int] = []
 	var fresh: Array[int] = []
@@ -74,6 +82,56 @@ func deal(party: Array) -> void:
 		var tmp := choices[i]
 		choices[i] = choices[j]
 		choices[j] = tmp
+
+
+func equipped_skills(party: Array) -> Dictionary:
+	var equipped := {}
+	for h in party:
+		if h.hp<=0: continue
+		for id in h.build.slots:
+			if id>=0: equipped[id] = true
+	return equipped
+
+
+func _draw(candidates: Array) -> void:
+	if not candidates.is_empty():
+		choices.append(candidates[_rng.randi_range(0,candidates.size()-1)])
+
+
+func _rogue_hand(party: Array) -> void:
+	var equipped := equipped_skills(party)
+	var legal := []
+	var upgrades := []
+	var fresh := []
+	var ultimate: bool = pending.front() in Rogue.ULT_LEVELS
+	for id in range(Rogue.CULL if ultimate else Rogue.CALL,Rogue.END if ultimate else Rogue.CULL):
+		var learned := false
+		for h in party:
+			if h.hp<=0: continue
+			if h.build.learned_rank(id)>0: learned = true
+			var rank := rank_after(h,id)
+			if rank==0: continue
+			if id not in legal: legal.append(id)
+			if rank>1 and (ultimate or h.build.equipped(id)) and id not in upgrades:
+				upgrades.append(id)
+		if not learned and id in legal: fresh.append(id)
+	if ultimate:
+		for school in range(6,9):
+			var pool := legal.filter(func(id): return Rogue.school(id)==school)
+			var higher := pool.filter(func(id): return id in upgrades)
+			_draw(pool if higher.is_empty() else higher)
+		return
+	_draw(fresh.filter(func(id): return not Rogue.combo(id,equipped).is_empty()))
+	if pending.front()==2:
+		_draw(fresh.filter(func(id): return id in Rogue.RESCUE and id not in choices))
+	else:
+		_draw(upgrades)
+	while choices.size()<3 and choices.size()<legal.size():
+		var schools := choices.map(Rogue.school)
+		var available := fresh.filter(func(id): return id not in choices)
+		if available.is_empty(): available = legal.filter(func(id): return id not in choices)
+		var different := available.filter(func(id): return Rogue.school(id) not in schools)
+		_draw(available if different.is_empty() else different)
 
 
 func _signature(id: int) -> bool:

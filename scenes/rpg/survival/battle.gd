@@ -6,6 +6,8 @@ const Arsenal = preload("res://scenes/hunt/classic/arsenal.gd")
 const AVAILABLE := [1,2,0,3,4]
 const EXPEDITION := [1,3,4,1,2,0]
 const WOODLAND := [1,2,0,1,2,0]
+const Rogue = preload("res://scenes/rpg/survival/rogue_book.gd")
+const ROGUE := [5,6,7,5,6,7]
 const Growth = preload("res://scenes/rpg/survival/growth.gd")
 const Items = preload("res://scenes/hunt/items.gd")
 const Orders = preload("res://scenes/rpg/survival/orders.gd")
@@ -36,6 +38,7 @@ var loot := Loot.new()
 var _opening_seal := false
 var _next_unit := MAX_MEMBERS
 var roster: Array[int] = []
+var rogue := false
 
 
 class TeamBuild extends Arsenal:
@@ -88,12 +91,64 @@ class TeamBuild extends Arsenal:
 		return text
 
 
+class RogueBuild extends TeamBuild:
+	var squad_bonuses := {}
+
+	func set_hero(index: int) -> void:
+		if index not in Rogue.ROLES:
+			super(index)
+			return
+		profile = Rogue.profile(index)
+		hero_id = profile.code
+		base = Profiles.stats(profile)
+		melee = base.projectile_speed<=0.0
+		ranger = false
+		skill_rows = Rogue.rows().duplicate()
+		group_count = Rogue.END
+		known.clear()
+		slots.fill(-1)
+		slots[0] = profile.opening[0]
+		known[slots[0]] = 1
+		sync_skills()
+
+	func sync_skills() -> void:
+		# Use private rows for values that scale with the owner's rank.
+		for id in [Rogue.BLINK,Rogue.GRAVE,Rogue.ASSASSINATE,Rogue.VACUUM]:
+			var n := maxi(1,learned_rank(id))
+			var row: Dictionary = Rogue.rows()[id].duplicate()
+			match id:
+				Rogue.BLINK: row.reach = row.power[n-1]*Skills.SCALE
+				Rogue.GRAVE: row.reach = (400+150*n)*Skills.SCALE
+				Rogue.ASSASSINATE:
+					row.reach = (1500+500*n)*Skills.SCALE
+					row.windup = [1.7,1.65,1.5][n-1]
+				Rogue.VACUUM: row.radius = (150+100*n)*Skills.SCALE
+			skill_rows[id] = row
+		super()
+
+	func stats_with(gear_slots: Array, effects: Dictionary) -> Dictionary:
+		if not free_build: return super(gear_slots,effects)
+		var merged := effects.duplicate()
+		for stat in squad_bonuses:
+			merged[stat] = merged.get(stat,0.0)+squad_bonuses[stat]
+		var n := skill_rank(Rogue.BLOOD)
+		if n>0:
+			merged.armor = merged.get("armor",0.0)+3*n
+			merged.hp_regen = merged.get("hp_regen",0.0)+1+n
+		var result := super(gear_slots,merged)
+		result.range += 100*skill_rank(Rogue.AIM)
+		return result
+
+
 func _init(seed_value := -1, opening_seal := false, size := 3, roles := []) -> void:
+	rogue = not roles.is_empty() and roles[0] in Rogue.ROLES
+	var pool: Array = Rogue.ROLES if rogue else AVAILABLE
 	for i in clampi(size,1,MAX_MEMBERS):
-		roster.append(roles[i] if i<roles.size() and roles[i] in AVAILABLE else ROLES[i%ROLES.size()])
+		var fallback: int = ROGUE[i] if rogue else ROLES[i%ROLES.size()]
+		roster.append(roles[i] if i<roles.size() and roles[i] in pool else fallback)
 	seed_used = randi() if seed_value < 0 else seed_value
 	_opening_seal = opening_seal
-	growth = Growth.new(seed_used)
+	growth = Growth.new(seed_used,rogue)
 	loot_roll.seed = seed_used ^ 0x4C4F4F54
 	super("survival",roster.size(),seed_used)
 	command_queue = Orders.new()
@@ -105,7 +160,7 @@ func _init(seed_value := -1, opening_seal := false, size := 3, roles := []) -> v
 
 
 func _build(index: int, seed_value: int):
-	var run := TeamBuild.new()
+	var run: TeamBuild = RogueBuild.new() if rogue else TeamBuild.new()
 	run.start_build(roster[index],seed_value)
 	if index > 0: run.stash = party[0].build.stash
 	if roster[index] == 0 and _opening_seal:
