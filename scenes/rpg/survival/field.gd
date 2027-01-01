@@ -8,6 +8,8 @@ const Markers = preload("res://scenes/rpg/survival/markers.gd")
 var marks: Array[Dictionary] = []
 var _diamond := Markers.diamond()
 var _mote := Markers.mote(GOLD)
+var _star := Markers.stun_star()
+var _stuns: Dictionary[int,Rect2] = {}
 var _rings := {}
 var _offsets: Array[Vector2] = []
 var loot_labels := {}
@@ -282,6 +284,9 @@ func _draw() -> void:
 	loot_labels.clear()
 	super()
 	if b == null: return
+	if not _stuns.is_empty():
+		for u in _units:
+			if _stuns.has(u.id): _stun_ring(u)
 	_loot_names()
 	for mark in marks:
 		var target: Dictionary = b.enemy(mark.target)
@@ -348,8 +353,7 @@ func _landmarks() -> void:
 
 
 func _event_labels() -> void:
-	for overlay: Rect2 in get_parent().hud.battle_overlays():
-		_occupied.append(Rect2(overlay.position-position,overlay.size).grow(3))
+	_reserve_overlays()
 	if _view.has_point(b.FIRE_POS) and not b.in_combat and get_parent().panel.is_empty():
 		_waypoint(b.FIRE_POS+Vector2(81,109),"篝火  J",GOLD)
 	# An opening objective and drops persist through hero/camera changes.
@@ -372,6 +376,64 @@ func _event_labels() -> void:
 		draw_colored_polygon(PackedVector2Array([tip+d*10,tip-d*6+d.orthogonal()*8,tip-d*6-d.orthogonal()*8]),HOSTILE)
 
 
+static func _cycloned(u: Dictionary) -> bool:
+	# Eul's reuses stun for the lockout. Enemy item effects store their
+	# duration in afflictions, not in the encounter-specific countdown.
+	return u.get("item_cyclone",false) or u.get("cyclone_left",0.0)>0 or u.get("afflictions",{}).has("cyclone")
+
+
+func _reserve_overlays() -> void:
+	var avoid: Array[Rect2] = [_map]
+	for overlay: Rect2 in get_parent().hud.battle_overlays():
+		var panel := Rect2(overlay.position-position,overlay.size).grow(3)
+		_occupied.append(panel)
+		avoid.append(panel)
+	# _units is already filtered for fog. Reserve space close to every head
+	# before placing names, cast warnings, loot labels and health bars.
+	_stuns.clear()
+	for u in _units:
+		if u.stun<=0 or u.hp<=0 or _cycloned(u): continue
+		var feet := _ground_pos(u).round()
+		var center := feet-Vector2(0,23)
+		if not _view.has_point(center) or _map.has_point(center): continue
+		if _stuns.is_empty():
+			# In a tight formation the feet of the row behind may overlap
+			# the orbit. Protect faces without sending a star to a neighbour.
+			for actor in _units:
+				var top := 80 if actor.kind=="boss" else 55
+				avoid.append(Rect2(_ground_pos(actor).round()-Vector2(18,top),Vector2(36,24)))
+		var lift := 80 if u.kind=="boss" else 55
+		var box := _stun_box(Rect2(feet-Vector2(26,lift+28),Vector2(52,28)),avoid)
+		_stuns[u.id] = box
+		avoid.append(box)
+
+
+func _stun_box(home: Rect2, avoid: Array[Rect2]) -> Rect2:
+	var safe := _view.grow(-5)
+	for dx in [0,-12,12,-24,24,-36,36]:
+		for dy in [0,-10,-20]:
+			var box := Rect2(home.position+Vector2(dx,dy),home.size)
+			if not safe.encloses(box): continue
+			if avoid.any(func(block): return block.intersects(box)): continue
+			_occupied.append(box)
+			return box
+	return _place_label(home)
+
+
+func _stun_ring(u: Dictionary) -> void:
+	var box := _stuns[u.id]
+	var anchor := _ground_pos(u).round()-Vector2(0,80 if u.kind=="boss" else 55)
+	var edge := anchor.clamp(box.position,box.end)
+	if edge.distance_to(anchor)>12:
+		draw_line(edge,anchor,DARK,3)
+		draw_line(edge,anchor,GOLD,1)
+	var center := box.get_center()
+	_ring(center,17,Color("ffbd34"))
+	for i in 3:
+		var offset := Vector2.from_angle(b.clock*4.5+i*TAU/3.0)*Vector2(17,6.8)
+		draw_texture(_star,center+offset.round()-Vector2(7,7))
+
+
 func _bar(u: Dictionary) -> void:
 	if u.get("temporary",false):
 		var lead: bool = u.id==b.hero.id
@@ -386,8 +448,9 @@ func _bar(u: Dictionary) -> void:
 	super(u)
 	if u.id <= 0: return
 	var text := ""
-	if u.get("cyclone_left",0.0)>0: text = "吹起"
-	elif u.stun>0: text = "眩晕"
+	if _cycloned(u): text = "吹起"
+	elif u.stun>0:
+		if _stuns.size()==1 or u.id==hover_id or u.id==b.hero.target_id: text = "眩晕"
 	elif u.get("item_silence",0.0)>0: text = "沉默"
 	if text.is_empty(): return
 	var box := _place_label(Rect2(u.pos-Vector2(27,99),Vector2(54,21)))

@@ -10,6 +10,32 @@ static func diamond() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+static func stun_star() -> Texture2D:
+	# One 15 px stamp with a dark keyline, including on bright spell effects.
+	var rows := [
+		"       #       ",
+		"      #*#      ",
+		"      #*#      ",
+		"     #***#     ",
+		" #####***##### ",
+		"#*************#",
+		" #***********# ",
+		"  #*********#  ",
+		"   #*******#   ",
+		"   #*******#   ",
+		"  #****#****#  ",
+		"  #**## ##**#  ",
+		"  #*#     #*#  ",
+		"  ##       ##  "]
+	var image := Image.create(15,14,false,Image.FORMAT_RGBA8)
+	for y in rows.size():
+		for x in rows[y].length():
+			match rows[y][x]:
+				"#": image.set_pixel(x,y,Color("301827"))
+				"*": image.set_pixel(x,y,Color("fffba1") if y<6 else (Color("ffda38") if y<9 else Color("ff9729")))
+	return ImageTexture.create_from_image(image)
+
+
 static func mote(gold: Color) -> Texture2D:
 	var image := Image.create(12,12,false,Image.FORMAT_RGBA8)
 	for y in 12:

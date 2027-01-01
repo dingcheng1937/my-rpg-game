@@ -163,6 +163,7 @@ func _portrait_role(h: Dictionary, active: bool) -> String:
 
 
 func _status(u: Dictionary) -> String:
+	if u.hp>0 and u.get("item_cyclone",false): return "吹起"
 	if u.hp>0 and u.stun<=0:
 		if u.order=="channel": return "引导中"
 		if u.order=="idle" and u.hold: return "守位"
