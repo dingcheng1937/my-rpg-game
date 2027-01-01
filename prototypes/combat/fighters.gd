@@ -213,14 +213,18 @@ func _weapon(u: Dictionary, p: Vector2) -> void:
 		_line(guard - normal * 7, guard + normal * 7, AMBER, 3)
 
 
+func _skin(u: Dictionary, motion: int) -> Texture2D:
+	var role := 0 if u.bow else (3 if u.team == 1 else (2 if u.id == 2 else 1))
+	return SKINS[role][motion]
+
+
 func _body(u: Dictionary, p: Vector2) -> void:
 	var dir: Vector2 = u.dir
 	var col := 0 if dir.y >= 0 else 1
 	if absf(dir.x) > absf(dir.y): col = 3 if dir.x > 0 else 2
 	var motion := 2 if u.windup > 0 or u.swing > 0 else int(u.walking)
 	var row := int(u.distance / 15.0) % 4 if motion == 1 else 0
-	var role := 0 if u.bow else (3 if u.team == 1 else (2 if u.id == 2 else 1))
-	var skin: Texture2D = SKINS[role][motion]
+	var skin := _skin(u, motion)
 	var lean: Vector2 = dir * (u.swing * 36 - maxf(0, u.windup) * 4 - u.flash * 27)
 	var at := p + lean.round()
 	if motion == 0: at.y -= roundf(sin(_time * 3.2 + u.id))

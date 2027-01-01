@@ -41,17 +41,21 @@ func _center(value: String, x: float, y: float, w: float, size: int, tint: Color
 
 
 func _top(b: Arena, hover: String) -> void:
+	_header(b, hover, "技能试炼", ["木桩练习", "追击走砍", "小队交战"], b.drill)
+
+
+func _header(b: Arena, hover: String, title: String, labels: Array, index: int) -> void:
 	_panel(TITLE)
 	Glyph.icon(self, 0, Vector2(52, 45))
 	_text("松风演武场", Vector2(83, 53), 21, LIGHT, true)
-	_text("技能试炼", Vector2(206, 51), 15, MINT)
+	_text(title, Vector2(206, 51), 15, MINT)
 	_panel(TABS)
 	for i in 3:
 		var r := _tab(i)
-		var active := b.drill == i
+		var active := index == i
 		if active or hover == str(i): draw_rect(r, MINT if active else Color("375a58"))
 		_text("F%d" % (i + 1), r.position + Vector2(23, 27), 15, INK if active else GOLD, true)
-		_text(["木桩练习","追击走砍","小队交战"][i], r.position + Vector2(59, 28), 17, INK if active else LIGHT, true)
+		_text(labels[i], r.position + Vector2(59, 28), 17, INK if active else LIGHT, true)
 	for area in [MODE, SOUND, RESET]:
 		_panel(area)
 		if area.has_point(game.pointer): draw_rect(area.grow(-6), Color("365154"))
@@ -118,6 +122,10 @@ func _bar(b: Arena, hover: String) -> void:
 	elif u.intent == "stop": status = "已停止"
 	_text(status, Vector2(96, 616), 14, GOLD if u.windup > 0 else MINT, true)
 	for slot in 3: _skill(b, slot, hover)
+	_stats(b)
+
+
+func _stats(b: Arena) -> void:
 	_center("钩中 / 出钩", 946, 580, 126, 14, MUTED)
 	_center("%d / %d" % [b.catches, b.attempts], 946, 611, 126, 20, GOLD)
 	draw_line(Vector2(1074, 567), Vector2(1074, 613), Color("446160"))
@@ -125,10 +133,13 @@ func _bar(b: Arena, hover: String) -> void:
 	_center(str(b.damage), 1079, 611, 112, 20, LIGHT)
 
 
+func _advice(b: Arena) -> String:
+	if b.started: return ""
+	return ["按 Q 后左键点木桩出钩，按 T 练横移预判", "用 W 拉开距离，再回身出钩", "Q 可拉回队友，E 可同时困住三名追兵"][b.drill]
+
+
 func _guide(b: Arena, hover: String) -> void:
-	var label := ""
-	if not b.started:
-		label = ["按 Q 后左键点木桩出钩，按 T 练横移预判", "用 W 拉开距离，再回身出钩", "Q 可拉回队友，E 可同时困住三名追兵"][b.drill]
+	var label := _advice(b)
 	if _remaining > 0 and not _message.is_empty(): label = _message
 	if hover in KEYS:
 		var i := KEYS.find(hover)
