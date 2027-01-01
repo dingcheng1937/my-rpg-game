@@ -2,6 +2,7 @@ extends RefCounted
 ## Optional headless playback. Only key and pointer events enter the scene.
 ## The same main scene, viewport, fixed steps and menus run in the executable.
 const TAPE := "survival-replay.txt"
+const ROGUE_TAPE := "survival-rogue-replay.txt"
 const PERIOD := 0.1
 var step := 0
 var inputs := 0
@@ -14,6 +15,12 @@ var activations := 0
 var last_battle
 var history := []
 var watching := []
+var last_offer := 0
+
+
+func _spell(kind: String, _pos: Vector2, _to: Vector2, _value: float, actor: Dictionary) -> void:
+	if not kind.begins_with("cast_"): return
+	print("Replay spell %.2f " % last_battle.clock,actor.name," ",actor.build.skill_rows[actor.action].name)
 
 
 static func feed(viewport: Viewport, token: String) -> bool:
@@ -60,6 +67,9 @@ func _observe(game) -> void:
 	var b = game.battle
 	if b!=last_battle:
 		last_battle = b
+		last_offer = 0
+		if b.rogue:
+			for a in b.actors: a.cue.connect(_spell.bind(a.hero))
 		waves = 0
 		incoming = false
 		gear.clear()
@@ -71,6 +81,9 @@ func _observe(game) -> void:
 		print("Replay scene ",game.panel," ",b.clock," gold=",b.loadout.gold," picks=",b.growth.picks,
 			" kills=",b.kills," chests=",b.chests.size()," groups=",game.groups.size()," hunts=",b.hunts,
 			" seed=",b.seed_used," bag=",b.loadout.bag.size()," roles=",b.roster)
+	if b.rogue and game.panel=="draft" and not b.growth.pending.is_empty() and last_offer!=b.growth.pending.front():
+		last_offer = b.growth.pending.front()
+		print("Replay offer ",last_offer," xp=",b.loadout.xp," cards=",b.growth.choices.map(func(id): return b.growth.rows[id].name))
 	for h in b.party:
 		var slot: int = h.party_index
 		if gear.size()<=slot: gear.append([])
@@ -119,7 +132,7 @@ func play(game) -> bool:
 	# The input file lives next to the staged executable only during verification.
 	var directory := OS.get_executable_path().get_base_dir()
 	if OS.has_feature("editor"): directory = ProjectSettings.globalize_path("res://").path_join("tools/rpg")
-	var file := FileAccess.open(directory.path_join(TAPE),FileAccess.READ)
+	var file := FileAccess.open(directory.path_join(ROGUE_TAPE if game.battle.rogue else TAPE),FileAccess.READ)
 	if not file: return false
 	_observe(game)
 	while not file.eof_reached():

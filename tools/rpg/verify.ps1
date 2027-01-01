@@ -23,6 +23,7 @@ $folder = Split-Path -Parent $project
 $profileRoot = [IO.Directory]::CreateDirectory("$folder/profile").FullName
 if ($ExportWindows -and $Survival) {
     [IO.File]::Copy("$PSScriptRoot/survival-replay.txt","$folder/survival-replay.txt")
+    [IO.File]::Copy("$PSScriptRoot/survival-rogue-replay.txt","$folder/survival-rogue-replay.txt")
 }
 $manifest = Get-Content -LiteralPath "$folder/manifest.json" -Raw | ConvertFrom-Json
 Write-Output "Snapshot: $folder ($($manifest.files.Count) files)"
@@ -130,6 +131,11 @@ if ($Survival) {
         'rpg/survival/party_items.gdc','rpg/survival/orders.gdc','rpg/survival/growth.gdc',
         'rpg/survival/loot.gdc','rpg/survival/gear_panel.gdc','rpg/survival/forge_panel.gdc','rpg/survival/team_forge.gdc',
         'rpg/survival/wilds.gdc','rpg/survival/team_magic.gdc','rpg/survival/replay.gdc',
+        'rpg/survival/rogue_book.gdc','rpg/survival/rogue_magic.gdc','rpg/survival/rogue_allies.gdc',
+        'rpg/survival/rogue_camps.gdc','rpg/survival/rogue_camp_ai.gdc','rpg/survival/rogue_art.gdc',
+        'rpg/survival/rogue_guard_sprites.gdc',
+        'hero_lab/roster_data.gdc','hero_lab/encounter_data.gdc','hero_lab/costumes.gdc',
+        'hero_lab/symbols.gdc','hero_lab/companions.gdc','hero_lab/pixels.gdc',
         'hunt/classic/arsenal.gdc','hunt/classic/encounters.gdc','hunt/classic/battle_art.gdc',
         'hunt/hero_profiles.gdc','hunt/gear_panel.gdc','hunt/forge_panel.gdc','hunt/loadout.gdc',
         'hunt/items.gdc','hunt/item_effects.gdc','hunt/supplies.gdc','frontline/hero_data.gdc',
@@ -169,7 +175,7 @@ foreach ($scene in $modes) {
     Write-Output "standalone $scene OK"
 }
 if ($Survival) {
-    $ready = 'EmberSurvival ready survival 3 6.83d 铁誓卫士 / 影魔 / 火女  skills=34  items=188  neutrals=2'
+    $ready = 'EmberSurvival ready survival 3 6.83d 斧王 / 矮人狙击手 / DOTA 术士  skills=30  items=188  neutrals=2'
     if (!(Select-String -LiteralPath "$folder/standalone-survival.log" -SimpleMatch $ready -Quiet)) {
         throw 'Unexpected survival roster or data'
     }

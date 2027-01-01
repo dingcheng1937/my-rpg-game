@@ -41,7 +41,7 @@ func view_member(index: int) -> void:
 	var b = get_parent().battle
 	owner_index = index
 	_data = b.party[index].build
-	recipient = b.party[index].name.right(2)
+	recipient = b.Loot.short_name(b.party[index])
 	if b.roster.count(b.roster[index])>1: recipient = b.Loot.label(b.party[index])
 
 

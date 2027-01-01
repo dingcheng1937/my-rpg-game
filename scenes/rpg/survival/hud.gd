@@ -1,6 +1,7 @@
 extends "res://scenes/rpg/party_hud.gd"
 const Items = preload("res://scenes/hunt/items.gd")
 const Book = preload("res://scenes/hunt/skill_book.gd")
+const R = preload("res://scenes/rpg/survival/rogue_book.gd")
 const GearArt = preload("res://scenes/rpg/survival/gear_panel.gd")
 const Markers = preload("res://scenes/rpg/survival/markers.gd")
 var _diamond := Markers.diamond()
@@ -8,7 +9,7 @@ const MAGIC := Color("93cfff")
 const AMBER := Color("ffae65")
 const PLUM := Color("cea3ff")
 const NAMES_BY_TYPE := {"self":"自身","enemy":"点选敌人","direction":"指定方向","ground":"指定地点",
-	"passive":"被动","facing":"当前朝向","point":"指定地点"}
+	"ally":"点选友军","unit":"点选敌人或友军","passive":"被动","facing":"当前朝向","point":"指定地点"}
 const PAUSE_RECT := Rect2(1028,12,112,38)
 const GUIDE := Rect2(1150,12,112,38)
 const NEXT := Rect2(15,75,230,36)
@@ -124,6 +125,10 @@ func _face(h: Dictionary, box: Rect2) -> void:
 	draw_texture_rect(image,box,false,Color.WHITE if h.hp>0 else Color("83838d"))
 
 
+func _short_name(h: Dictionary) -> String:
+	return game.battle.Loot.short_name(h)
+
+
 func _top(b) -> void:
 	draw_rect(Rect2(0,0,1280,64),SLATE)
 	draw_rect(Rect2(0,59,1280,3),INK)
@@ -165,6 +170,10 @@ func _portrait_role(h: Dictionary, active: bool) -> String:
 func _status(u: Dictionary) -> String:
 	if u.hp>0 and u.get("item_cyclone",false): return "吹起"
 	if u.hp>0 and u.stun<=0:
+		if u.get("boons",{}).has(R.GRAVE): return "薄葬中"
+		if u.get("boons",{}).has(R.CALL): return "怒吼中"
+		if u.get("boons",{}).has(R.ANGEL): return "守护中"
+		if u.get("boons",{}).has(R.TRANCE) and u.order=="idle": return "战斗专注"
 		if u.order=="channel": return "引导中"
 		if u.order=="idle" and u.hold: return "守位"
 		if u.order=="attack_move" and u.target_id>0: return "沿途迎敌"
@@ -221,8 +230,15 @@ func _actions(b) -> void:
 	for i in 6:
 		var id: int = l.slots[i]
 		var icon: Texture2D = l.skill_rows[id].icon if id >= 0 else null
-		_socket_art(_socket(i),icon,_ability_key(i),MAGIC if i<4 else PLUM,b.hero.cd[i] if i<4 else 0.0,
+		var time: float = b.hero.cd[i] if i<4 else 0.0
+		if id==R.SHRAPNEL and b.hero.get("ammo",3)==0: time = maxf(0,b.hero.reload_at-b.clock)
+		_socket_art(_socket(i),icon,_ability_key(i),MAGIC if i<4 else PLUM,time,
 			i<4 and game.aim_slot==i,str(l.learned_rank(id)) if id>=0 else "")
+		if id==R.SHRAPNEL:
+			for j in 3:
+				var round_slot := Rect2(_socket(i).position+Vector2(4+j*8,36),Vector2(6,8))
+				draw_rect(round_slot,INK)
+				if j<b.hero.get("ammo",3): draw_rect(round_slot.grow(-1),AMBER)
 		var item: int = l.gear[i]
 		var amount: int = l._worn[i].get("charges",0)
 		_socket_art(_socket(i,true),Items.icon(item) if item>=0 else null,game.bindings.label(i+4),BRASS,
@@ -281,6 +297,14 @@ func _map(b) -> void:
 		if g.boss:
 			_gem(at,5,INK)
 			_gem(at,4,RED)
+		elif g.get("ancient",false):
+			_gem(at,5,PLUM)
+			_gem(at,3,INK)
+		elif g.has("trail_index") and b.loadout.level<6:
+			_gem(at,5,MINT if g==b.camps.next_trail(b) else GOLD)
+			_gem(at,2,INK)
+		elif g.get("dota",false) and g.elite:
+			_gem(at,3,AMBER)
 		elif not b.visible_at(g.home):
 			draw_rect(Rect2(at-Vector2(1,1),Vector2(3,3)),BRASS)
 	for c in b.chests: _gem(_map_pos(area,c.pos),3,GOLD)
@@ -292,11 +316,15 @@ func _map(b) -> void:
 
 
 func destination(b) -> Dictionary:
+	if b.rogue and b.boss_count==0 and b.loadout.level<6:
+		var trail: Dictionary = b.camps.next_trail(b)
+		if not trail.is_empty(): return trail
 	var best := {}
 	var min_dist := INF
 	for g in b.squads:
 		if g.members.is_empty(): continue
 		if g.boss: return g.members.front()
+		if g.get("ancient",false): continue
 		var distance: float = g.home.distance_to(b.hero.pos)+maxi(0,g.level-b.loadout.level)*95
 		if distance >= min_dist: continue
 		min_dist = distance
@@ -353,6 +381,10 @@ func _guide_strip(b) -> void:
 	if not target.is_empty():
 		var dir := _bearing(b.hero.pos,target.pos)
 		title = "%s  Lv.%d   ·   %s  %d" % ["追兵" if target.boss else "营地",target.level,dir,roundi(b.hero.pos.distance_to(target.pos))]
+		if target.has("trail_index") and b.loadout.level<6:
+			title = "第 %d / 5 营   ·   %s  %d" % [target.trail_index,dir,roundi(b.hero.pos.distance_to(target.pos))]
+		elif target.get("dota",false) and target.elite:
+			title = "%s Lv.%d  ·  %s" % [target.members[0].name,target.level,dir]
 	for key in [NEXT,HOME,ALLY]:
 		_plate(key,Color(INK,0.90),GOLD if _hover(key) else RIM)
 	_label(title,130,93,15,RED if target.get("boss",false) else GOLD,true)
@@ -388,7 +420,7 @@ func _guide_strip(b) -> void:
 	for text in [a.spells.status(a),a.item_effects.status(a),a.supplies.status(a)]:
 		if not text.is_empty(): labels.append(text)
 	if not labels.is_empty():
-		var message: String = b.hero.name.right(2)+"    "+"    ".join(labels)
+		var message: String = _short_name(b.hero)+"    "+"    ".join(labels)
 		var w := minf(1050,_plain.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+26)
 		_plate(Rect2(14,565,w,29),Color(INK,0.93),RIM)
 		_label(message,14+w/2,579,14,MINT)
@@ -427,7 +459,7 @@ func _tip(title: String, body: String, notes: String, tint: Color, enemy := fals
 
 func _member_tip(h: Dictionary) -> void:
 	var stats: Dictionary = h.build.stats
-	var source := "DOTA 6.83d" if h.build.profile.style=="opening" else "烬林"
+	var source := "DOTA 6.83d" if h.build.profile.style in ["opening","rogue"] else "烬林"
 	var body := "力量 %d    敏捷 %d    智力 %d\n攻击 %s    护甲 %.1f    移速 %d\n射程 %d    攻击间隔 %.2f 秒    前摇 %.2f 秒" % [
 		stats.strength,stats.agility,stats.intelligence,h.build.attack_text(),stats.armor,stats.speed,
 		stats.range,stats.period,stats.attack_point]
@@ -437,6 +469,13 @@ func _member_tip(h: Dictionary) -> void:
 
 
 func _enemy_tip(u: Dictionary) -> void:
+	if u.has("camp_code"):
+		var tag := "追猎随从" if u.boss else ("营地守将" if u.camp_hero else "野怪")
+		if u.magic_immune: tag = "远古 · 魔免"
+		var armor: float = u.armor-u.get("aura_loss",0)-(u.get("gush_armor",0) if u.get("gush_until",0.0)>game.battle.clock else 0)
+		var details := "生命 %d/%d   攻击 %d   护甲 %.1f" % [ceili(u.hp),u.max_hp,roundi(u.dmg),armor]
+		_tip("%s   Lv.%d   ·   %s" % [u.name,u.level,tag],u.camp_hint,details,PLUM if u.magic_immune else RED,true)
+		return
 	if not u.has("hero_id") and not u.has("neutral"):
 		var box := _tip_box(true)
 		box.size.y = 88
@@ -516,7 +555,9 @@ func _prompt(b) -> void:
 		hint = "%s  ·  %s    左键%s    右键取消" % [b.hero.name,title,NAMES_BY_TYPE.get(target,"确认")]
 		if i>=4 and Items.Effects.can_self_cast(l.gear[i-4]):
 			hint = "%s  ·  左键%s    双按 %s 对自己使用    右键取消" % [title,"点敌或地面" if l.gear[i-4]==169 else "点敌或自己",game.bindings.label(i)]
-		if i<4 and VIEW.has_point(game.cursor):
+		if target in ["ally","unit"]:
+			hint = "%s  ·  %s或队员头像   双按 %s 对自己施放   右键取消" % [title,NAMES_BY_TYPE[target],game.bindings.label(i)]
+		elif i<4 and VIEW.has_point(game.cursor):
 			var reason: String = b.current().aim_error(i,game.cursor-game.field.position,game.field.hover_id)
 			if not reason.is_empty(): hint = title+"  ·  "+reason+"    右键取消"
 	elif (hint.is_empty() or hint==game._opening_hint("survival")) and not b.hero.get("temporary",false) and not game._pointed_loot().is_empty():
@@ -527,6 +568,7 @@ func _prompt(b) -> void:
 	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    再按空格或 P 同时执行"
 	elif hint.is_empty() and b.order_log.is_empty(): hint = "右键移动或集火    ·    Tab 切换主控    ·    %s 施法" % _ability_key(0)
 	if _hover(MAP): hint = "左键确认攻击移动    ·    右键取消" if game.attack_aim else "左键拖动查看  ·  右键前往       铜点营地  ·  金色宝箱  ·  红色追兵"
+	if b.rogue and _hover(MAP) and not game.attack_aim: hint = "右键前往   ·   绿菱形起始营   橙色守将   紫色魔免远古   红色追兵"
 	if _hover(MARCH): hint = "A 后左键点地    ·    沿途遇敌就打，清完继续前进"
 	if _hover(STOP): hint = "S 取消移动和未出手的攻击或施法    ·    随后恢复警戒"
 	if _hover(HOLD_POS): hint = "H 守住当前位置    ·    只攻击射程内的敌人"
@@ -549,6 +591,9 @@ func _prompt(b) -> void:
 	elif _hover(TRAVEL) and b.incoming==Vector2.ZERO: hint = "脱战可选 6 倍速    ·    遭遇敌人或收到预警时自动恢复"
 	for h in b.party:
 		if _hover(_member(h.party_index,b.party.size())):
+			if game._friendly_aim():
+				_hint_bar(("左键对 %s 施放" % h.name) if h.hp>0 else "请选择存活队员")
+				return
 			_member_tip(h)
 			return
 	for i in (0 if b.hero.get("temporary",false) else 6):
@@ -561,6 +606,9 @@ func _prompt(b) -> void:
 			var info := "被动  ·  装配后生效"
 			if i < 4:
 				info = "%s    ·    %d 法力    ·    %s 秒冷却" % [NAMES_BY_TYPE.get(s.target,"主动"),b.cost(i),s.cd[l.ranks[i]-1]]
+			if id==R.SHRAPNEL:
+				info = "50 法力    ·    余 %d / 3 发" % b.hero.get("ammo",3)
+				if b.hero.get("ammo",3)<3: info += "    ·    %.1f 秒后补弹" % maxf(0,b.hero.reload_at-b.clock)
 			_tip("%s   Lv.%d" % [s.name,l.learned_rank(id)],s.desc,info,PLUM if i>=4 else MAGIC)
 			return
 		if _hover(_socket(i,true)):

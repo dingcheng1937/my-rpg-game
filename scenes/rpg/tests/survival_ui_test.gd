@@ -16,10 +16,10 @@ func _check(ok: bool, label: String) -> void:
 	push_error(label)
 
 
-func _spawn(use_default := false) -> void:
+func _spawn(expedition := false) -> void:
 	game = Scene.instantiate()
-	# Legacy scenarios exercise the ranger and the woodland mage.
-	if not use_default: game.departure_roles.assign(game.Survival.WOODLAND)
+	# These scenarios explicitly exercise the two original presets.
+	game.departure_roles.assign(game.Survival.EXPEDITION if expedition else game.Survival.WOODLAND)
 	game.record_path = path
 	game.seed_override = 18
 	root.add_child(game)

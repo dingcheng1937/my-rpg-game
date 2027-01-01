@@ -184,16 +184,22 @@ func _start(b) -> void:
 		draw_rect(badge,GOLD)
 		var skill: Dictionary = h.build.skill_rows[id]
 		draw_texture_rect(skill.icon,badge.grow(-1),false)
-		var caption: String = h.name.right(2)
+		var caption: String = _short_name(h)
 		var ability: String = "三段影压" if id==Book.RAZE else skill.name
-		if count<=3: caption += " · "+ability
-		_label(caption,x,326,14,GOLD if over else MINT,true)
+		if b.rogue and count<=3:
+			_label(h.name,x,319,15,GOLD if over else MINT,true)
+			_label(ability,x,338,13,IVORY)
+		else:
+			if count<=3: caption += " · "+ability
+			_label(caption,x,326,14,GOLD if over else MINT,true)
 		if over:
 			hint = "F%d %s   ·   攻击 %s   ·   射程 %d   ·   %s" % [i+1,h.name,h.build.attack_text(),h.build.stats.range,ability]
-	_label(hint,266,354,14,GOLD)
-	_label("清营选技，开箱配装，逃过一轮又一轮追猎。",266,380,15,IVORY)
+			if b.rogue: hint = "F%d  %s   ·   %s  ·  %d 法力" % [i+1,h.name,ability,skill.cost[0]]
+	_label(hint,266,360 if b.rogue else 354,14,GOLD)
+	_label("30 招随机搭配   ·   五营升六   ·   大招三选一" if b.rogue else "清营选技，开箱配装，逃过一轮又一轮追猎。",266,381,15,IVORY)
 	_label("03:00  影魔    ·    06:00  火女    ·    此后轮换",266,403,15,AMBER,true)
-	_button(PRESET,"F8  影魔与火女" if game.departure_roles==b.WOODLAND else "F8  烬林三职业")
+	var next: Array = game.next_preset()
+	_button(PRESET,"F8  "+("斧王与火枪" if next==b.ROGUE else ("影魔与火女" if next==b.EXPEDITION else "烬林三职业")))
 	if game.unlocked and 0 in b.roster:
 		_button(ALT,"Tab  术士 · "+("烬光阵" if game.seal else "炎潮"))
 	else:
@@ -232,6 +238,14 @@ func _ability_icon(id: int, p: Vector2, side: int) -> void:
 func _skill_info(id: int, rank: int) -> String:
 	var s: Dictionary = _skill_row(id)
 	var i := maxi(0,rank-1)
+	if id==R.SHRAPNEL: return "每秒 %d 伤害   ·   50 法力   ·   3 发" % s.power[i]
+	if id>=R.CALL:
+		var unit: String = ["秒嘲讽","伤害","护甲","距离","伤害","伤害","射程","攻速 / 层",
+			"个目标","伤害","% 当前生命","% 增伤","伤害","次弹跳","伤害","伤害",
+			"点 / 秒","% 生命 / 秒","回蓝 / 秒","秒保护","只狼","攻速","攻速","伤害 / 秒",
+			"斩杀线","伤害","秒眩晕","生命","秒保护","攻速"][id-R.CALL]
+		if s.target=="passive": return "%s  %s" % [" / ".join(s.power.map(func(v): return str(v))),unit]
+		return "%s %s   ·   %d 法力   ·   %s 秒" % [s.power[i],unit,s.cost[i],s.cd[i]]
 	if s.target=="passive":
 		var unit := "%" if id in [Book.AMBUSH,Book.SPLASH,Book.GRIT,Book.SIPHON] else ""
 		return "各级数值   "+" / ".join(s.power.map(func(v): return str(v)+unit))
@@ -242,7 +256,12 @@ func _draft(b) -> void:
 	_frame(Rect2(130,61,1020,598))
 	var g = b.growth
 	var caption := "选择一张牌，再指定一名学习者" if game.chosen<0 else "点选下方队员确认学习    ·    可先改选其他牌"
-	_heading("小队升级    Lv.%d" % g.pending.front(),caption,106)
+	var ultimate: bool = b.rogue and g.pending.front() in R.ULT_LEVELS
+	var title := "大招三选一" if ultimate else "小队升级"
+	if ultimate and game.chosen<0: caption = "收割、团控、团队增益各一招    ·    任意存活队员均可学习"
+	_heading("%s    Lv.%d" % [title,g.pending.front()],caption,106)
+	var equipped: Dictionary = g.equipped_skills(b.party) if b.rogue else {}
+	var combo := ""
 	for i in g.choices.size():
 		var id: int = g.choices[i]
 		var entry: Dictionary = _skill_row(id)
@@ -251,25 +270,42 @@ func _draft(b) -> void:
 		var active: bool = id == game.chosen
 		var color := _tint(id)
 		var over := r.has_point(game.cursor)
-		_plate(r,Color("293d39") if active else (WASH if over else INK),GOLD if active or over else RIM,7)
+		var edge := GOLD if active or over else RIM
+		if b.rogue and over and not active: edge = MINT
+		_plate(r,Color("293d39") if active else (WASH if over else INK),edge,7)
 		draw_rect(Rect2(x-88,r.position.y,176,3),color)
+		if active and b.rogue:
+			_plate(Rect2(r.end.x-70,r.position.y+12,54,28),GOLD,BRASS)
+			_label("已选",r.end.x-43,197,14,INK,true)
 		_plate(Rect2(r.position+Vector2(14,12),Vector2(28,28)),SLATE,RIM)
 		_label(str(i+1),r.position.x+28,197,15,GOLD,true)
 		_ability_icon(id,Vector2(x,228),62)
 		_label(entry.get("group_name",entry.name),x,287,23,IVORY,true)
 		var category: String = NAMES_BY_TYPE.get(entry.target,"主动")
 		if entry.get("ultimate",false): category = "终极  ·  "+category
+		if b.rogue:
+			category = entry.school+"  ·  "+NAMES_BY_TYPE[entry.target]
+			if id in equipped: category += "  ·  可升阶" if b.party.any(func(h): return g.rank_after(h,id)>1) else ""
+			if active or over or combo.is_empty():
+				var hint := R.combo(id,equipped)
+				if not hint.is_empty(): combo = entry.name+"    "+hint
 		if id in Book.SHADOW_GROUPS: category = "影魔  ·  "+category
 		elif id in Book.MAGE_GROUPS and entry.icon!=Book.ALL[id].icon: category = "火女  ·  "+category
 		_label(category,x,316,15,color,true)
-		_wrap(entry.get("learning",entry.desc),x,348,258,16,MIST)
+		_wrap(entry.get("learning",entry.desc),x,344 if b.rogue else 348,264,15 if b.rogue else 16,MIST,4 if b.rogue else 3)
 		var rank := 1
+		if b.rogue:
+			for h in b.party: rank = maxi(rank,g.rank_after(h,id))
 		if active:
 			for h in b.party:
 				if _hover(_recipient(h.party_index)): rank = maxi(1,g.rank_after(h,id))
 		_label(_skill_info(id,rank),x,431,14,color)
 	if game.chosen<0:
-		_trim(Vector2(640,531),200)
+		if b.rogue:
+			if combo.is_empty(): combo = "大招可在 11、16 级升阶，也能分给其他队员。" if ultimate else "每人 4 个主动位、2 个被动位，换下的招式可在技能库找回。"
+			_trim(Vector2(640,495),200)
+			_label(combo,640,531,17,MINT,true)
+		else: _trim(Vector2(640,531),200)
 		_label("全队共享一次选择    ·    按 1 / 2 / 3 选牌",640,577,18,GOLD,true)
 	else:
 		var id: int = game.chosen
@@ -284,15 +320,22 @@ func _draft(b) -> void:
 				text = "阵亡" if h.hp<=0 else ("已满级" if not need else "需要队伍 Lv.%d" % need)
 			elif g.suggested(h,id)<0: text += "  ·  替换"
 			_plate(r,WASH if rank else INK,GOLD if rank and r.has_point(game.cursor) else RIM)
+			var mana: bool = b.rogue and rank>0 and _skill_row(id).target!="passive"
+			if mana:
+				var cost: int = _skill_row(id).cost[rank-1]
+				var center: float = x-33 if b.party.size()>3 else x
+				var budget := "消耗 %d 法力" % cost if h.mp>=cost else "还缺 %d 法力" % ceili(cost-h.mp)
+				_label(budget,center,551,13,MAGIC if h.mp>=cost else AMBER)
 			if b.party.size()>3:
 				_face(h,Rect2(x-88,484,36,36))
-				_label("%d  %s" % [i+1,h.name.right(2)],x-11,503,16,IVORY if rank else MIST,true)
-				_label(text.replace("  ·  "," "),x-33,541,14,MINT if rank else RED,true)
+				_label("%d  %s" % [i+1,_short_name(h)],x-11,503,16,IVORY if rank else MIST,true)
+				_label(text.replace("  ·  "," "),x-33,530 if mana else 541,14,MINT if rank else RED,true)
 				continue
 			_face(h,Rect2(r.position+Vector2(11,13),Vector2(62,62)))
 			_label("%d   %s" % [i+1,h.name],x,503,18,IVORY if rank else MIST,true)
-			_label(text,x,536,16,MINT if rank else RED,true)
+			_label(text,x,528 if mana else 536,16,MINT if rank else RED,true)
 		var line := "按队员编号确认学习者    ·    右键或 Esc 取消选中"
+		if b.rogue and not R.combo(id,equipped).is_empty(): line = R.combo(id,equipped)+"    ·    右键或 Esc 取消选中"
 		if id==Book.RAZE: line = "新学先装近影压，脱战按 K 装中、远段    ·    已装备的影压同步升级"
 		elif id in Book.MAGE_GROUPS and 0 in b.roster: line = "术士使用烬林版本。移到队员头像上查看技能，点选确认学习。"
 		_label(line,640,595,16,GOLD)
@@ -325,7 +368,7 @@ func _library(b) -> void:
 	_button(CLOSE_BOOK,"返回  K")
 	for i in b.party.size():
 		var h: Dictionary = b.party[i]
-		_button(_reader(i),"%d  %s" % [i+1,h.name.right(2) if b.party.size()>3 else h.name],h.hp>0,h.id==b.hero.id)
+		_button(_reader(i),"%d  %s" % [i+1,_short_name(h) if b.party.size()>3 else h.name],h.hp>0,h.id==b.hero.id)
 	var l = b.loadout
 	var known: Array = l.library_actions()
 	var preview: int = game.chosen if game.chosen>=0 else known.front()
@@ -374,6 +417,7 @@ func _manual(b) -> void:
 		["B  /  G  /  K","背包  /  商店  /  技能库"],
 		["中键  /  Home","拖图或边缘推屏  /  跟随主控"],
 		["小地图","左键查看，右键指挥前往"]]
+	if b.rogue: lines[6][1] = "点队友头像施法，双按给自己"
 	for i in lines.size():
 		var x := 221+433*floori(i/6.0)
 		var y := 223+(i%6)*45
@@ -418,7 +462,7 @@ func _revive(b) -> void:
 		var p := r.get_center()
 		_plate(r,WASH if h.dead else INK,GOLD if h.dead else RIM)
 		_face(h,Rect2(p-Vector2(33,55),Vector2(66,66)))
-		_label("%d   %s" % [i+1,h.name.right(2) if b.party.size()>4 else h.name],p.x,p.y+28,17,IVORY,true)
+		_label("%d   %s" % [i+1,_short_name(h) if b.party.size()>4 else h.name],p.x,p.y+28,17,IVORY,true)
 		_label("救回" if h.dead else "存活",p.x,p.y+51,15,GOLD if h.dead else RIM,true)
 	_label("点击队员或按对应数字    ·    可救援 %d 人" % b.rescues,640,478,16,MIST)
 
@@ -455,7 +499,7 @@ func _report(b) -> void:
 	if game.save_failed: record = "未能保存"
 	_label("%s  %s    ·    种子 %d" % [record,_duration(game.best),b.seed_used],640,516,19,GOLD,true)
 	_primary(AGAIN,"再来一局    Enter")
-	_label("已解锁  ·  术士可用烬光阵开局" if game.newly_unlocked else "只保留最佳生存时间和已解锁的开局技能",640,635,15,MINT)
+	_label("已解锁  ·  烬林术士可用烬光阵开局" if game.newly_unlocked else "只保留最佳生存时间和已解锁的开局技能",640,635,15,MINT)
 
 
 func _compact_report(h: Dictionary, i: int) -> void:
@@ -463,7 +507,7 @@ func _compact_report(h: Dictionary, i: int) -> void:
 	var y := 175+107*floori(i/2.0)
 	_plate(Rect2(x,y,462,97),INK,RIM)
 	_face(h,Rect2(x+10,y+17,62,62))
-	_label("%d  %s  Lv.%d" % [i+1,h.name.right(2),h.build.level],x+142,y+21,16,IVORY,true)
+	_label("%d  %s  Lv.%d" % [i+1,_short_name(h),h.build.level],x+142,y+21,16,IVORY,true)
 	_label("伤害  %d" % h.dealt,x+142,y+50,15,AMBER)
 	_label("承伤  %d" % h.taken,x+142,y+75,15,MIST)
 	for j in 6:

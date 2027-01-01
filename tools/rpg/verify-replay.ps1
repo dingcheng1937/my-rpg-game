@@ -8,7 +8,8 @@ $folder = Split-Path -Parent $Binary
 $tape = [IO.File]::ReadAllText("$folder/survival-replay.txt")
 
 function Invoke-Playback([string]$label, [string]$variant,
-        [string]$checkpoint = 'Replay wave 180.00 影魔 hidden=true level=5 items=[62, 73, 42]') {
+        [string]$checkpoint = 'Replay wave 180.00 影魔 hidden=true level=5 items=[62, 73, 42]',
+        [switch]$Rogue) {
     $program = $Binary
     $work = $folder
     if ($variant) {
@@ -21,6 +22,7 @@ function Invoke-Playback([string]$label, [string]$variant,
     }
     $log = "standalone-$label.log"
     $arguments = @('--headless','--verbose','--quit-after','12','--log-file',$log,'--','--seed=683','--replay')
+    if (!$Rogue) { $arguments += '--preset=expedition' }
     $run = Start-Process -FilePath $program -WorkingDirectory $work -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
     $report = [IO.File]::ReadAllText("$work/$log")
     if ($run.ExitCode -ne 0 -or $report -match '(?m)^(SCRIPT )?ERROR: (?!Failed to read the root certificate store\.)' -or
@@ -29,6 +31,28 @@ function Invoke-Playback([string]$label, [string]$variant,
     }
     return $report
 }
+
+$rogue = Invoke-Playback 'rogue' '' -Rogue
+$departure = 'Replay scene start 0.0 gold=625 picks=0 kills=0 chests=0 groups=0 hunts=0 seed=683 bag=1 roles=[5, 6, 7]'
+if ([regex]::Matches($rogue,[regex]::Escape($departure)).Count -ne 2) { throw 'Default party failed to restart' }
+foreach ($line in @(
+    'Replay spell 0.30 矮人狙击手 榴霰弹',
+    'Replay spell 1.53 DOTA 术士 致命连接',
+    'Replay offer 2 xp=230 ',
+    'Replay spell 7.70 斧王 狂战士的怒吼',
+    'Replay offer 3 xp=500 ',
+    'Replay spell 11.90 矮人狙击手 离子外壳',
+    'Replay offer 4 xp=900 ',
+    'Replay offer 5 xp=1400 ',
+    'Replay offer 6 xp=2000 cards=["淘汰之刃", "混乱之雨", "战斗专注"]',
+    'Replay spell 36.20 DOTA 术士 战斗专注',
+    'Replay warning 168.00 影魔',
+    'alive=0 level=6 picks=5 kills=17',
+    'Replay complete 55 inputs, 1039 steps, panel=start team_hp=1685'
+)) {
+    if (!$rogue.Contains($line)) { throw "Missing default release checkpoint $line" }
+}
+Write-Output 'Rogue | five camps / 2000 XP, Battle Trance at 36.20s, first pursuit and clean restart'
 
 $full = Invoke-Playback 'replay' ''
 $initial = 'Replay scene start 0.0 gold=625 picks=0 kills=0 chests=0 groups=0 hunts=0 seed=683 bag=1 roles=[1, 3, 4]'

@@ -23,7 +23,7 @@ func _initialize() -> void:
 
 func _default_party() -> void:
 	var b: Battle = game.battle
-	_check(b.roster==[1,3,4] and b.party.map(func(h): return h.name)==["铁誓卫士","影魔","火女"],"actual default lineup")
+	_check(b.roster==[1,3,4] and b.party.map(func(h): return h.name)==["铁誓卫士","影魔","火女"],"expedition lineup")
 	for i in 2:
 		var a := b.actors[i+1]
 		var run = a.loadout

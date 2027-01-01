@@ -15,8 +15,12 @@ var ground: Array[Dictionary] = []
 var _next_drop := -2
 
 
+static func short_name(h: Dictionary) -> String:
+	return "火枪" if h.get("hero_id","")=="Usyl" else h.name.right(2)
+
+
 static func label(h: Dictionary) -> String:
-	return "F%d %s" % [h.party_index+1,h.name.right(2)]
+	return "F%d %s" % [h.party_index+1,short_name(h)]
 
 
 func find(b, id: int) -> Dictionary:

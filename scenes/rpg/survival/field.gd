@@ -2,6 +2,7 @@ extends "res://scenes/rpg/tactics/tactics_field.gd"
 ## The cursor always describes the currently selected caster, but particles
 ## are keyed to the actual source of a released spell.
 const HuntArt = preload("res://scenes/hunt/classic/battle_art.gd")
+const RogueArt = preload("res://scenes/rpg/survival/rogue_art.gd")
 var art := HuntArt.new()
 const PING_TIME := 0.35
 const Markers = preload("res://scenes/rpg/survival/markers.gd")
@@ -222,11 +223,12 @@ func _orders() -> void:
 	var preview: bool = not b.hero.get("temporary",false) and b.hero.hp>0 and b.hero.id<=0 \
 		and b.loadout.slots.any(func(id): return id in Book.RAZES) and aim_slot<0 and get_parent().panel.is_empty()
 	art.ground(self,preview,get_parent().bindings.names(0,4) if preview else [])
+	if b.rogue: RogueArt.ground(self)
 	for a in b.actors: art.souls(self,a.magic.flights)
 
 
 func _warning_cast(u: Dictionary) -> bool:
-	return super(u) or (u.id>0 and u.cast!="" and (u.has("hero_id") or u.has("neutral")))
+	return super(u) or (u.id>0 and u.cast!="" and (u.has("hero_id") or u.has("neutral") or u.has("camp_code")))
 
 
 func _warning(u: Dictionary, box: Rect2, direction := Vector2.ZERO) -> void:
@@ -244,6 +246,7 @@ func _hunt_bolt(bolt: Dictionary) -> void:
 
 
 func _character(s: Dictionary) -> void:
+	if b.rogue and RogueArt.character(self,s): return
 	if not s.get("temporary",false):
 		var marked: bool = s.id>0 and (s.id==b.hero.target_id or s.id==hover_id)
 		if art.character(self,s,_ground_pos(s),marked): return
@@ -285,6 +288,7 @@ func _draw() -> void:
 	loot_labels.clear()
 	super()
 	if b == null: return
+	if b.rogue: RogueArt.links(self)
 	if not _stuns.is_empty():
 		for u in _units:
 			if _stuns.has(u.id): _stun_ring(u)
@@ -331,6 +335,7 @@ func _base(u: Dictionary) -> void:
 
 
 func _on_cue(kind: String, pos: Vector2, to: Vector2, value: float) -> void:
+	if kind=="chain" and b.rogue: kind = "lightning"
 	if art.cue(b,kind,pos,to,value): return
 	var h: Dictionary = b.cue_actor
 	if not h.is_empty() and kind.begins_with("cast_"): _cast_releases[h.id] = b.clock
@@ -342,7 +347,8 @@ func _on_cue(kind: String, pos: Vector2, to: Vector2, value: float) -> void:
 
 
 func _draw_aim() -> void:
-	_draw_hunt_aim()
+	if b.rogue: RogueArt.aim(self)
+	else: _draw_hunt_aim()
 
 
 func _landmarks() -> void:
@@ -358,7 +364,14 @@ func _event_labels() -> void:
 	if _view.has_point(b.FIRE_POS) and not b.in_combat and get_parent().panel.is_empty():
 		_waypoint(b.FIRE_POS+Vector2(81,109),"篝火  J",GOLD)
 	# An opening objective and drops persist through hero/camera changes.
-	if b.cleared_squads == 0 and not b.squads.is_empty():
+	if b.rogue and b.loadout.level<6:
+		for trail in b.squads:
+			if not trail.has("trail_index") or trail.members.is_empty(): continue
+			if not trail.active and b.visible_at(trail.home):
+				var i: int = trail.trail_index
+				_waypoint(trail.home+Vector2(0,86),"第 %d 营  ·  %d 经验" % [i,b.Camps.REWARDS[i-1]],GOLD)
+			break
+	elif b.cleared_squads == 0 and not b.squads.is_empty():
 		var camp: Dictionary = b.squads.front()
 		if not camp.active: _waypoint(camp.home+Vector2(0,102),"首营  ·  右键集火",GOLD)
 	for g in b.squads:
@@ -493,7 +506,9 @@ func _bar(u: Dictionary) -> void:
 	if _cycloned(u): text = "吹起"
 	elif u.stun>0:
 		if _stuns.size()==1 or u.id==hover_id or u.id==b.hero.target_id: text = "眩晕"
-	elif u.get("item_silence",0.0)>0: text = "沉默"
+	elif u.get("taunt_until",0.0)>b.clock: text = "嘲讽"
+	elif u.get("item_silence",0.0)>0 or u.get("sealed_until",0.0)>b.clock: text = "沉默"
+	elif u.get("magic_immune",false): text = "魔免"
 	if text.is_empty(): return
 	var box := _place_label(Rect2(u.pos-Vector2(27,99),Vector2(54,21)))
 	draw_rect(box,Color(DARK,0.9))

@@ -9,6 +9,7 @@ var failed := false
 func _initialize() -> void:
 	await process_frame
 	game = Game.instantiate()
+	game.departure_roles.assign(game.Survival.EXPEDITION)
 	game.record_path = ""
 	game.seed_override = 18
 	root.add_child(game)

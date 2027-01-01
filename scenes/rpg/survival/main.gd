@@ -49,6 +49,8 @@ func _ready() -> void:
 	if replay: record_path = ""
 	_read_record()
 	for arg in OS.get_cmdline_user_args():
+		if arg=="--preset=expedition": departure_roles.assign(Survival.EXPEDITION)
+		if arg=="--preset=woodland": departure_roles.assign(Survival.WOODLAND)
 		if arg.begins_with("--seed=") and arg.trim_prefix("--seed=").is_valid_int():
 			seed_override = maxi(0,int(arg.trim_prefix("--seed=")))
 	super()
@@ -58,7 +60,7 @@ func _ready() -> void:
 	gear.closed.connect(_close_gear)
 	get_window().title = "烬林 · 小队追猎   6.83d"
 	print_verbose("EmberSurvival ready ",battle.mode," ",battle.party.size()," 6.83d ",
-		" / ".join(battle.party.map(func(h): return h.name)),"  skills=",battle.loadout.group_count,
+		" / ".join(battle.party.map(func(h): return h.name)),"  skills=",Survival.Rogue.SPECS.size() if battle.rogue else battle.loadout.group_count,
 		"  items=",Items.IDS.size(),"  neutrals=",battle.wilds.camp.members.size())
 	if replay:
 		_muted = true
@@ -108,13 +110,20 @@ func _new_battle(_mode: String, size: int):
 	return Survival.new(seed_override,unlocked and seal,size,departure_roles)
 
 
+func next_preset() -> Array:
+	if battle.rogue: return Survival.EXPEDITION
+	if departure_roles==Survival.WOODLAND: return Survival.ROGUE
+	return Survival.WOODLAND
+
+
 func _preview_party(size: int, change := -1, switch_roster := false) -> void:
 	if panel!="start" or size<1 or size>Survival.MAX_MEMBERS: return
 	if switch_roster:
-		departure_roles.assign(Survival.EXPEDITION if departure_roles==Survival.WOODLAND else Survival.WOODLAND)
+		departure_roles.assign(next_preset())
 	elif change>=0 and change<battle.party.size():
-		var role: int = Survival.AVAILABLE.find(departure_roles[change])
-		departure_roles[change] = Survival.AVAILABLE[(role+1)%Survival.AVAILABLE.size()]
+		var pool: Array = Survival.Rogue.ROLES if battle.rogue else Survival.AVAILABLE
+		var role: int = pool.find(departure_roles[change])
+		departure_roles[change] = pool[(role+1)%pool.size()]
 	elif size==battle.party.size(): return
 	# Changing a slot is a preview of the same run, not a map reroll.
 	var previous := seed_override
@@ -124,13 +133,15 @@ func _preview_party(size: int, change := -1, switch_roster := false) -> void:
 
 
 func _opening_hint(_mode: String) -> String:
+	if battle!=null and battle.rogue: return "右键集火首营    ·    五营升六，必选大招"
 	return "右键集火首营守卫    ·    Ctrl A 选中全队"
 
 
 func start_run(_mode: String, size: int) -> void:
 	held = {}
+	var defaults: Array = Survival.ROGUE if departure_roles.is_empty() or departure_roles[0] in Survival.Rogue.ROLES else Survival.EXPEDITION
 	while departure_roles.size()<Survival.MAX_MEMBERS:
-		departure_roles.append(Survival.EXPEDITION[departure_roles.size()])
+		departure_roles.append(defaults[departure_roles.size()])
 	initial_size = clampi(size,1,Survival.MAX_MEMBERS)
 	panel = "start"
 	chosen = -1
@@ -303,7 +314,7 @@ func _check_events() -> void:
 		unlocked = true
 		newly_unlocked = true
 		_save_record()
-		if not save_failed: _notify("已解锁术士开局技能 · 烬光阵")
+		if not save_failed: _notify("已解锁烬林术士开局技能 · 烬光阵")
 	if battle.phase == "lost":
 		if panel == "result": return
 		record_broken = floori(battle.clock) > best
@@ -515,11 +526,41 @@ func _hero_selected() -> bool:
 	return false
 
 
+func _friendly_aim() -> bool:
+	if aim_slot<0 or aim_slot>=4 or battle.hero.get("temporary",false): return false
+	return battle.current()._entry(aim_slot).target in ["ally","unit"]
+
+
+func spell_target(point: Vector2) -> int:
+	# Ally-only spells ignore enemy bodies. Dual-use spells prefer the
+	# closer of the two hit centres. Use the same test in the preview.
+	var target: int = battle.pick(point)
+	if not _friendly_aim(): return target
+	var index := _unit_under_cursor(point)
+	if index<0: return target
+	var ally: Dictionary = battle.unit_at(index)
+	if target<0 or battle.current()._entry(aim_slot).target=="ally": return ally.id
+	var friendly := point.distance_squared_to(ally.pos-Vector2(0,22))
+	var hostile := point.distance_squared_to(battle.enemy(target).pos-Vector2(0,24))
+	return ally.id if friendly<hostile else target
+
+
+func _aim_at_member(index: int, append: bool) -> void:
+	var h: Dictionary = battle.unit_at(index)
+	if h.get("hp",0)<=0:
+		_notify("请选择存活友军")
+		return
+	_personal("skill_%d"%aim_slot,h.pos,h.id,append)
+
+
 func _prime(slot: int) -> void:
 	attack_aim = false
 	if not _hero_selected(): return
 	var h: Dictionary = battle.hero
 	if aim_slot == slot:
+		if _friendly_aim() and Time.get_ticks_msec()-_aim_started<=DOUBLE_TAP_MS:
+			_aim_at_member(h.party_index,_shift)
+			return
 		aim_slot = -1
 		if slot>=4 and Time.get_ticks_msec()-_aim_started<=DOUBLE_TAP_MS and Items.Effects.can_self_cast(h.build.gear[slot-4]):
 			_personal("item_%d" % (slot-4),h.pos,-1,_shift)
@@ -811,6 +852,9 @@ func _input(event: InputEvent) -> void:
 			# translating the same point into a spell or movement order.
 			var action: Array = hud.action_at(cursor)
 			if not action.is_empty():
+				if left and action[0]=="select" and _friendly_aim():
+					_aim_at_member(action[1],_shift or event.shift_pressed)
+					return
 				if (right or left) and action[0]=="prime" and action[1]>=4:
 					_grab(action[1]-4,right,_shift or event.shift_pressed)
 					return
@@ -841,12 +885,13 @@ func _input(event: InputEvent) -> void:
 				_following = false
 			if left and aim_slot >= 0 and VIEW.has_point(cursor):
 				var point := cursor-field.position
-				var target: int = battle.pick(point)
+				var target := spell_target(point)
 				var a = battle.current()
 				var reason: String = a.aim_error(aim_slot,point,target) if aim_slot < 4 else a.item_aim_error(a.loadout.gear[aim_slot-4],point,target)
 				if not reason.is_empty():
 					_notify(reason)
 					return
+				if _friendly_aim() and target<=0: point = battle.members[target].pos
 				var name_key := "skill_%d" % aim_slot if aim_slot < 4 else "item_%d" % (aim_slot-4)
 				_personal(name_key,point,target,_shift or event.shift_pressed)
 				return

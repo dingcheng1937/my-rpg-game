@@ -37,8 +37,12 @@ func _departure() -> void:
 		_key(KEY_F1)
 		_check(game.battle.party.front().name==title,"cycle to "+title)
 	_check(game.battle.roster==[1,2,0,1,2,0],"cycle through all roles")
+	_check(ground==game.field._grove._ground,"changing roster reuses the rendered terrain")
+	_key(KEY_F8)
+	_check(game.battle.roster==[5,6,7,5,6,7],"new preset")
 	_click(game.hud.PRESET)
 	_check(game.battle.roster==[1,3,4,1,2,0],"one click mixed roster")
+	ground = game.field._grove._ground
 	_key(KEY_F8)
 	_check(game.battle.roster==[1,2,0,1,2,0],"keyboard woodland preset")
 	_check(game.seed_override==-1 and game.battle.seed_used==seed_used and game.battle.clock==0,"same preview map, zero elapsed")
