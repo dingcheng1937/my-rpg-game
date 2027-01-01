@@ -167,6 +167,17 @@ func _shop_flow() -> bool:
 	_click(f.WORN)
 	_click(f.BUY)
 	_check(f._pending.chosen==[spare.uid] and f._pending_slot==0 and f._pending.price==1750,"customer is offered their own slot")
+	var hp: float = b.party[1].hp
+	b.party[1].hp = 0
+	_button(f.EQUIP.get_center(),true)
+	_key(KEY_F2)
+	_button(f.EQUIP.get_center(),false)
+	_check(g.owner_index==2 and f._notice.contains("倒地") and not f._pending.is_empty() and b.loadout.gold==1750,"rejected buyer switch disarms the pressed payment button")
+	b.party[1].hp = hp
+	_key(KEY_G)
+	_check(f.active and f._pending.is_empty() and is_same(b.loadout._worn[4],spare) and b.loadout.gold==1750,"G backs out of confirmation without charging or stripping")
+	_click(f.BUY)
+	_check(not f._pending.is_empty(),"cancel allows a new payment review")
 	_key(KEY_F2)
 	_check(g.owner_index==1 and f._pending.is_empty() and f._order.chosen.is_empty(),"buyer change cancels both quote and permission")
 	_key(KEY_F3)

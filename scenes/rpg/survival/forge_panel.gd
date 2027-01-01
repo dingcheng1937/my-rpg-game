@@ -41,6 +41,8 @@ func _quote() -> void:
 
 
 func _buyer(index: int) -> void:
+	# A rejected switch must disarm a payment already held down, too.
+	_pressed = EMPTY
 	var b = _battle()
 	if index<0 or index>=b.party.size(): return
 	if b.party[index].hp<=0:
@@ -49,7 +51,6 @@ func _buyer(index: int) -> void:
 		return
 	if index==_ui.owner_index: return
 	search.release_focus()
-	_pressed = EMPTY
 	_choosing = false
 	_previous.clear()
 	_approved.clear()
@@ -122,6 +123,9 @@ func handle_input(event: InputEvent) -> void:
 		if event.keycode>=KEY_F1 and event.keycode<=KEY_F6 and not search.has_ime_text():
 			_buyer(event.keycode-KEY_F1)
 			return
+		if event.keycode==KEY_G and not _pending.is_empty():
+			_act(Vector2i(CANCEL,0))
+			return
 		if _choosing:
 			match event.keycode:
 				KEY_ESCAPE,KEY_B,KEY_C,KEY_G: _hide_choices(false)
@@ -142,6 +146,9 @@ func handle_input(event: InputEvent) -> void:
 func _act(hit: Vector2i) -> void:
 	_notice = ""
 	match hit.x:
+		CANCEL:
+			_pressed = EMPTY
+			super(hit)
 		BUYER: _buyer(hit.y)
 		TOGGLE:
 			if _order.options.size()==1: _mark(0)
@@ -270,5 +277,10 @@ func draw() -> void:
 	super()
 	if _choosing: _draw_choices()
 	if _choosing or not _pending.is_empty(): _buyers()
-	if not _pending.is_empty() and not _pending.chosen.is_empty():
-		_ui._label("确认后会卸下并消耗标红的装备",640,635,17,_ui.RED,true,570,true)
+	if not _pending.is_empty():
+		var warning := _notice
+		if warning.is_empty() and not _pending.chosen.is_empty():
+			warning = "确认后会卸下并消耗标红的装备"
+		if not warning.is_empty():
+			_ui._frame(Rect2(112,624,1056,42),_ui.INK,_ui.LINE)
+			_ui._label(warning,640,645,17,_ui.RED,true,1024,true)
