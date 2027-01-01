@@ -4,6 +4,7 @@ const Field = preload("res://prototypes/enemies/encounter.gd")
 const RUSH := Field.Lesson.RUSH
 const VOLLEY := Field.Lesson.VOLLEY
 const MIXED := Field.Lesson.MIXED
+const PINCER := Field.Lesson.PINCER
 const DT := 1.0 / 60.0
 var b := Field.new()
 var checks := 0
@@ -16,6 +17,8 @@ func _initialize() -> void:
 	_control()
 	_spacing()
 	_squad()
+	_pincer()
+	_reinforcements()
 	_duels()
 	print("Enemies encounter: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
@@ -193,6 +196,64 @@ func _squad() -> void:
 	_check(b.strikes == 1, "one special counted even with two victims")
 	b.start(RUSH, true)
 	_check(b.volley.is_empty() and b.dodges + b.strikes + b.interrupts == 0 and not b.started, "full reset")
+
+
+func _pincer() -> void:
+	b.start(PINCER, true)
+	_ticks(240)
+	_check(not b.started and b.flank_remaining() == 3.0 and b.party == 3, "no countdown before orders")
+	_check(b.units.size() == 4 and not b.units[3].bow, "only the front charger is present")
+	_check(not b.targetable(b.units[0], 4) and b.first_contact(Field.NORTH[0], Field.NORTH[1]) == -1,
+			"reserves cannot be targeted or intercept a hook")
+	b.attack([0, 1, 2], 3)
+	_ticks(179)
+	_check(b.units[3].hp <= 0 and b.result == "" and b.units.size() == 4, "clearing the front is not victory")
+	_check(is_equal_approx(b.flank_remaining(), DT), "one tick before reinforcements")
+	var hp: float = b.units[2].hp
+	_ticks(1)
+	_check(b.units.size() == 6 and b.flank_remaining() == 0 and b.units[2].hp == hp and hp < 175,
+			"reinforcements at three seconds do not heal the squad")
+	var charger := b.units[4]
+	var shooter := b.units[5]
+	_check(charger.id == 4 and not charger.bow and charger.tell == Field.RUSH_TIME, "full charge warning")
+	_check(shooter.id == 5 and shooter.bow and shooter.tell == Field.DRAW_TIME, "full volley warning")
+	_check(charger.pos == Field.NORTH[0] and shooter.pos == Field.NORTH[1], "arrive on the two marked spots")
+	_ticks(58)
+	_check(not b.volley.is_empty(), "the reinforcement can loose an arrow")
+	b._hit(charger, 999)
+	b._hit(shooter, 999)
+	_ticks(1)
+	_check(b.result == "", "clearing the flank waits for the arrow")
+	_ticks(30)
+	_check(b.result == "won" and b.units.size() == 6, "one deployment, then victory")
+
+
+func _reinforcements() -> void:
+	b.start(PINCER, true)
+	b.cast(Field.Spell.WELL, b.units[3].pos)
+	_ticks(179)
+	_check(b.units[3].hp > 0 and b.units.size() == 4, "casting also starts the clock")
+	for i in 2:
+		b.units[i + 1].pos = Field.NORTH[i]
+	_ticks(1)
+	_check(b.units.size() == 6 and not b.ready(Field.Spell.WELL), "do not wait for a kill or reset cooldowns")
+	for i in [4, 5]:
+		var u := b.units[i]
+		_check(u.pos.y < Field.Course.PASS.y and b.course.project(u.pos, u.pos) == u.pos
+				and b.units.all(func(v): return v.id == i or u.pos.distance_to(v.pos) >= Field.Course.CONTACT),
+				"an occupied entry shifts to open ground on the same flank")
+	b.start(PINCER, true)
+	b.move([0], Field.NORTH[0], false)
+	_ticks(100)
+	_check(b.units[0].pos == Field.NORTH[0] and b.flank_remaining() > 0, "movement can cross a reserved spot")
+	for i in b.party: b._hit(b.units[i], 999)
+	_ticks(150)
+	_check(b.result == "lost" and b.units.size() == 4 and b.flank_remaining() == 0, "defeat cancels the ambush")
+	_begin(PINCER)
+	_ticks(150)
+	_begin(MIXED)
+	_ticks(200)
+	_check(b.units.size() == 6 and b.units[3].bow and b.flank_remaining() == 0, "leaving cancels the old timer")
 
 
 func _duels() -> void:

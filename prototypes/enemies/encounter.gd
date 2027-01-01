@@ -1,8 +1,8 @@
 extends "res://prototypes/skills/arena.gd"
-## Two duels share the chase arena. The mixed drill reuses the squad formation.
+## The two duels share the chase arena. Both squad lessons use the same party.
 ## An enemy commits to a line or a point. Only a new attack can change that aim.
 
-enum Lesson { RUSH, VOLLEY, MIXED }
+enum Lesson { RUSH, VOLLEY, MIXED, PINCER }
 const RUSH_TIME := 1.0
 const RUSH_SPEED := 760.0
 const RUSH_WIDTH := 30.0 # Center-to-edge distance, including the victim's footprint.
@@ -12,36 +12,83 @@ const FLIGHT := 0.40
 const BLAST := 76.0
 const SHOT_DAMAGE := 32
 const ARCHER := {"hp": 210, "reach": 430.0}
+const FLANK_AT := 3.0
+const NORTH := [Course.PASS + Vector2(-112, -146), Course.PASS + Vector2(48, -160)]
 
 var lesson := Lesson.RUSH
 var volley := {}
 var dodges := 0
 var interrupts := 0
 var strikes := 0
+var _reserves: Array[Dictionary] = []
 
 
 func start(index: int, _ranged: bool) -> void:
 	lesson = index as Lesson
-	super.start(Drill.SQUAD if lesson == Lesson.MIXED else Drill.CHASE, true)
+	super.start(Drill.SQUAD if lesson in [Lesson.MIXED, Lesson.PINCER] else Drill.CHASE, true)
+	_reserves.clear()
 	volley.clear()
 	dodges = 0
 	interrupts = 0
 	strikes = 0
+	var shooter := party + 2 if lesson == Lesson.PINCER else party
 	for i in range(party, units.size()):
 		var u := units[i]
-		u.bow = i == party and lesson != Lesson.RUSH
+		u.bow = i == shooter and lesson != Lesson.RUSH
 		u.name = "游弓手" if u.bow else "冲锋兵"
 		if u.bow: u.stats = ARCHER
 		u.hp = ARCHER.hp if u.bow else 240
 		u.max_hp = u.hp
 		u.merge({
 			"tell": 0.0, "rushing": false, "origin": u.pos, "lock": u.pos,
-			"recover": 0.0, "next_special": 0.65 if i == party + 2 else 0.0
+			"recover": 0.0, "next_special": 0.65 if lesson == Lesson.MIXED and i == party + 2 else 0.0
 		})
+	if lesson == Lesson.PINCER:
+		_place(units[party], Course.PASS + Vector2(100, 0))
+		# Keep IDs stable without exposing reserves to targeting, hooks or pathfinding.
+		_reserves = units.slice(party + 1)
+		units.resize(party + 1)
+
+
+func _enemies_remaining() -> bool:
+	return not _reserves.is_empty() or super._enemies_remaining()
+
+
+func flank_remaining() -> float:
+	return FLANK_AT - elapsed if not _reserves.is_empty() and result == "" else 0.0
+
+
+func _place(u: Dictionary, at: Vector2) -> void:
+	u.pos = at
+	u.goal = at
+	u.mark = at
+	u.origin = at
+	u.lock = at
+
+
+func _entry_point(at: Vector2, u: Dictionary) -> Vector2:
+	# Leave room to react even if the player has moved onto the warning.
+	for offset in [0, -64, 64, -128, 128, -192, 192]:
+		var p := at + Vector2(offset, 0)
+		if course.project(p, at) != p: continue
+		if units.all(func(other): return other.hp <= 0 or p.distance_to(other.pos) >= 64.0):
+			return p
+	return _vacant(at, u, true)
+
+
+func _deploy_flank() -> void:
+	for i in _reserves.size():
+		var u := _reserves[i]
+		_place(u, _entry_point(NORTH[i], u))
+		u.dir = Vector2.DOWN
+		units.append(u)
+	_reserves.clear()
 
 
 func step(dt: float) -> void:
 	var fighting := result == ""
+	if fighting and started and not _reserves.is_empty() and elapsed + dt >= FLANK_AT - Core.TICK_EPS:
+		_deploy_flank()
 	super.step(dt)
 	if fighting and result != "":
 		for i in range(party, units.size()):

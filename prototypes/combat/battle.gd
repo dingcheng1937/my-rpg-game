@@ -159,13 +159,17 @@ func step(dt: float) -> void:
 	queue.advance(self)
 	if drill != Drill.DUMMY and not _in_flight():
 		if not units.any(func(u): return u.team == 0 and u.hp > 0): result = "lost"
-		elif not units.any(func(u): return u.team == 1 and u.hp > 0): result = "won"
+		elif not _enemies_remaining(): result = "won"
 		if result != "":
 			for u in units:
 				queue.clear(u.id)
 				_rest(u)
 				u.windup = 0.0
 				u.target = -1
+
+
+func _enemies_remaining() -> bool:
+	return units.any(func(u): return u.team == 1 and u.hp > 0)
 
 
 func _in_flight() -> bool:
