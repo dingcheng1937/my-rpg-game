@@ -1,6 +1,7 @@
 extends "res://scenes/hunt/battle.gd"
 
 const A = preload("res://scenes/hunt/classic/arsenal.gd")
+const Encounters683 = preload("res://scenes/hunt/classic/encounters.gd")
 const OPEN := Profiles.OPEN
 var preview := false
 var training := 0
@@ -27,37 +28,7 @@ func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp 
 	var pack := super(p,level,boss,"GG" if neutral else lineup,fixed_camp)
 	if not neutral: return pack
 	camp = pack
-	camp.separate_aggro = true
-	camp.elite = false
-	camp.outside = 0.0
-	for i in 2:
-		var u: Dictionary = camp.members[i]
-		var kind := "khan" if i==0 else "outrunner"
-		var profile: Dictionary = OPEN[kind]
-		u.kind = kind
-		u.name = "半人马可汗" if i==0 else "半人马先行者"
-		u.level = profile.level
-		u.max_hp = float(profile.hp)
-		u.hp = u.max_hp
-		u.max_mp = float(profile.mp)
-		u.mp = u.max_mp
-		u.armor = profile.armor
-		u.dmg = profile.base + profile.dice*(profile.sides+1)*0.5
-		u.period = profile.period
-		u.range = profile.reach*SCALE
-		u.speed = profile.speed*SCALE
-		u.attack_point = profile.point
-		u.roll = profile
-		u.projectile_speed = 0.0
-		u.hit_recovery = 0.0
-		u.neutral = true
-		u.stomp_left = -1.0
-		u.stomp_cd = 0.0
-		u.next_cast = 0.0
-		u.special = ""
-		u.camp_xp = profile.xp
-		u.camp_gold = profile.gold
-		for die in profile.gold_dice: u.camp_gold += roll.randi_range(1,profile.gold_sides)
+	Encounters683.centaurs(pack,roll)
 	return pack
 
 
@@ -107,14 +78,7 @@ func stun_enemy(u: Dictionary, seconds: float) -> void:
 	if not (u.has("neutral") or u.has("hero_id")):
 		super(u,seconds)
 		return
-	if u.cast!="":
-		interrupts += 1
-		last_event = "打断了%s的%s" % [u.name,u.cast]
-		notice.emit(last_event)
-		cue.emit("interrupt",u.pos,u.pos,0.0)
-	_cancel(u)
-	u.stomp_left = -1.0
-	Core.extend_status(u, "stun", seconds)
+	Encounters683.interrupt(self,u,seconds)
 
 
 func _mob_step(u: Dictionary, dt: float) -> void:

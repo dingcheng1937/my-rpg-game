@@ -2,7 +2,6 @@ extends "res://scenes/hunt/classic/wilderness.gd"
 ## A pursuer is still a single captain in its original group, but attacks
 ## and casts through the same hero data and combat rules as the player.
 const Items = preload("res://scenes/hunt/items.gd")
-const THINK := 0.18
 const SECTOR := Vector2(400,300)
 var waves: Array[Dictionary] = []
 
@@ -20,7 +19,7 @@ func prepare_drill(turn: int) -> void:
 	for action in preset.ranks:
 		var rank: int = preset.ranks[action][turn-1]
 		if rank>0: loadout.known[action] = rank
-	_equip_plan(loadout,preset.slots)
+	Encounters683.equip_plan(loadout,preset.slots)
 	loadout.claim(35,0)
 	loadout.claim(31,1)
 	loadout.claim(78,2)
@@ -29,12 +28,6 @@ func prepare_drill(turn: int) -> void:
 	skill_changed()
 	hero.dir = Vector2.UP
 	start()
-
-
-func _equip_plan(run: A, slots: Array) -> void:
-	for i in slots.size():
-		run.slots[i] = slots[i] if run.learned_rank(slots[i])>0 else -1
-	run.sync_skills()
 
 
 func _spawn(boss: bool, old := Vector2.ZERO) -> bool:
@@ -48,73 +41,18 @@ func _spawn(boss: bool, old := Vector2.ZERO) -> bool:
 func _create_squad(p: Vector2, level: int, boss: bool, lineup := "", fixed_camp := false) -> Dictionary:
 	var group := super(p,level,boss,lineup,fixed_camp)
 	if not boss or fixed_camp: return group
-	var u: Dictionary = group.members[0]
 	var turn := maxi(1,roundi((level-5)/3.0)+1)
-	var key_id: String = Profiles.PURSUERS[(turn-1)%Profiles.PURSUERS.size()]
-	var run := A.new()
-	run.start_build(run.roster().find(key_id),group.id)
-	run.level = mini(25,level)
-	run.xp = run.Lane.EXPERIENCE.total_xp[run.level-1]
-	var setup: Dictionary = run.profile.pursuit
-	var plan: Array = setup.order
-	var groups: Array = run.profile.groups
-	run.known.clear()
-	for i in mini(plan.size(),mini(run.level,14)+(1 if run.level>=16 else 0)):
-		var key: int = groups[plan[i]]
-		run.known[key] = run.known.get(key,0)+1
-	_equip_plan(run,setup.slots)
-	# Real inventory bonuses only. Do not add the v4 boss's base health
-	# or elite warning damage multiplier on top of a hero spell.
-	var equipment: Array = setup.early if turn<3 else setup.late
-	for i in equipment.size(): run.claim(equipment[i],i)
+	var u := Encounters683.captain(group,turn,level,clock)
 	group.trail = _sector(hero.pos)
 	group.search_goal = group.trail
 	group.search_step = 0
 	group.search_until = clock+8.0
 	group.last_seen = -INF
 	group.found = false
-	group.wave = turn
-	group.level = run.level
-	group.title = run.hero_title()
-	u.build = run
-	u.hero_id = run.hero_id
-	u.name = group.title
-	u.hero_item = equipment[0]
-	u.hero_skill = setup.skills
-	u.hero_tip = setup.tip
-	u.level = run.level
-	u.champion = true
-	u.melee = run.melee
-	u.cd = [0.0,0.0,0.0,0.0]
-	u.stacks = 0
-	u.stack_left = 0.0
-	u.immune = 0.0
-	u.fired = 0
-	u.next_cast = clock+0.5
-	u.think_at = 0.0
-	u.threat_scale = 1.0
-	u.special = ""
-	u.max_hp = run.stats.max_hp
-	u.max_mp = run.stats.max_mp
-	u.hp = u.max_hp
-	u.mp = u.max_mp
-	_sync_pursuer(u)
-	u.record = {"hero":u.name,"level":u.level,"at":clock,"gear":equipment,
-		"hp":u.max_hp,"spells":[],"defeated_at":-1.0,"cleared_at":-1.0}
 	if waves.size()>=32: waves.pop_front()
 	waves.append(u.record)
-	group.record = u.record
 	notice.emit("第 %d 轮追猎  ·  Lv.%d %s率队出发" % [turn,u.level,u.name])
 	return group
-
-
-func _sync_pursuer(u: Dictionary) -> void:
-	var stats: Dictionary = u.build.stats
-	u.speed = stats.speed*SCALE
-	u.range = stats.range*SCALE
-	u.dmg = stats.dmg
-	u.armor = stats.armor
-	u.period = stats.period
 
 
 func _sector(p: Vector2) -> Vector2:
@@ -157,7 +95,7 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 		super(u,dt)
 		return
 	if u.has("hero_id"):
-		_pursue_as_hero(u,group,dt)
+		Encounters683.pursue(self,u,group.search_goal,dt)
 	elif not group.found and u.cast=="":
 		u.windup = -1.0
 		if u.stun<=0: _walk(u,group.search_goal,u.speed,dt)
@@ -165,88 +103,6 @@ func _mob_step(u: Dictionary, dt: float) -> void:
 		_cancel(u)
 	else:
 		super(u,dt)
-
-
-func _pursue_as_hero(u: Dictionary, group: Dictionary, dt: float) -> void:
-	var run: A = u.build
-	u.moving = false
-	Combat.tick_skills(u,dt)
-	_sync_pursuer(u)
-	Core.restore(u, run.stats.hp_regen*dt)
-	Core.restore(u, run.stats.regen*dt, true)
-	if u.stun>0 or u.get("item_invulnerable",false): return
-	var visible := sees(u,hero)
-	if u.cast!="":
-		if u.get("item_silence",0.0)>0 or (u.action==Book.THUNDER and not visible):
-			_cancel(u)
-			return
-		_enemy_cast_step(u,dt)
-		return
-	if not visible:
-		u.windup = -1.0
-		_walk(u,group.search_goal,u.speed,dt)
-		return
-	var offset: Vector2 = hero.pos-u.pos
-	var distance := offset.length()
-	# Wait to use the shorter-range stun before the longer wave. Without
-	# this step an approaching mage would spend Q at max range every time.
-	var stun_slot := run.slots.find(Book.SEAL)
-	if stun_slot>=0 and stun_slot<4 and u.cd[stun_slot]<=EPS and u.mp>=_mana(u,stun_slot) \
-			and hero.stun<=0.1 and hero.immune<=0 and u.get("item_silence",0.0)<=0 \
-			and distance>run.skill_rows[Book.SEAL].reach and u.windup<0:
-		_walk(u,hero.pos,u.speed,dt)
-		return
-	if u.think_at<=clock and u.next_cast<=clock and u.get("item_silence",0.0)<=0 and u.windup<0:
-		var slot := _decide(u,distance)
-		if slot>=0:
-			if not Combat.face(u,offset.normalized(),dt): return
-			var id: int = run.slots[slot]
-			Combat.begin(self,u,slot,id,hero.pos,hero.id)
-			if visible_at(u.pos): cue.emit("warn",u.pos,u.aim,u.cast_left)
-			_enemy_cast_step(u,dt)
-			return
-		u.think_at = clock+THINK
-	if distance>u.range:
-		u.windup = -1.0
-		_walk(u,hero.pos,u.speed,dt)
-	elif not u.get("item_disarm",false) and u.recovery<=0:
-		Combat.attack(self,u,hero,dt)
-
-
-func _mana(u: Dictionary, slot: int) -> int:
-	return Combat.price(u.build,u.build.slots[slot],u.build.ranks[slot])
-
-
-func _decide(u: Dictionary, gap: float) -> int:
-	var run: A = u.build
-	var chosen := -1
-	var score := INF
-	for slot in 4:
-		var action: int = run.slots[slot]
-		if action<0 or u.cd[slot]>EPS or _mana(u,slot)>u.mp: continue
-		var scepter: bool = action==Book.THUNDER and run.stats.scepter
-		if hero.immune>0 and not scepter: continue
-		var row: Dictionary = run.skill_rows[action]
-		if action in A.RAZES:
-			var error := absf(gap-row.reach)
-			if error<=row.radius*0.91 and error<score:
-				chosen = slot
-				score = error
-		elif action==A.NOVA:
-			if gap<94 and run.souls>0: return slot
-		elif gap <= Combat.reach(run,action):
-			if action == Book.SEAL and hero.stun<=0.1: return slot
-			if action == Book.THUNDER and (hero.hp<hero.max_hp*0.42 or scepter and hero.immune>0): return slot
-			if chosen<0 or action==Book.WAVE: chosen = slot
-	return chosen
-
-
-func _enemy_cast_step(u: Dictionary, dt: float) -> void:
-	var label: String = u.cast
-	if not Combat.cast_step(self,u,dt): return
-	u.next_cast = clock+0.26
-	u.think_at = clock+THINK
-	if u.record.spells.size()<32: u.record.spells.append(label)
 
 
 func _defeated(u: Dictionary, group: Dictionary) -> void:

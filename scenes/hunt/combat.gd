@@ -64,8 +64,10 @@ static func cast_step(b, u: Dictionary, dt: float) -> bool:
 	var run: Build = u.build
 	var player: bool = u.id==b.hero.id
 	var victim: Dictionary = {}
-	if u.cast_id>=0:
-		victim = b.hero if u.cast_id==0 else b.enemy(u.cast_id)
+	# -1 is ground/no target. A squad member's own action context can
+	# represent a hero with ID 0 or any of the other (negative) party IDs.
+	if u.cast_id!=-1:
+		victim = b.hero if u.cast_id==b.hero.id else b.enemy(u.cast_id)
 		if victim.is_empty() or not b.sees(u,victim) or victim.get("item_invulnerable",false):
 			b._cancel(u)
 			return false
