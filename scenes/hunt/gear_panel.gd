@@ -55,9 +55,13 @@ var _drag := EMPTY
 var _selected := EMPTY
 var _confirm := NONE
 var _notice := ""
-var forge := Forge.new()
+var forge: Forge
 var gear_keys := Items.KEYS
 var recipient := ""
+
+
+func _init(shop: Forge = null) -> void:
+	forge = shop if shop!=null else Forge.new()
 
 
 func _ready() -> void:

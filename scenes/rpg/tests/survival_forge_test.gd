@@ -6,7 +6,7 @@ const Items = preload("res://scenes/hunt/items.gd")
 func _initialize() -> void:
 	await process_frame
 	_spawn(true)
-	for test in [_all_recipes,_mail,_safety,_duplicates_in_storage,_charges]:
+	for test in [_all_recipes,_mail,_safety,_duplicates_in_storage,_charges,_shop_flow,_many_matches]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -149,3 +149,68 @@ func _charges() -> bool:
 	ally._worn[2].charges = 7
 	var q := Forge.quote(b,0,167,[ally._worn[2].uid])
 	return Forge.confirm(b,0,q,false) and b.loadout.bag.back().charges==7
+
+
+func _shop_flow() -> bool:
+	var b = _start()
+	var g = game.gear
+	var f = g.forge
+	var armor: float = b.loadout.stats.armor
+	var buyer = b.party[2].build
+	b.loadout.gold = 1750
+	b.loadout.claim(42,4)
+	var spare: Dictionary = b.loadout._worn[4]
+	_key(KEY_G)
+	_click(f._entry_rect(2))
+	_click(f._buyer_rect(2))
+	_check(g.owner_index==2 and f.selected==107 and f._order.options[0].uid==spare.uid and f._order.price==2300,"buyer changes without losing catalogue context")
+	_click(f.WORN)
+	_click(f.BUY)
+	_check(f._pending.chosen==[spare.uid] and f._pending_slot==0 and f._pending.price==1750,"customer is offered their own slot")
+	_key(KEY_F2)
+	_check(g.owner_index==1 and f._pending.is_empty() and f._order.chosen.is_empty(),"buyer change cancels both quote and permission")
+	_key(KEY_F3)
+	_click(f.WORN)
+	_click(f.BUY)
+	_click(f.EQUIP)
+	_check(b.loadout.gold==0 and b.loadout.stats.armor==armor and b.loadout.gear[4]==-1,"donor updates before leaving shop")
+	_check(buyer.gear[0]==107 and b.hero.party_index==0 and f._owned()=="全队持有 1","product on caster and no command change")
+	_key(KEY_C)
+	_check(not f.active and g.owner_index==2 and g._data==buyer,"return to the buyer")
+	_key(KEY_B)
+	return true
+
+
+func _many_matches() -> bool:
+	var b = _start(6)
+	var g = game.gear
+	var f = g.forge
+	b.loadout.gold = 1750
+	for i in 5:
+		for slot in [4,5]: b.party[i].build.claim(42,slot)
+	b.party[0].hp = 0
+	_key(KEY_F6)
+	_key(KEY_G)
+	_click(f._entry_rect(2))
+	_click(f.WORN)
+	_check(f._choosing and f._order.options.size()==10 and not f.search.visible,"10 identical pieces in two pages")
+	_click(f._option_rect(0))
+	_check(f._order.chosen.is_empty() and f._notice.contains("倒地"),"cannot choose a locked piece")
+	_key(KEY_PAGEDOWN)
+	_click(f._option_rect(1))
+	var piece: Dictionary = b.party[4].build._worn[5]
+	_check(f._order.chosen==[piece.uid] and f._order.price==1750,"page two chooses the exact piece")
+	_click(f._option_rect(0))
+	_check(f._order.chosen==[piece.uid],"overlapping approvals do not silently replace an earlier choice")
+	_key(KEY_ESCAPE)
+	_check(not f._choosing and f._order.chosen.is_empty() and f._order.price==2300 and f.search.visible,"escape rolls back draft choices")
+	_click(f.WORN)
+	_click(f._choice_nav(1))
+	_click(f._option_rect(1))
+	_key(KEY_ENTER)
+	_click(f.BUY)
+	_click(f.PACK)
+	_check(_copies(piece)==0 and b.loadout.bag.back().item==107 and b.loadout.gold==0,"consume specified donor and explicitly stow")
+	_check(b.party[4].build.gear[4]==42 and b.party[0].build.gear[4]==42,"other copies untouched")
+	_key(KEY_G)
+	return true

@@ -321,21 +321,22 @@ func _free_slot() -> int:
 	return _ui._data.free_slot(selected)
 
 
-func draw() -> void:
-	var hit := _hit()
+func _header() -> void:
 	_ui.draw_texture_rect(ANVIL, Rect2(116, 58, 52, 52), false)
 	var nearby: bool = _ui._data.at_secret_shop()
 	var title := "购买与合成"
 	var subtitle := "已有材料按全价抵扣"
-	if not _ui.recipient.is_empty():
-		title = "小队商店"
-		subtitle = "共享金币  ·  保护队友装备"
 	if _ui._data.uses_secret_shop:
 		title = "神秘商店" if nearby else "基础商店"
 		subtitle = "所有商品均可购买" if nearby else "材料齐全可随处合成"
 	_ui._label(title, 186, 84, 28, _ui.GOLD if nearby else _ui.PAPER, false, 155, true)
 	_ui._label(subtitle, 337, 85, 16, _ui.JADE if nearby else _ui.MUTED)
 	_ui._wallet()
+
+
+func draw() -> void:
+	var hit := _hit()
+	_header()
 	_ui._button(_ui.SWITCH, "返回背包   C", hit.x == INVENTORY)
 	_ui._button(_ui.EXIT, "返回   B", hit.x == CLOSE)
 	_catalogue(hit)
@@ -348,8 +349,8 @@ func draw() -> void:
 		_recipe(hit)
 	var tip: String = _ui._data.shop_hint + "    ·    点击材料查看配方，右键返回上一级    ·    滚轮翻页"
 	if not _ui.recipient.is_empty():
-		tip = "购买可直接穿戴  ·  勾选材料只会使用当前英雄的装备    ·    右键返回配方    ·    G 关闭"
-	if nearby: tip = "取消勾选「神秘」可查看全部商品    ·    点击材料查看配方，右键返回上一级    ·    滚轮翻页"
+		tip = "点头像或按 F1～F6 切换买家    ·    共享材料优先，穿戴件需勾选    ·    右键返回配方    ·    G 关闭"
+	if _ui._data.at_secret_shop(): tip = "取消勾选「神秘」可查看全部商品    ·    点击材料查看配方，右键返回上一级    ·    滚轮翻页"
 	if hit.x == SECRET_FILTER:
 		tip = "只显示神秘商店专售的物品，以及需要这些材料的装备。已有神秘材料时，可随处补购普通缺件。"
 	if hit.x in [PART, UP, ROW, ITEM]:
@@ -404,6 +405,17 @@ func _toggle(rect: Rect2, label: String, checked: bool, hot: bool) -> void:
 	_ui._label(label, origin.x + 24, origin.y + 7, 15, _ui.JADE if checked else _ui.PAPER)
 
 
+func _owned() -> String:
+	var count: int = _ui._data.gear.count(selected)
+	for piece in _ui._data.bag:
+		if piece.item == selected: count += 1
+	return "持有 %d" % count
+
+
+func _worn_toggle(hit: Vector2i) -> void:
+	_toggle(WORN, "计入已穿戴的材料", _include_worn, hit.x == TOGGLE)
+
+
 func _recipe(hit: Vector2i) -> void:
 	var parts := Items.parts(selected)
 	var tint: Color = _ui.TINT[Items.tier(selected)]
@@ -411,10 +423,7 @@ func _recipe(hit: Vector2i) -> void:
 	_ui._icon(selected, Vector2(711, 191), 58)
 	_ui._label(Items.title(selected), 761, 174, 21, _ui.PAPER, false, 294, true)
 	if not _history.is_empty(): _ui._button(BACK, "上一级", hit.x == PREVIOUS)
-	var count: int = _ui._data.gear.count(selected)
-	for piece in _ui._data.bag:
-		if piece.item == selected: count += 1
-	var detail := "%s    ·    持有 %d" % [_price(selected), count]
+	var detail := "%s    ·    %s" % [_price(selected), _owned()]
 	if Items.active(selected):
 		detail += "    ·    主动"
 		if Items.cost(selected) > 0: detail += "   %d 蓝" % Items.cost(selected)
@@ -436,7 +445,7 @@ func _recipe(hit: Vector2i) -> void:
 		if _free_slot()>=0: info = "可直接装备给%s，或放入共享背包" % _ui.recipient
 		_ui._label(info, 910, 486, 17, _ui.MUTED, true)
 	else:
-		_toggle(WORN, "计入已穿戴的材料" if _ui.recipient.is_empty() else "使用%s的装备" % _ui.recipient, _include_worn, hit.x == TOGGLE)
+		_worn_toggle(hit)
 		if _order.rows.size() > ROWS:
 			_nav(ROW_PAGE, hit)
 			_ui._label("%d/%d" % [_row_page + 1, _pages(_order.rows.size(), ROWS)], 837, 424, 14, _ui.MUTED, true)
@@ -482,6 +491,10 @@ func _nav(kind: int, hit: Vector2i) -> void:
 		_ui._button(_pager(kind, delta), "<" if delta < 0 else ">", hit == Vector2i(kind, delta))
 
 
+func _worn_source(row: Dictionary) -> String:
+	return "第 %d 格" % (row.slot + 1)
+
+
 func _material(rect: Rect2, row: Dictionary, hot: bool) -> void:
 	_ui._frame(rect, _ui.WELL, _ui.JADE if hot else _ui.LINE)
 	var x := rect.position.x
@@ -498,7 +511,7 @@ func _material(rect: Rect2, row: Dictionary, hot: bool) -> void:
 	var source := "背包"
 	var color: Color = _ui.JADE
 	if row.source == "gear":
-		source = "第 %d 格" % (row.slot + 1)
+		source = _worn_source(row)
 		color = _ui.RED
 	elif row.source == "missing":
 		source = "补 %d 金" % Items.price(row.item)
@@ -526,6 +539,8 @@ func _confirmation(hit: Vector2i) -> void:
 	elif _pending_slot>=0:
 		destination = "%s  ·  穿到第 %d 格  [ %s ]  或放入共享背包" % [_ui.recipient,_pending_slot+1,_ui.gear_keys[_pending_slot]]
 	elif not rows.is_empty(): destination = "消耗下列材料，成品放入背包"
+	if not _ui.recipient.is_empty() and _pending.slots.is_empty() and _pending_slot<0:
+		destination = _ui.recipient+"  ·  成品收入共享背包"
 	_ui._label(destination, 640, start + 124, 17, _ui.RED if not _pending.slots.is_empty() else _ui.JADE, true)
 	if rows.is_empty():
 		_ui._icon(selected, Vector2(640, 446), 82)

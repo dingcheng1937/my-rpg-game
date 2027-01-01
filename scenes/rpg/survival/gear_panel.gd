@@ -1,5 +1,6 @@
 extends "res://scenes/hunt/gear_panel.gd"
 ## Keep the active hero, inventory viewer and chest recipient independent.
+const TeamShop = preload("res://scenes/rpg/survival/forge_panel.gd")
 const VIEWER := 30
 const FILTER := 31
 const TABS := ["全部","主动","被动","配方"]
@@ -9,6 +10,10 @@ var _filter := 0
 var _indices: Array[int] = []
 var _recent := -1
 var _before_shop := -1
+
+
+func _init() -> void:
+	super(TeamShop.new())
 
 
 # Six columns in all three views. Split only the gaps at their midpoints.
@@ -85,12 +90,7 @@ func _return_to_bag() -> void:
 func handle_input(event: InputEvent) -> void:
 	if not visible: return
 	if forge.active:
-		var serial: int = _data.stash.serial
 		super(event)
-		if serial!=_data.stash.serial:
-			if not _data.bag.is_empty() and _data.bag.back().uid>serial:
-				get_parent().battle.loot.recent_uid = _data.bag.back().uid
-			get_parent().battle.actors[owner_index].refresh_equipment()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode>=KEY_F1 and event.keycode<=KEY_F6:

@@ -44,7 +44,12 @@ func _purchase() -> void:
 	_check(f._pending_slot==4 and not f._pending.is_empty(),"preview empty passive slot")
 	_key(KEY_F2)
 	game._process(1.0)
-	_check(b.hero==b.party[0] and b.clock==time,"buyer and clock locked")
+	_check(b.hero==b.party[0] and b.clock==time and game.gear.owner_index==1,"changing buyer leaves commander and clock alone")
+	_check(f._pending.is_empty() and f._pending_slot==-1,"changing buyer cancels the unconfirmed purchase")
+	_click(f.EQUIP)
+	_check(l.gold==681 and 42 not in l.gear and 42 not in b.party[1].build.gear,"stale confirmation cannot buy for either hero")
+	_click(f._buyer_rect(0))
+	_click(f.BUY)
 	_click(f.EQUIP)
 	_check(l.gear[4]==42 and l.gold==131 and l.stats.armor==armor+5,"payment and immediate armor")
 	_key(KEY_G)
@@ -67,6 +72,7 @@ func _purchase() -> void:
 	l.gold = 1749
 	_click(f.YES)
 	_check(l.gold==1749 and l.bag==bag and l.gear[4]==42,"quote also checked at payment")
+	_check(f._pending.is_empty() and f._order.price==1750 and f._order.balance==1749,"payment requires a fresh confirmation but retains valid material choices")
 	l.gold = 1750
 	_click(f.BUY)
 	_click(f.YES)
