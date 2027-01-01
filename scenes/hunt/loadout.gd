@@ -254,6 +254,10 @@ func assign_skill(id: int, slot: int, resting: bool) -> bool:
 
 
 func stats_for(slots: Array) -> Dictionary:
+	return stats_with(slots,boost)
+
+
+func stats_with(slots: Array, effects: Dictionary) -> Dictionary:
 	var bonus := (2 if level >= 15 else 0) + maxi(level - 16, 0) * 2
 	var a := {
 		"str": floori(base.str + base.str_gain * (level - 1)) + bonus,
@@ -266,7 +270,7 @@ func stats_for(slots: Array) -> Dictionary:
 	}
 	# Apply conditional passives to the proposed loadout too, so removing a
 	# broken pair of boots cannot leave a negative regeneration bonus behind.
-	var flutter: bool = boost.get("flutter",false)
+	var flutter: bool = effects.get("flutter",false)
 	for id in slots:
 		if id < 0: continue
 		var mods := Items.mods(id)
@@ -276,7 +280,7 @@ func stats_for(slots: Array) -> Dictionary:
 			if key == "block":
 				value = 40.0 if id in [147,158] else 20.0
 				if not melee: value *= 0.5
-			if id == 79 and boost.get("broken_boots",false):
+			if id == 79 and effects.get("broken_boots",false):
 				if key == "speed": value -= 25
 				if key == "hp_regen": continue
 			if id == 141 and key == "evasion" and flutter:
@@ -287,7 +291,7 @@ func stats_for(slots: Array) -> Dictionary:
 				"evasion": a.evasion = 1.0 - (1.0-a.evasion)*(1.0-value)
 				"magic_resist": a.resistance = 1.0 - (1.0-a.resistance)*(1.0-value)
 				_: a[key] += value
-	for group in [boost,supply_bonus]:
+	for group in [effects,supply_bonus]:
 		for key in group:
 			if a.has(key): a[key] += group[key]
 	if 152 in slots: a.dmg += 0.15*(base.dmg+a[base.primary])

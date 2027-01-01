@@ -146,6 +146,16 @@ func end_delivery(interrupted := false) -> void:
 	project_order()
 
 
+func preview_slot(slot: int, id: int, toggled := false) -> Dictionary:
+	var slots: Array = loadout.gear.duplicate()
+	slots[slot] = id
+	var armlet := false
+	for i in slots.size():
+		if slots[i]==161 and (toggled if i==slot else loadout._worn[i].get("toggle",false)):
+			armlet = true
+	return loadout.stats_with(slots,item_effects.modifiers_at(clock,armlet))
+
+
 func refresh_equipment() -> void:
 	for piece: Dictionary in loadout._worn:
 		if piece.is_empty(): continue

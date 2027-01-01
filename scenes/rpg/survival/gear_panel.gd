@@ -1,6 +1,14 @@
 extends "res://scenes/hunt/gear_panel.gd"
 ## Keep the active hero, inventory viewer and chest recipient independent.
+const VIEWER := 30
+const FILTER := 31
+const TABS := ["全部","主动","被动","配方"]
+
 var owner_index := -1
+var _filter := 0
+var _indices: Array[int] = []
+var _recent := -1
+var _before_shop := -1
 
 
 func view_member(index: int) -> void:
@@ -16,13 +24,162 @@ func _wearer() -> String:
 	return b.Loot.label(b.party[owner_index])
 
 
+func _read_only() -> bool:
+	return get_parent().battle.party[owner_index].hp<=0
+
+
+func _switch_member(index: int) -> void:
+	if index<0 or index>=get_parent().battle.party.size(): return
+	_reset()
+	_notice = ""
+	view_member(index)
+	queue_redraw()
+
+
+func open_inventory(loadout) -> void:
+	super(loadout)
+	_reindex(true)
+
+
+func _browse() -> void:
+	if _read_only(): return
+	_before_shop = _data.stash.serial
+	super()
+
+
+func _return_to_bag() -> void:
+	var uid: int = get_parent().battle.loot.recent_uid
+	_reindex(uid>_before_shop)
+	super()
+
+
 func handle_input(event: InputEvent) -> void:
 	if not visible: return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
-		if not _offers.is_empty() and _pressed==EMPTY and _drag==EMPTY:
-			_finish()
+	if forge.active:
+		var serial: int = _data.stash.serial
+		super(event)
+		if serial!=_data.stash.serial:
+			if not _data.bag.is_empty() and _data.bag.back().uid>serial:
+				get_parent().battle.loot.recent_uid = _data.bag.back().uid
+			get_parent().battle.actors[owner_index].refresh_equipment()
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if not _offers.is_empty():
+			if event.keycode==KEY_ESCAPE and _pressed==EMPTY and _drag==EMPTY:
+				_finish()
+				return
+		elif event.keycode>=KEY_F1 and event.keycode<=KEY_F6:
+			_switch_member(event.keycode-KEY_F1)
 			return
 	super(event)
+	# Inspect a fallen member's equipment without starting a drag or selection.
+	if visible and _offers.is_empty() and _read_only() and _pressed.x in [GEAR,BAG]:
+		_pressed = EMPTY
+	if event is InputEventMouseMotion and _selected.x==BAG and _hit().x==GEAR:
+		_notice = ""
+
+
+func _member_rect(i: int) -> Rect2:
+	return Rect2(103,181+i*71,132,64)
+
+
+func _gear_rect(i: int) -> Rect2:
+	if not _offers.is_empty(): return super(i)
+	return Rect2(246+i*75,195,67,76)
+
+
+func _bag_rect(i: int) -> Rect2:
+	return Rect2(246+i%6*75,339+floori(i/6.0)*88,67,80)
+
+
+func _tab_rect(i: int) -> Rect2:
+	return Rect2(363+i*46,294,43,32)
+
+
+func _page_button(delta: int) -> Rect2:
+	return Rect2(553 if delta<0 else 653,294,37,32)
+
+
+func _pages() -> int:
+	return maxi(1,ceili(_indices.size()/float(PER_PAGE)))
+
+
+# Filtering only changes this view. Every action uses an absolute bag index.
+func _reindex(locate := false) -> void:
+	if locate: _filter = 0
+	var recent: int = get_parent().battle.loot.recent_uid
+	_indices.clear()
+	_recent = -1
+	for i in _data.bag.size():
+		var piece: Dictionary = _data.bag[i]
+		if piece.uid==recent: _recent = i
+		if _filter!=0:
+			var kind := 1 if Items.active(piece.item) else (3 if _material_only(piece.item) else 2)
+			if kind!=_filter: continue
+		_indices.append(i)
+	if locate and _recent>=0: _page = floori(_recent/float(PER_PAGE))
+	_page = mini(_page,_pages()-1)
+
+
+func _cell(offset: int) -> Vector2i:
+	var pos := _page*PER_PAGE+offset
+	var index: int = _indices[pos] if pos<_indices.size() else _data.bag.size()+offset
+	return Vector2i(BAG,index)
+
+
+func _hit() -> Vector2i:
+	if forge.active: return EMPTY
+	if _confirm or not _offers.is_empty(): return super()
+	for i in get_parent().battle.party.size():
+		if _member_rect(i).has_point(_cursor): return Vector2i(VIEWER,i)
+	if _cursor.x<246: return EMPTY
+	for i in TABS.size():
+		if _tab_rect(i).has_point(_cursor): return Vector2i(FILTER,i)
+	var hit := super()
+	if hit.x==BROWSE and _read_only(): return EMPTY
+	if hit.x==BAG and hit.y>=0: return _cell(hit.y%PER_PAGE)
+	return hit
+
+
+func _click(hit: Vector2i) -> void:
+	if not _offers.is_empty():
+		super(hit)
+		return
+	match hit.x:
+		VIEWER: _switch_member(hit.y)
+		FILTER:
+			_reset()
+			_filter = hit.y
+			_page = 0
+			_reindex()
+		_:
+			if _read_only() and hit.x not in [CLOSE,PAGE]: return
+			super(hit)
+			if hit.x==ACCEPT:
+				get_parent().battle.actors[owner_index].refresh_equipment()
+				_reindex()
+
+
+func _drop(source: Vector2i, target: Vector2i) -> void:
+	if not _offers.is_empty():
+		super(source,target)
+		return
+	if _read_only() or target.x not in [GEAR,BAG] or source==target: return
+	var gear := source if source.x==GEAR else target
+	var bag := source if source.x==BAG else target
+	var previous := -1
+	if gear.x==GEAR and bag.x==BAG:
+		if _item(bag)>=0 and _material_only(_item(bag)):
+			_notice = "配方卷轴只能存入共享背包，点「看配方」查看合成"
+			return
+		previous = _data._worn[gear.y].get("uid",-1)
+	super(source,target)
+	if _notice.is_empty(): return
+	if gear.x==GEAR: get_parent().battle.actors[owner_index].refresh_equipment()
+	if previous>=0:
+		get_parent().battle.loot.recent_uid = previous
+		if _data.gear[gear.y]>=0: _notice += "    ·    旧物已回原背包格"
+	_reindex(previous>=0)
 
 
 func _take(index: int, slot := -2) -> void:
@@ -79,10 +236,120 @@ func _rewards(hot: Vector2i) -> void:
 	_note(help)
 
 
+func _button(r: Rect2, text: String, hot: bool, primary := false, enabled := true) -> void:
+	if r==SWITCH and _read_only():
+		super(r,"倒地  ·  只读",false,false,false)
+	else:
+		super(r,text,hot,primary,enabled)
+
+
+func _inventory(hot: Vector2i) -> void:
+	var b = get_parent().battle
+	var locked := _read_only()
+	_label("小队",110,157,18,PAPER,false,93,true)
+	var keys := "F1" if b.party.size()==1 else "F1–F%d" % b.party.size()
+	_label(keys,207,157,13,MUTED,true,45)
+	for i in b.party.size():
+		var h: Dictionary = b.party[i]
+		var r := _member_rect(i)
+		var at := r.position
+		var current: bool = i==owner_index
+		var focus := hot==Vector2i(VIEWER,i)
+		_frame(r,Color("204540") if current or focus else WELL,GOLD if current else (JADE if focus else LINE))
+		var tint := Color.WHITE if h.hp>0 else Color("819598")
+		draw_texture_rect(h.build.portrait_override(),Rect2(at+Vector2(6,10),Vector2(44,44)),false,tint)
+		_label(b.Loot.label(h),at.x+56,at.y+20,15,GOLD if current else PAPER,false,71,true)
+		var occupied: int = 6-h.build.gear.count(-1)
+		_label(("%d / 6" % occupied) if h.hp>0 else "倒地  %d/6" % occupied,at.x+56,at.y+44,14,MUTED if h.hp>0 else RED,false,70)
+	_label(_wearer()+"  ·  随身装备",246,157,20,GOLD,false,306,true)
+	_label("倒地只读" if locked else "穿戴后生效",631,157,15,RED if locked else MUTED,true,116)
+	for i in 6: _slot(Vector2i(GEAR,i),_gear_rect(i),hot)
+	_label("共享背包  %d" % _data.bag.size(),246,310,17,PAPER,false,112,true)
+	for i in TABS.size():
+		_button(_tab_rect(i),TABS[i],hot==Vector2i(FILTER,i),i==_filter)
+	for d in [-1,1]:
+		var enabled: bool = _page+d>=0 and _page+d<_pages()
+		_button(_page_button(d),"‹" if d<0 else "›",enabled and hot==Vector2i(PAGE,d),false,enabled)
+	_label("%d / %d" % [_page+1,_pages()],622,310,15,MUTED,true,57)
+	for i in PER_PAGE:
+		var cell := _cell(i)
+		var rect := _bag_rect(i)
+		_slot(cell,rect,hot)
+		if cell.y==_recent:
+			draw_rect(rect.grow(2),GOLD,false,2)
+			draw_rect(Rect2(rect.position,Vector2(22,21)),GOLD)
+			_label("新",rect.position.x+11,rect.position.y+10,14,INK,true,20,true)
+	if _indices.is_empty():
+		_frame(Rect2(292,441,350,51),PANEL,LINE)
+		_label("背包为空，领取战利品后可在这里整理" if _filter==0 else "没有这类物品",467,466,16,MUTED,true,320)
+	_details(hot)
+	var help := "点头像切换队员    ·    拖动换位或卸下    ·    点背包物品再点装备格穿戴    ·    滚轮翻页"
+	var ref := _drag if _drag!=EMPTY else _selected
+	if locked: help = "倒地队员只能查看    ·    点击存活队员的头像可继续整理或合成"
+	elif ref.x==BAG and hot.x==GEAR:
+		help = _change_text(_item(ref),hot.y,ref.y)
+	elif _drag.x==GEAR and hot.x==BAG and _item(hot)>=0:
+		help = "换上%s    ·    " % Items.title(_item(hot))+_change_text(_item(hot),_drag.y,hot.y)
+	elif _drag!=EMPTY:
+		help = "松手完成移动    ·    拖到背包空白处卸下    ·    右键或 Esc 取消"
+	elif _selected.x==BAG:
+		help = "仅用于合成，不能穿戴" if _material_only(_item(ref)) else "点装备格穿戴，换下的物品回到原背包格    ·    右键取消选择"
+	_note(help)
+
+
+func _description(ref: Vector2i) -> String:
+	var piece: Dictionary = _data._worn[ref.y] if ref.x==GEAR else _data.bag[ref.y]
+	var text := super(ref)
+	var cd: float = _data.item_cd(ref.y) if ref.x==GEAR else piece.cd
+	if piece.has("toggle"): text = ("已开启  " if piece.toggle else "已关闭  ")+text
+	if piece.charges>0 and piece.item!=_data.Shop.DRUM: text = "剩余 %d 次  " % piece.charges+text
+	if cd>0: text = "冷却 %.1f 秒  " % cd+text
+	return text
+
+
+func _comparison(ref: Vector2i, hot: Vector2i) -> Dictionary:
+	var view := {"heading":_wearer()+"  ·  当前属性","stats":_data.stats}
+	var id := _item(ref)
+	if id<0 or _read_only(): return view
+	var slot := ref.y
+	var bag := ref.y
+	if ref.x==GEAR:
+		if _drag!=EMPTY and hot.x!=BAG: return view
+		id = _item(hot) if _drag!=EMPTY else -1
+		bag = hot.y
+	else:
+		slot = hot.y if hot.x==GEAR else _data.free_slot(id)
+	if id>=0 and _material_only(id):
+		view.heading = "配方卷轴只能存入共享背包"
+	elif slot<0:
+		view.heading = _wearer()+" 六格已满，指向要替换的格子"
+	else:
+		view.stats = _preview(id,slot,bag)
+		var old: int = _data.gear[slot]
+		var action := "卸下后" if id<0 else "穿戴后"
+		if old>=0 and id>=0: action = "替换%s，旧物回背包原格" % Items.title(old)
+		view.heading = "%s  ·  %s 格  ·  %s" % [_wearer(),gear_keys[slot],action]
+	return view
+
+
+func _preview(id: int, slot: int, bag: int) -> Dictionary:
+	var toggled: bool = id==161 and bag>=0 and _data.bag[bag].get("toggle",false)
+	return get_parent().battle.actors[owner_index].preview_slot(slot,id,toggled)
+
+
 func _replacement(id: int, slot: int) -> String:
+	return _change_text(id,slot,-1)
+
+
+func _change_text(id: int, slot: int, bag: int) -> String:
 	if _material_only(id): return "配方卷轴只能存入共享背包"
+	var old: int = _data.gear[slot]
 	var text := "%s  ·  %s 格    " % [_wearer(),gear_keys[slot]]
-	text += super(id,slot)
-	if _data.gear[slot]>=0:
+	text += "穿戴"+Items.title(id) if old<0 else "替换"+Items.title(old)
+	var preview := _preview(id,slot,bag)
+	for pair in ATTRS:
+		var delta: float = preview[pair[0]]-_data.stats[pair[0]]
+		if absf(delta)>=0.005: text += "    %s %s" % [pair[1],_signed(delta)]
+	if old>=0:
 		text += "    ·    旧物入包" if not _offers.is_empty() else "    ·    旧物回到原背包格"
 	return text

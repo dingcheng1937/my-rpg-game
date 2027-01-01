@@ -463,8 +463,6 @@ func _details(hot: Vector2i) -> void:
 	var ref := _drag if _drag != EMPTY else _selected
 	if ref == EMPTY and _item(hot) >= 0: ref = hot
 	var id := _item(ref)
-	var preview: Dictionary = _data.stats
-	var heading := "当前属性"
 	if id < 0:
 		var portrait: Texture2D = _data.portrait_override()
 		if not portrait: portrait = Ranger.PORTRAIT if _data.ranger else (WARDEN if _data.melee else MAGE)
@@ -482,24 +480,10 @@ func _details(hot: Vector2i) -> void:
 		_label(kind + ("  ·  第 %d 格" % (ref.y + 1) if ref.x == GEAR else "  ·  背包"), 861, 225, 16, tint)
 		if _can_refill(): _button(REFILL_BUTTON, "补充次数", hot.x == REFILL)
 		_lines(_description(ref), 950, 291, 16, PAPER, 386, 3)
-		var slots: Array = _data.gear.duplicate()
-		if ref.x == GEAR:
-			if _drag != EMPTY and hot.x == BAG and _item(hot) >= 0:
-				heading = "换上%s后" % Items.title(_item(hot))
-				slots[ref.y] = _item(hot)
-			elif _drag == EMPTY or hot.x == BAG:
-				heading = "卸下后"
-				slots[ref.y] = -1
-		else:
-			var slot: int = hot.y if hot.x == GEAR else _data.free_slot(id)
-			if slot >= 0:
-				heading = "穿戴到第 %d 格后" % (slot + 1)
-				slots[slot] = id
-			elif _material_only(id): heading = "配方卷轴，拖到装备格也可穿戴"
-			else: heading = "装备已满，指向替换格预览"
-		preview = _data.stats_for(slots)
+	var comparison := _comparison(ref,hot)
+	var preview: Dictionary = comparison.stats
 	_rule(760, 335, 378)
-	_label(heading, 760, 360, 16, GOLD, false, 380, true)
+	_label(comparison.heading, 760, 360, 16, GOLD, false, 380, true)
 	for i in ATTRS.size():
 		var x := 760 + (i % 2) * 200
 		var y := 396 + floori(i / 2.0) * 36
@@ -520,6 +504,28 @@ func _details(hot: Vector2i) -> void:
 		if bag: _button(TRADE, "回收换药", hot.x == SALVAGE)
 		if _refund() > 0: _button(SELL_BUTTON, "出售  %d 金" % _refund(), hot.x == SELL)
 		else: _label("不可出售", 1071, 567, 16, MUTED, true)
+
+
+func _comparison(ref: Vector2i, hot: Vector2i) -> Dictionary:
+	var id := _item(ref)
+	var heading := "当前属性"
+	if id < 0: return {"heading":heading,"stats":_data.stats}
+	var slots: Array = _data.gear.duplicate()
+	if ref.x == GEAR:
+		if _drag != EMPTY and hot.x == BAG and _item(hot) >= 0:
+			heading = "换上%s后" % Items.title(_item(hot))
+			slots[ref.y] = _item(hot)
+		elif _drag == EMPTY or hot.x == BAG:
+			heading = "卸下后"
+			slots[ref.y] = -1
+	else:
+		var slot: int = hot.y if hot.x == GEAR else _data.free_slot(id)
+		if slot >= 0:
+			heading = "穿戴到第 %d 格后" % (slot + 1)
+			slots[slot] = id
+		elif _material_only(id): heading = "配方卷轴，拖到装备格也可穿戴"
+		else: heading = "装备已满，指向替换格预览"
+	return {"heading":heading,"stats":_data.stats_for(slots)}
 
 
 func _refund() -> int:

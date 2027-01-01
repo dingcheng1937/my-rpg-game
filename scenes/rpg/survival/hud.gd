@@ -568,7 +568,7 @@ func _prompt(b) -> void:
 			_tip(Items.title(id)+"    ·    右键拿起",l.item_description(id),info,GOLD)
 			return
 		if _hover(_quick(i)):
-			hint = ["共享背包  ·  穿戴给当前主控","为%s购买装备  ·  可用金币补齐缺件" % b.hero.name,"查看已学技能  ·  脱战后可换槽","只取主控可及的高亮目标  ·  右键箱名或物品走近","为主控恢复生命","为主控恢复法力"][i]
+			hint = ["暂停整理全队装备  ·  点头像切换队员，编队不变","为%s购买装备  ·  可用金币补齐缺件" % b.hero.name,"查看已学技能  ·  脱战后可换槽","只取主控可及的高亮目标  ·  右键箱名或物品走近","为主控恢复生命","为主控恢复法力"][i]
 	if game.aim_slot<0 and not game.attack_aim and game.field.hover_id>0 and action_at(game.cursor).is_empty():
 		var foe: Dictionary = b.enemy(game.field.hover_id)
 		if not foe.is_empty() and foe.hp>0 and b.visible_at(foe.pos):

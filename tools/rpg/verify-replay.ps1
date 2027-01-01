@@ -55,7 +55,7 @@ if ($full -notmatch 'Replay use [\d.]+ 火女 104 ' -or
 Write-Output $Matches[0]
 
 # At the same instant, stow the fifth item before hitting its hotkey.
-$stow = Invoke-Playback 'stow' ($tape.Substring(0,$tape.IndexOf('1638 F1 N')) + '1638 F1 B l547,238 l804,567 B N')
+$stow = Invoke-Playback 'stow' ($tape.Substring(0,$tape.IndexOf('1638 F1 N')) + '1638 F1 B l579,233 l804,567 B N')
 if ($full -notmatch 'Replay use [\d.]+ 铁誓卫士 107 team_hp=(\d+)') { throw 'Mekansm was not activated' }
 $with = [int]$Matches[1]
 if (!$stow.Contains('Replay gear 铁誓卫士 [-1, -1, 36, 18, -1, 48]') -or $stow.Contains('Replay use ') -or

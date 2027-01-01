@@ -202,7 +202,6 @@ func _refresh(b) -> void:
 	h.item_hidden = 66 in _buffs or 117 in _buffs
 	h.item_disarm = 69 in _buffs or h.get("item_teleport",0.0)>b.clock
 	h.item_cyclone = 104 in _buffs
-	var mods := {}
 	var old_armlet := _armlet
 	_armlet = false
 	_sharing = false
@@ -212,20 +211,7 @@ func _refresh(b) -> void:
 			85,186: _sharing = _sharing or piece.get("toggle",true)
 			134: _radiance = _radiance or piece.get("toggle",true)
 			161: _armlet = _armlet or piece.get("toggle",false)
-	if _armlet: mods = {"str":25,"dmg":31,"ias":10}
-	if 77 in _buffs: mods.speed_pct = 0.16
-	if 117 in _buffs: mods.speed_pct = mods.get("speed_pct",0.0)+0.2
-	if 102 in _buffs:
-		mods.speed_pct = mods.get("speed_pct",0.0)+0.30
-		mods.ias = mods.get("ias",0)+100
-	if 141 in _buffs:
-		mods.speed_pct = mods.get("speed_pct",0.0)+0.20
-		mods.flutter = true
-	if b.clock < maxf(_last_damage,_last_attack)+13: mods.broken_boots = true
-	if 176 in _buffs: mods.mp = 150
-	if 83 in _buffs or 107 in _buffs: mods.armor = 2
-	if 158 in _buffs: mods.armor = mods.get("armor",0)+2
-	if 142 in _buffs: mods.armor = mods.get("armor",0)-7
+	var mods := modifiers_at(b.clock,_armlet)
 	if mods == l.boost: return
 	var hp: float = h.hp
 	var mp: float = h.mp
@@ -235,6 +221,26 @@ func _refresh(b) -> void:
 	if hp > 0 and old_armlet != _armlet:
 		h.hp = clampf(hp+(475 if _armlet else -475),1,h.max_hp)
 	h.mp = minf(mp,h.max_mp)
+
+
+# The inventory can evaluate a proposed toggle without changing the wearer.
+func modifiers_at(clock: float, armlet: bool) -> Dictionary:
+	var mods := {}
+	if armlet: mods = {"str":25,"dmg":31,"ias":10}
+	if 77 in _buffs: mods.speed_pct = 0.16
+	if 117 in _buffs: mods.speed_pct = mods.get("speed_pct",0.0)+0.2
+	if 102 in _buffs:
+		mods.speed_pct = mods.get("speed_pct",0.0)+0.30
+		mods.ias = mods.get("ias",0)+100
+	if 141 in _buffs:
+		mods.speed_pct = mods.get("speed_pct",0.0)+0.20
+		mods.flutter = true
+	if clock < maxf(_last_damage,_last_attack)+13: mods.broken_boots = true
+	if 176 in _buffs: mods.mp = 150
+	if 83 in _buffs or 107 in _buffs: mods.armor = 2
+	if 158 in _buffs: mods.armor = mods.get("armor",0)+2
+	if 142 in _buffs: mods.armor = mods.get("armor",0)-7
+	return mods
 
 
 func tick(b,dt: float) -> void:

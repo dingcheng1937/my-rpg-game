@@ -436,7 +436,7 @@ func _recipe(hit: Vector2i) -> void:
 		if _free_slot()>=0: info = "可直接装备给%s，或放入共享背包" % _ui.recipient
 		_ui._label(info, 910, 486, 17, _ui.MUTED, true)
 	else:
-		_toggle(WORN, "计入已穿戴的材料" if _ui.recipient.is_empty() else "使用主控穿戴的材料", _include_worn, hit.x == TOGGLE)
+		_toggle(WORN, "计入已穿戴的材料" if _ui.recipient.is_empty() else "使用%s的装备" % _ui.recipient, _include_worn, hit.x == TOGGLE)
 		if _order.rows.size() > ROWS:
 			_nav(ROW_PAGE, hit)
 			_ui._label("%d/%d" % [_row_page + 1, _pages(_order.rows.size(), ROWS)], 837, 424, 14, _ui.MUTED, true)
