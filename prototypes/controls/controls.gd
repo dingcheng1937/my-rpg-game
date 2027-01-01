@@ -49,6 +49,21 @@ func _restart(count: int) -> void:
 	hud.hint("")
 
 
+func _collision_demo() -> void:
+	_restart(3)
+	var spots := [Course.START, Course.PASS, Course.START.lerp(Course.PASS, 0.5)]
+	for u in squad.units:
+		u.pos = spots[u.id]
+		u.goal = u.pos
+	squad.units[1].team = 1
+	squad.units[1].dir = Vector2.LEFT
+	selected.assign([0])
+	# The first leg runs straight through an ally. The second meets the opponent.
+	squad.move(selected, Course.START.lerp(Course.PASS, 0.7), false)
+	squad.move(selected, Course.EAST, true)
+	hud.hint("穿过队友，绕开红圈对手    F4 重播    R 恢复", 4.0)
+
+
 func _pan(origin: Vector2) -> void:
 	camera = origin.clamp(Vector2.ZERO, Course.SIZE - VIEW / zoom)
 	world.scale = Vector2.ONE * zoom
@@ -123,6 +138,7 @@ func _key(event: InputEventKey) -> void:
 		KEY_SPACE: _focus_selection()
 		KEY_R: _restart(squad.units.size())
 		KEY_F1, KEY_F2, KEY_F3: _restart(SIZES[key - KEY_F1])
+		KEY_F4: _collision_demo()
 		KEY_A:
 			if event.ctrl_pressed: selected.assign(range(squad.units.size()))
 		KEY_ESCAPE:

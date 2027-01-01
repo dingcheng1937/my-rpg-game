@@ -76,6 +76,7 @@ func _unit(u: Dictionary, active: bool, hover: bool) -> void:
 	draw_set_transform(p, 0, Vector2(1, 0.43))
 	draw_circle(Vector2.ZERO, 20, Color("142d36a6"))
 	draw_set_transform(Vector2.ZERO)
+	if u.team != 0: _ring(p, 26 if active or hover else 21, Color("ff705a"), 3)
 	if active or hover:
 		var color := Color.WHITE if hover else MINT
 		_ring(p, 21, color, 3)

@@ -160,6 +160,24 @@ func _run() -> void:
 	game.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	_ticks(8)
 	_check(not game.boxing and game.camera == origin, "focus loss clears drag and held camera keys")
+	_key(KEY_F4)
+	_ticks(44)
+	_check(game.selected == [0] and s.units[0].pos.distance_to(s.units[2].pos) < 2, "F4 passes straight through a teammate")
+	_ticks(31)
+	await _capture("collision")
+	var closest := INF
+	for tick in 130:
+		_ticks(1)
+		closest = minf(closest, s.units[0].pos.distance_to(s.units[1].pos))
+	_check(closest >= Course.CONTACT - 0.01 and closest < 36 and s.units[0].pos == Course.EAST, "F4 takes a clear route past the opponent")
+	_key(KEY_F4)
+	_ticks(44)
+	_key(KEY_S)
+	stopped = s.units[0].pos
+	_ticks(20)
+	_check(s.units[0].pos == stopped and s.queue.plans_for(0).is_empty(), "emergency stop stays exact even during a crossing")
+	_key(KEY_R)
+	_check(game.selected.size() == 3 and s.units.all(func(u): return u.team == 0), "R restores an all-friendly squad")
 	game.queue_free()
 	await process_frame
 	print("Controls input: %d checks, %d failures" % [checks, failures])

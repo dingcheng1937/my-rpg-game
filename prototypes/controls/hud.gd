@@ -39,9 +39,9 @@ func button_at(point: Vector2) -> String:
 	return ""
 
 
-func hint(text: String) -> void:
+func hint(text: String, duration := 1.4) -> void:
 	_message = text
-	_remaining = 1.4
+	_remaining = duration
 
 
 func _process(delta: float) -> void:
@@ -111,7 +111,8 @@ func _draw() -> void:
 	_key(959, "滚轮", "缩放")
 	_key(1071, "空格", "定位队员")
 	var label := _message if _remaining > 0 else ""
-	if hover == "all": label = "全选队员    Ctrl + A"
+	if TITLE.has_point(game.pointer): label = "F4    演示队友通行和敌我阻挡"
+	elif hover == "all": label = "全选队员    Ctrl + A"
 	elif hover == "reset": label = "重置队形和镜头"
 	elif hover != "": label = "重置为 %s 人小队" % hover
 	if label != "":
