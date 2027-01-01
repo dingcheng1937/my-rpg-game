@@ -1,6 +1,6 @@
 #requires -Version 7.0
 param(
-    [Parameter(Mandatory)] [ValidateSet('controls', 'combat', 'skills', 'enemies')] [string] $Lab,
+    [Parameter(Mandatory)] [ValidateSet('controls', 'combat', 'skills', 'enemies', 'expedition')] [string] $Lab,
     [string] $Godot = 'D:\SOFTWARE\Godot_v4.8-stable_win64_console.exe',
     [switch] $ExportWindows,
     [switch] $KeepStage
@@ -11,12 +11,16 @@ $root = (Resolve-Path -LiteralPath "$PSScriptRoot/..").Path
 $cache = Join-Path $root '.godot'
 $work = Join-Path $cache ("$Lab-" + [guid]::NewGuid().ToString('N'))
 $project = Join-Path $work 'project'
-$app = @{ controls='ControlsLab'; combat='CombatLab'; skills='SkillsLab'; enemies='EnemiesLab' }[$Lab]
+$app = @{
+    controls='ControlsLab'; combat='CombatLab'; skills='SkillsLab'; enemies='EnemiesLab'
+    expedition='SongfengExpedition'
+}[$Lab]
 $ready = @{
     controls='ControlsLab ready 3'
     combat='CombatLab ready 弓手 木桩'
     skills='SkillsLab ready 弓手 铁索飞钩'
     enemies='EnemiesLab ready 弓手 冲锋兵'
+    expedition='Expedition ready 松风远征'
 }[$Lab]
 $entry = "prototypes/$Lab/$Lab.tscn"
 $tests = Get-ChildItem -LiteralPath "$PSScriptRoot/$Lab/tests" -Filter '*_test.gd' -File
@@ -31,10 +35,11 @@ while ($pending.Count) {
     $file = $pending.Dequeue()
     if (!$seen.Add($file)) { continue }
     $shared = $file -cmatch '^(prototypes/controls/[\w/]+\.(gd|tscn)|scenes/(rpg/tactics/(formation|command_queue)|hunt/terrain|wave_trial/arena)\.gd|Sprites/[\w/]+\.png)$'
-    $combat = $Lab -in 'combat','skills','enemies' -and $file -cmatch '^(prototypes/combat/[\w/]+\.(gd|tscn)|combat/core\.gd|Audio/Sounds/[\w& /]+\.wav)$'
-    $skills = $Lab -in 'skills','enemies' -and $file -cmatch '^prototypes/skills/[\w/]+\.(gd|tscn)$'
-    $enemies = $Lab -eq 'enemies' -and $file -cmatch '^prototypes/enemies/[\w/]+\.(gd|tscn)$'
-    if (!$shared -and !$combat -and !$skills -and !$enemies) { throw "Unexpected $Lab dependency: $file" }
+    $combat = $Lab -in 'combat','skills','enemies','expedition' -and $file -cmatch '^(prototypes/combat/[\w/]+\.(gd|tscn)|combat/core\.gd|Audio/Sounds/[\w& /]+\.wav)$'
+    $skills = $Lab -in 'skills','enemies','expedition' -and $file -cmatch '^prototypes/skills/[\w/]+\.(gd|tscn)$'
+    $enemies = $Lab -in 'enemies','expedition' -and $file -cmatch '^prototypes/enemies/[\w/]+\.(gd|tscn)$'
+    $expedition = $Lab -eq 'expedition' -and $file -cmatch '^(prototypes/expedition/[\w/]+\.(gd|tscn)|Sprites/Ui/Skill Icon/[\w& /]+\.png)$'
+    if (!$shared -and !$combat -and !$skills -and !$enemies -and !$expedition) { throw "Unexpected $Lab dependency: $file" }
     $target = Join-Path $project $file
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
     [IO.File]::Copy((Join-Path $root $file), $target)
@@ -72,7 +77,7 @@ function Invoke-LabCheck([string] $name, [string[]] $options, [string] $expected
     $log = Join-Path $work "$name.log"
     $output = & $Godot --headless --path $project --log-file $log @options 2>&1
     Assert-LabLog $log $LASTEXITCODE $expected
-    $output | Where-Object { $_ -match '^(Combat|Controls|Skills|Enemies) .+ checks,' }
+    $output | Where-Object { $_ -match '^(Combat|Controls|Skills|Enemies|Expedition) .+ checks,' }
 }
 
 Invoke-LabCheck 'import' @('--import')
