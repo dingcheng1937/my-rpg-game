@@ -21,6 +21,7 @@ func _ticks(count: int) -> void:
 func _initialize() -> void:
 	_timing()
 	_melee()
+	_follow_swing()
 	_kiting()
 	_orders()
 	_sight()
@@ -89,6 +90,28 @@ func _melee() -> void:
 	b.move([0], start, false)
 	_ticks(18)
 	_check(u.pos.x < post.pos.x - Battle.BLADE.reach and b.hits == 2, "back away during melee recovery")
+
+
+func _follow_swing() -> void:
+	b.start(Battle.Drill.DUMMY, false)
+	var u := b.units[0]
+	var post := b.units[1]
+	post.pos = u.pos + Vector2.RIGHT * Battle.BLADE.reach
+	b.attack([0], 1)
+	var legal := true
+	# Move the target at raider speed after each windup tick.
+	for i in 9:
+		if i > 0: post.pos += Vector2.RIGHT * Battle.CHASE_SPEED * DT
+		var before: Vector2 = u.pos
+		_ticks(1)
+		if u.pos.distance_to(before) > Battle.SPEED * DT + 0.001: legal = false
+		if i < 8 and b.hits != 0: legal = false
+	_check(legal and b.hits == 1 and b.cancels == 0, "follow a moving target at normal speed and strike on tick nine")
+	_check(u.pos.distance_to(post.pos) <= Battle.BLADE.reach, "following a swing never extends melee reach")
+	_ticks(38)
+	post.pos += Vector2.RIGHT * 12
+	_ticks(1)
+	_check(b.hits == 1 and b.cancels == 1 and u.windup == 0, "a target beyond one step still escapes the swing")
 
 
 func _kiting() -> void:

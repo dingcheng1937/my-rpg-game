@@ -65,6 +65,24 @@ func _capture(label: String) -> void:
 	_check(img.save_png("res://.godot/combat-%s.png" % label) == OK, "capture " + label)
 
 
+func _circle_with_one_sword() -> void:
+	_key(KEY_F3)
+	_click(_unit(3), MOUSE_BUTTON_RIGHT)
+	_ticks(35)
+	_key(KEY_3)
+	var b = game.battle
+	var sword: Dictionary = b.units[1]
+	var only_runner := true
+	# Lead the focused raider around the court with the lower swordsman.
+	for i in 22:
+		var point := Vector2(640, 360) + Vector2.from_angle(2.0 - i * PI / 7) * 160
+		_click(point, MOUSE_BUTTON_RIGHT)
+		if game.selected != [2] or b.units[2].intent != "move": only_runner = false
+		_ticks(20)
+	_check(only_runner and b.units[2].distance > 1000, "single swordsman leads a moving target around the court")
+	_check(sword.shots >= 8 and b.cancels == 0, "other swordsman keeps striking instead of restarting every swing")
+
+
 func _run() -> void:
 	game = Scene.instantiate()
 	root.add_child(game)
@@ -183,6 +201,7 @@ func _run() -> void:
 	_check(game.muted, "mute")
 	_click(Vector2(1124, 42))
 	_check(not game.muted, "unmute")
+	_circle_with_one_sword()
 	_key(KEY_F2)
 	_key(KEY_F1)
 	_check(b.drill == 0 and not b.started and game.groups.is_empty() and b.hits == 0, "back to a fresh dummy")

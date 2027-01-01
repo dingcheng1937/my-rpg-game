@@ -203,12 +203,14 @@ func _act(u: Dictionary, dt: float) -> void:
 		else: return
 
 	var foe := units[u.target]
-	var d: float = u.pos.distance_to(foe.pos)
-	var clear_shot: bool = d <= u.stats.reach and course.clear(u.pos, foe.pos, PackedVector2Array())
-	if not clear_shot or (u.order == "move" and _crowded(u)):
-		_interrupt(u)
-		_pursue(u, foe, dt)
-		return
+	if not _in_reach(u, foe) or (u.order == "move" and _crowded(u)):
+		# A swordsman can take a normal pursuit step during a swing. Only
+		# keep the windup if that step actually restores contact this tick.
+		var follow: bool = u.windup > 0.0 and u.team == 0 and not u.bow
+		_pursue(u, foe, dt, follow)
+		if not follow or not _in_reach(u, foe) or _crowded(u):
+			_interrupt(u)
+			return
 	if u.order == "move": _rest(u)
 	u.order = "attack"
 	var angle: float = u.dir.angle_to(foe.pos - u.pos)
@@ -219,6 +221,10 @@ func _act(u: Dictionary, dt: float) -> void:
 		_release(u, foe)
 
 
+func _in_reach(u: Dictionary, foe: Dictionary) -> bool:
+	return u.pos.distance_to(foe.pos) <= u.stats.reach and course.clear(u.pos, foe.pos, PackedVector2Array())
+
+
 func _crowded(u: Dictionary) -> bool:
 	for other in units:
 		if other.team == u.team and other.id != u.id and other.order == "attack" and other.hp > 0:
@@ -226,11 +232,13 @@ func _crowded(u: Dictionary) -> bool:
 	return false
 
 
-func _pursue(u: Dictionary, foe: Dictionary, dt: float) -> void:
+func _pursue(u: Dictionary, foe: Dictionary, dt: float, follow: bool) -> void:
 	# Fan out around the target, reserving only the final strike positions.
 	if u.retry <= 0.0 or u.order != "move":
 		var approach: Vector2 = foe.pos.direction_to(u.pos)
-		var radius: float = minf(48, u.stats.reach * 0.82)
+		# Aim just inside blade reach during a swing. Seeking a deeper slot
+		# in a crowd can turn a one-pixel correction into a long detour.
+		var radius: float = u.stats.reach - 0.01 if follow else minf(48, u.stats.reach * 0.82)
 		var slot := _vacant(foe.pos, u, false)
 		for side in [0, 1, -1, 2, -2, 3, -3, 4]:
 			var p: Vector2 = foe.pos + approach.rotated(side * PI / 4) * radius
