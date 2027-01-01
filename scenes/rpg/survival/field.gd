@@ -10,6 +10,7 @@ var _diamond := Markers.diamond()
 var _mote := Markers.mote(GOLD)
 var _star := Markers.stun_star()
 var _stuns: Dictionary[int,Rect2] = {}
+var _orbits: Array[Rect2] = []
 var _rings := {}
 var _offsets: Array[Vector2] = []
 var loot_labels := {}
@@ -384,6 +385,7 @@ static func _cycloned(u: Dictionary) -> bool:
 
 func _reserve_overlays() -> void:
 	var avoid: Array[Rect2] = [_map]
+	var faces: Array[Rect2] = []
 	for overlay: Rect2 in get_parent().hud.battle_overlays():
 		var panel := Rect2(overlay.position-position,overlay.size).grow(3)
 		_occupied.append(panel)
@@ -391,47 +393,87 @@ func _reserve_overlays() -> void:
 	# _units is already filtered for fog. Reserve space close to every head
 	# before placing names, cast warnings, loot labels and health bars.
 	_stuns.clear()
+	var homes: Dictionary[int,Vector2] = {}
 	for u in _units:
 		if u.stun<=0 or u.hp<=0 or _cycloned(u): continue
 		var feet := _ground_pos(u).round()
 		var center := feet-Vector2(0,23)
 		if not _view.has_point(center) or _map.has_point(center): continue
-		if _stuns.is_empty():
-			# In a tight formation the feet of the row behind may overlap
-			# the orbit. Protect faces without sending a star to a neighbour.
-			for actor in _units:
-				var top := 80 if actor.kind=="boss" else 55
-				avoid.append(Rect2(_ground_pos(actor).round()-Vector2(18,top),Vector2(36,24)))
-		var lift := 80 if u.kind=="boss" else 55
-		var box := _stun_box(Rect2(feet-Vector2(26,lift+28),Vector2(52,28)),avoid)
-		_stuns[u.id] = box
+		homes[u.id] = feet-Vector2(0,94 if u.kind=="boss" else 69)
+	if homes.is_empty(): return
+	for actor in _units:
+		var top := 80 if actor.kind=="boss" else 55
+		faces.append(Rect2(_ground_pos(actor).round()-Vector2(18,top),Vector2(36,24)))
+	for id in homes:
+		var crowded := false
+		for other in homes:
+			if other!=id and homes[id].distance_squared_to(homes[other])<40*40:
+				crowded = true
+				break
+		var box := _stun_box(homes[id],avoid,faces,crowded)
+		_stuns[id] = box
 		avoid.append(box)
 
 
-func _stun_box(home: Rect2, avoid: Array[Rect2]) -> Rect2:
+func _orbit_positions(size: Vector2, columns: Array, rows: Array) -> void:
+	var offsets: Array[Vector2] = []
+	for dx in columns:
+		for dy in rows:
+			var offset := Vector2(dx,dy)
+			if offset.length_squared()<40*40: offsets.append(offset)
+	offsets.sort_custom(func(a,c): return a.length_squared()<c.length_squared())
+	for offset in offsets: _orbits.append(Rect2(offset-size*0.5,size))
+
+
+func _stun_box(home: Vector2, avoid: Array[Rect2], faces: Array[Rect2], crowded: bool) -> Rect2:
+	# Keep stars close even in melee. Try a full orbit, then a smaller
+	# one, always testing the nearest positions first.
+	if _orbits.is_empty():
+		_orbit_positions(Vector2(52,28),[0,-12,12],[0,-10,-20])
+		_orbit_positions(Vector2(34,20),range(-36,37,6),[0,4,-6,-12,-18,-24,-30,-36])
 	var safe := _view.grow(-5)
-	for dx in [0,-12,12,-24,24,-36,36]:
-		for dy in [0,-10,-20]:
-			var box := Rect2(home.position+Vector2(dx,dy),home.size)
-			if not safe.encloses(box): continue
-			if avoid.any(func(block): return block.intersects(box)): continue
-			_occupied.append(box)
-			return box
-	return _place_label(home)
+	var best := Rect2()
+	var overlap := INF
+	for orbit in _orbits:
+		var compact := orbit.size.x<52
+		if crowded and not compact: continue
+		var box := Rect2(home+orbit.position,orbit.size)
+		if not safe.encloses(box): continue
+		if avoid.any(func(block): return block.intersects(box)): continue
+		var inner := box.grow(-5) if compact else box
+		var covered := 0.0
+		for face in faces:
+			if face.intersects(inner): covered += face.intersection(inner).get_area()
+		if covered==0:
+			best = box
+			break
+		# In a pile-up allow a compact orbit to graze the least possible
+		# face area, never a HUD button or another stun.
+		if compact and covered<overlap:
+			overlap = covered
+			best = box
+	if not best.has_area(): return _place_label(Rect2(home-Vector2(17,10),Vector2(34,20)))
+	_occupied.append(best)
+	return best
 
 
 func _stun_ring(u: Dictionary) -> void:
 	var box := _stuns[u.id]
 	var anchor := _ground_pos(u).round()-Vector2(0,80 if u.kind=="boss" else 55)
-	var edge := anchor.clamp(box.position,box.end)
-	if edge.distance_to(anchor)>12:
-		draw_line(edge,anchor,DARK,3)
-		draw_line(edge,anchor,GOLD,1)
 	var center := box.get_center()
-	_ring(center,17,Color("ffbd34"))
+	var compact := box.size.x<52
+	var radius := 11.0 if compact else 17.0
+	var half := Vector2.ONE*(5 if compact else 7)
+	if absf(center.x-anchor.x)>8 or absf(center.y-anchor.y)>22:
+		var start := center+center.direction_to(anchor)*5
+		draw_line(start,anchor,DARK,3)
+		draw_line(start,anchor,GOLD,1)
+		_gem(anchor,3,DARK)
+		_gem(anchor,2,GOLD)
+	_ring(center,radius,Color("ffbd34"))
 	for i in 3:
-		var offset := Vector2.from_angle(b.clock*4.5+i*TAU/3.0)*Vector2(17,6.8)
-		draw_texture(_star,center+offset.round()-Vector2(7,7))
+		var offset := Vector2.from_angle(b.clock*4.5+i*TAU/3.0)*Vector2(radius,radius*0.4)
+		draw_texture_rect(_star,Rect2(center+offset.round()-half,half*2),false)
 
 
 func _bar(u: Dictionary) -> void:

@@ -6,7 +6,7 @@ extends "res://scenes/rpg/tests/survival_transfer_test.gd"
 func _initialize() -> void:
 	await process_frame
 	_spawn(true)
-	for test in [_stomp,_cyclones,_visibility,_formation]:
+	for test in [_stomp,_cyclones,_visibility,_formation,_melee]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -22,6 +22,9 @@ func _layout() -> Dictionary:
 	f._map.position -= f.position
 	f._occupied.clear()
 	f._occupied.append(f._map)
+	for u in f._units:
+		var size := Vector2(98,80) if u.kind=="boss" else Vector2(52,55)
+		f._occupied.append(Rect2(f._ground_pos(u)-Vector2(size.x/2,size.y),size))
 	f._reserve_overlays()
 	return f._stuns.duplicate()
 
@@ -120,4 +123,26 @@ func _formation() -> bool:
 			_check(not box.intersects(Rect2(overlay.position-game.field.position,overlay.size)),"outside HUD")
 		var health: Rect2 = game.field._place_label(box)
 		_check(not health.intersects(box),"bar layout respects reserved space")
+	return true
+
+
+func _melee() -> bool:
+	# Seed 683, three heroes caught in the same stomp beneath another row.
+	var b = _start(6)
+	var positions := [Vector2(-22,27),Vector2(-25,-18),Vector2.ZERO,
+		Vector2(-81,10),Vector2(11,35),Vector2(-43,-47)]
+	var p: Vector2 = b.hero.pos
+	for i in positions.size(): b.party[i].pos = p+positions[i]
+	for i in [0,2,4]: b.party[i].stun = 1.46
+	b.wilds.camp.members[0].pos = p+Vector2(52,14)
+	b._sense()
+	_key(KEY_HOME)
+	var markers := _layout()
+	_check(markers.size()==3,"only the three stunned heroes have stars")
+	for i in [0,2,4]:
+		var h: Dictionary = b.party[i]
+		var box: Rect2 = markers[h.id]
+		_check(box.get_center().distance_to(h.pos-Vector2(0,69))<40,"stomp marker stays with hero "+str(i+1))
+		for id in markers:
+			if id!=h.id: _check(not box.intersects(markers[id]),"no overlap in melee")
 	return true
