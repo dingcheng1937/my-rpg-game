@@ -18,12 +18,25 @@ var watching := []
 
 static func feed(viewport: Viewport, token: String) -> bool:
 	var event: InputEvent
-	if token.begins_with("l") or token.begins_with("r"):
+	if token.contains(","):
+		if token[0] not in ["l","r","d","m","u"]: return false
 		var xy := token.substr(1).split(",")
 		if xy.size()!=2 or not xy[0].is_valid_int() or not xy[1].is_valid_int(): return false
+		var point := Vector2(int(xy[0]),int(xy[1]))
+		if token[0]=="m":
+			var motion := InputEventMouseMotion.new()
+			motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+			motion.position = point
+			viewport.push_input(motion,true)
+			return true
 		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT if token[0]=="l" else MOUSE_BUTTON_RIGHT
-		click.position = Vector2(int(xy[0]),int(xy[1]))
+		click.button_index = MOUSE_BUTTON_RIGHT if token[0]=="r" else MOUSE_BUTTON_LEFT
+		click.position = point
+		if token[0] in ["d","u"]:
+			click.pressed = token[0]=="d"
+			click.button_mask = MOUSE_BUTTON_MASK_LEFT if click.pressed else 0
+			viewport.push_input(click,true)
+			return true
 		event = click
 	else:
 		var key := InputEventKey.new()
@@ -124,8 +137,11 @@ func play(game) -> bool:
 		for i in range(1,events.size()):
 			var run = game.battle
 			var before: int = run.loadout.gold
+			var paused: bool = game.tactical_pause
 			if not feed(game.get_viewport(),events[i]): return false
 			inputs += 1
+			if paused!=game.tactical_pause:
+				print("Replay pause ",game.tactical_pause," time=%.2f" % run.clock," step=",step)
 			if run.loadout.gold>before: sales += 1
 			_observe(game)
 	print("Replay complete ",inputs," inputs, ",step," steps, panel=",game.panel," team_hp=",_health(game.battle))

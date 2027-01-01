@@ -7,7 +7,8 @@ $ErrorActionPreference = 'Stop'
 $folder = Split-Path -Parent $Binary
 $tape = [IO.File]::ReadAllText("$folder/survival-replay.txt")
 
-function Invoke-Playback([string]$label, [string]$variant) {
+function Invoke-Playback([string]$label, [string]$variant,
+        [string]$checkpoint = 'Replay wave 180.00 影魔 hidden=true level=5 items=[62, 73, 42]') {
     $program = $Binary
     $work = $folder
     if ($variant) {
@@ -23,7 +24,7 @@ function Invoke-Playback([string]$label, [string]$variant) {
     $run = Start-Process -FilePath $program -WorkingDirectory $work -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
     $report = [IO.File]::ReadAllText("$work/$log")
     if ($run.ExitCode -ne 0 -or $report -match '(?m)^(SCRIPT )?ERROR: (?!Failed to read the root certificate store\.)' -or
-        !$report.Contains('Replay complete ') -or !$report.Contains('Replay wave 180.00 影魔 hidden=true level=5 items=[62, 73, 42]')) {
+        !$report.Contains('Replay complete ') -or !$report.Contains($checkpoint)) {
         throw "Playback failed. Inspect $work/$log"
     }
     return $report
@@ -53,6 +54,33 @@ if ($full -notmatch 'Replay use [\d.]+ 火女 104 ' -or
     throw 'Missing active item, combat, loot or progression. Inspect standalone-replay.log'
 }
 Write-Output $Matches[0]
+
+# Follow the original route to five chests. Let F3 receive the first one,
+# move it back to storage and sell it. Equip the ring on a different member
+# after selecting it, then drag it back across the last pair of slots.
+$actions = $tape.Substring(0,$tape.IndexOf('324 F1 F'))
+$actions = $actions.Replace('F Escape F Escape F l721,367 B l354,379',
+    'F Escape F Escape F F3 d529,194 m433,550 u433,550 B l170,355 d279,233 m354,379 u354,379 l354,379')
+$actions = $actions.Replace('B l279,379 l654,233 B 1 r925,236',
+    'B l279,379 F3 l654,233 d654,233 m279,379 u279,379 F1 d279,379 m619,233 u619,233 B 1 r925,236')
+# F1 opens the shop. F3 uses F1's mail, moves the finished item without
+# activating it and pauses long enough to check that the clock really stops.
+$actions += "324 F1 F l721,367 B l279,379 l1071,567 l739,413 B G F3 l545,290 l1047,424 l1030,569 l821,553 G F3 d525,687 m783,688 u783,688 Space r746,360`n337 Space`n339 F1"
+$controls = Invoke-Playback 'controls' $actions 'Replay complete 174 inputs, 339 steps, panel= team_hp=1807'
+foreach ($line in @(
+    'Replay gear 火女 [24, -1, 36, 18, -1, -1] gold=673',
+    'Replay gear 火女 [-1, -1, 36, 18, -1, 48] gold=397',
+    'Replay gear 铁誓卫士 [-1, -1, 36, 18, 42, 48] gold=397',
+    'Replay gear 铁誓卫士 [-1, -1, 36, 18, -1, 48] gold=90',
+    'Replay gear 火女 [107, -1, 36, 18, -1, -1] gold=90',
+    'Replay gear 火女 [-1, -1, 36, 18, -1, 107] gold=90',
+    'Replay pause true time=32.27 step=324',
+    'Replay pause false time=32.27 step=337'
+)) {
+    if (!$controls.Contains($line)) { throw "Missing controls checkpoint $line" }
+}
+if ($controls.Contains('Replay use ')) { throw 'Dragging gear activated an item' }
+Write-Output 'Controls | 174 inputs, F1 mail to F3 Mekansm, 90 gold, clock held at 32.27'
 
 # At the same instant, stow the fifth item before hitting its hotkey.
 $stow = Invoke-Playback 'stow' ($tape.Substring(0,$tape.IndexOf('1638 F1 N')) + '1638 F1 B l579,233 l804,567 B N')

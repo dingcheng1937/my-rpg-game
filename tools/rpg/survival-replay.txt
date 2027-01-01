@@ -1,5 +1,6 @@
 # --seed=683, one step is 0.1 s before in-game travel/pause.
 # Keys use Godot names, + for Ctrl. l/r give left/right viewport clicks.
+# Drag tokens use dX,Y (press), mX,Y (move while held), uX,Y (release).
 # Clear, learn, loot, trade and equip.
 # F only uses the primary hero. Defer the first box twice, take it once.
 # At 1086 the formation clicks clear ground just south of the chest.
