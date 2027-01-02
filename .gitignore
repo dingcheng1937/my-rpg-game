@@ -9,6 +9,7 @@
 
 # 本地地图原件，派生数据表继续纳入版本控制
 /data/dota/sources/
+/docs/*.w3x
 
 # 本机编辑器路径、工具缓存和运行记录
 /.vscode/settings.json
