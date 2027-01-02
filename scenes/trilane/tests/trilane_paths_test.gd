@@ -38,8 +38,9 @@ func _leg(a: Vector2, b: Vector2) -> float:
 	return total
 
 
-func _march(a: Vector2, b: Vector2) -> bool:
+func _march(a: Vector2, b: Vector2, formation := false) -> bool:
 	var unit := {"pos":a}
+	if formation: unit.formation_goal = b
 	for frame in 7200:
 		var next := valley.waypoint(unit,b)
 		var p: Vector2 = unit.pos.move_toward(next,300.0*Valley.Skills.SCALE/60.0)
@@ -47,6 +48,19 @@ func _march(a: Vector2, b: Vector2) -> bool:
 		unit.pos = p
 		if p == b: return true
 	return false
+
+
+func _formation() -> void:
+	# Each member keeps its own start and destination on both long orders.
+	var west := Valley.center(Vector2i(86,418))
+	var east := Valley.center(Vector2i(438,95))
+	for outbound in [true,false]:
+		for i in 6:
+			var offset := Vector2.from_angle(i*TAU/6)*62
+			var a := valley.landing(west+offset)
+			var b := valley.landing(east-offset)
+			var arrived := _march(a,b,true) if outbound else _march(b,a,true)
+			_check(arrived,"cross-map formation slot %d outbound %s" % [i,outbound])
 
 
 func _initialize() -> void:
@@ -63,6 +77,7 @@ func _initialize() -> void:
 		var q := valley.landing(corner*Valley.SIZE)
 		_check(valley.space(Valley.cell(q))>0,"edge %s" % corner)
 		_leg(Valley.HOME,q)
+	_formation()
 	for key in ROUTES:
 		var last := Vector2.INF
 		var distance := 0.0

@@ -7,16 +7,20 @@ const SIDE := 512
 const CELL := 32.0 * Skills.SCALE
 const SIZE := Vector2.ONE * (SIDE * CELL)
 const HOME := SIZE * 0.5
+const JOIN_STEPS := 24
 const LIMIT := Vector2i(SIDE - 1, SIDE - 1)
 static var _initial_clearance: PackedByteArray
 static var _initial_cover: PackedByteArray
 static var _initial_trees: Array[Dictionary] = []
 static var _initial_grid: AStarGrid2D
+static var _blocked_rows: Array[Rect2i] = []
+static var _edges: Array[Vector2i] = []
 static var sites := PackedVector2Array()
 var grid: AStarGrid2D
 var clearance: PackedByteArray
 var cover: PackedByteArray
 var trees: Array[Dictionary] = []
+var _formation_route := PackedVector2Array()
 var felled := PackedVector2Array()
 
 
@@ -24,7 +28,8 @@ func _init() -> void:
 	if not _initial_grid:
 		_initial_clearance = _decode("clearance")
 		_initial_cover = _decode("cover")
-		_initial_grid = _build_grid(true)
+		_survey()
+		_initial_grid = _build_grid()
 		for art: Vector4 in Atlas.get_meta("trees"):
 			var p := Vector2(art.x,art.y)*CELL
 			_initial_trees.append({"pos":p,"kind":"tree","art":art})
@@ -40,7 +45,27 @@ static func _decode(key: StringName) -> PackedByteArray:
 	return bytes
 
 
-static func _build_grid(collect_sites: bool) -> AStarGrid2D:
+static func _survey() -> void:
+	# Store contiguous solid runs once, so the first cut in a new game
+	# never has to rescan all 262,144 cells to make its own search grid.
+	for y in SIDE:
+		var start := -1
+		for x in SIDE:
+			var free := _initial_clearance[y*SIDE+x]
+			if free == 0:
+				if start < 0: start = x
+				continue
+			if start >= 0:
+				_blocked_rows.append(Rect2i(start,y,x-start,1))
+				start = -1
+			if free <= 2:
+				_edges.append(Vector2i(x,y))
+			elif free >= 9 and x%2 == 0 and y%2 == 0:
+				sites.append(center(Vector2i(x,y)))
+		if start >= 0: _blocked_rows.append(Rect2i(start,y,SIDE-start,1))
+
+
+static func _build_grid() -> AStarGrid2D:
 	var result := AStarGrid2D.new()
 	result.region = Rect2i(0,0,SIDE,SIDE)
 	result.cell_size = Vector2.ONE * CELL
@@ -49,22 +74,18 @@ static func _build_grid(collect_sites: bool) -> AStarGrid2D:
 	result.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	result.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	result.update()
-	for y in SIDE:
-		for x in SIDE:
-			var free := _initial_clearance[y * SIDE + x]
-			if free == 0:
-				result.set_point_solid(Vector2i(x,y))
-			elif free <= 2:
-				# Prefer the middle of a pass without closing narrow paths.
-				result.set_point_weight_scale(Vector2i(x,y),1.5 if free == 1 else 1.15)
-			elif collect_sites and free >= 9 and x % 2 == 0 and y % 2 == 0:
-				sites.append(center(Vector2i(x,y)))
+	for row in _blocked_rows: result.fill_solid_region(row,true)
+	# Prefer the middle of a pass without closing narrow paths.
+	for tile in _edges:
+		var free := _initial_clearance[tile.y*SIDE + tile.x]
+		result.set_point_weight_scale(tile,1.5 if free == 1 else 1.15)
 	return result
 
 
 func fell(point: Vector2) -> void:
 	# Supplies already removed exactly one tree. Overlapping footprints retain
 	# a reference count. A cliff or a building can never be opened by felling.
+	_formation_route.clear()
 	felled.append(point)
 	var trunk := Vector2i((point / CELL).round())
 	var frontier: Array[int] = []
@@ -76,7 +97,7 @@ func fell(point: Vector2) -> void:
 			if cover[i] == 1 and (clearance[i-1] or clearance[i+1] or clearance[i-SIDE] or clearance[i+SIDE]):
 				frontier.append(i)
 	if frontier.is_empty(): return
-	if grid == _initial_grid: grid = _build_grid(false)
+	if grid == _initial_grid: grid = _build_grid()
 	# Also open any previously enclosed pocket that now touches the main map.
 	while not frontier.is_empty():
 		var i: int = frontier.pop_back()
@@ -161,20 +182,49 @@ func clear(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
-func path(start: Vector2, goal: Vector2) -> PackedVector2Array:
+# A large formation has separate goals, but can share the interior of a
+# long route. Preserve both endpoint searches and smooth each walk separately.
+func _formation_path(start: Vector2, goal: Vector2) -> PackedVector2Array:
+	var route := _formation_route
+	if route.size()>2*JOIN_STEPS+1 and start.distance_to(route[0])<180 and goal.distance_to(route[-1])<180:
+		var front := grid.get_point_path(cell(start),cell(route[JOIN_STEPS]))
+		var rear := grid.get_point_path(cell(route[-1-JOIN_STEPS]),cell(goal))
+		# A cliff between nearby units can make the join itself a detour.
+		# In that case use an independent search all the way to the slot.
+		if front.size()>0 and rear.size()>0 and front.size()+rear.size()<=88:
+			front.append_array(route.slice(JOIN_STEPS+1,route.size()-JOIN_STEPS-1))
+			front.append_array(rear)
+			return front
+	_formation_route = grid.get_point_path(cell(start),cell(goal))
+	return _formation_route.duplicate()
+
+
+func path(start: Vector2, goal: Vector2, formation := false) -> PackedVector2Array:
 	var result := PackedVector2Array()
 	if clear(start,goal):
 		result.append(goal)
 		return result
-	var raw := grid.get_point_path(cell(start),cell(goal))
+	var raw := _formation_path(start,goal) if formation else grid.get_point_path(cell(start),cell(goal))
 	if raw.is_empty(): return result
 	# Keep each segment independently walkable, including the *actual*
 	# sub-cell start and end. A long order shouldn't turn at every tile.
 	raw.append(goal)
 	var anchor := start
-	for i in range(1,raw.size()):
-		if clear(anchor,raw[i]): continue
-		anchor = raw[i-1]
+	var last := 0
+	var stride := 12 if formation else 1
+	while last < raw.size()-1:
+		var probe := mini(last+stride,raw.size()-1)
+		if clear(anchor,raw[probe]):
+			last = probe
+			continue
+		# Find a visible point before the obstruction. The previous point
+		# is always legal, including the centre of the starting cell.
+		while probe>last+1:
+			var mid := (last+probe)>>1
+			if clear(anchor,raw[mid]): last = mid
+			else: probe = mid
+		if anchor == raw[last]: return PackedVector2Array()
+		anchor = raw[last]
 		result.append(anchor)
 	result.append(goal)
 	return result
@@ -198,7 +248,8 @@ func waypoint(u: Dictionary, target: Vector2) -> Vector2:
 	if clear(p,goal):
 		u.erase("valley_route")
 		return goal
-	var next := path(p,goal)
+	var formation: bool = u.get("formation_goal",Vector2.INF)==goal and p.distance_to(goal)>1600
+	var next := path(p,goal,formation)
 	if next.is_empty(): return p
 	u.valley_route = {"points":next,"index":0,"last":p,"version":felled.size()}
 	return next[0]
