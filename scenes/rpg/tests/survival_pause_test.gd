@@ -10,7 +10,7 @@ func _initialize() -> void:
 	await process_frame
 	_spawn(true)
 	game.set_process_input(true)
-	for test in [_space,_held_pause,_panels,_focus_out,_pause_potions_and_rules]:
+	for test in [_space,_held_pause,_panels,_focus_out,_pause_potions_and_rules,_focus_during_cooldown]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -141,3 +141,23 @@ func _pause_potions_and_rules() -> bool:
 	_check(game.tactical_pause, "re-pause allowed once 1.0s combat cooldown expires")
 	_key(KEY_SPACE)
 	return not game.tactical_pause
+
+
+func _focus_during_cooldown() -> bool:
+	var b = _start()
+	b.in_combat = true
+	_key(KEY_SPACE)
+	_check(game.tactical_pause and game.repause_cd_left <= 0.0,"manual pause itself does not start combat cooldown")
+	_key(KEY_SPACE)
+	_check(not game.tactical_pause and game.repause_cd_left > 0.9,"manual resume in combat starts 1.0s cooldown")
+	_key(KEY_SPACE)
+	_check(not game.tactical_pause and game.repause_cd_left > 0.0,"manual re-pause still obeys cooldown")
+	var before: float = b.clock
+	game._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	_check(game.tactical_pause and game.repause_cd_left > 0.0,"focus loss freezes clock even during manual cooldown")
+	game._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	for i in 66: game._process(1.0/60.0)
+	_check(game.tactical_pause and b.clock == before,"clock stays frozen after focus returns")
+	_key(KEY_SPACE)
+	_check(not game.tactical_pause,"manual resume still works after focus pause")
+	return true

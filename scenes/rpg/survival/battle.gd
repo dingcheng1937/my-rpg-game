@@ -756,13 +756,17 @@ func _separate() -> void:
 	super()
 
 
+func pick_height(u: Dictionary) -> float:
+	return 20.0 if u.kind == "boss" else 14.0
+
+
 func pick(pos: Vector2) -> int:
 	if not rogue: return super(pos)
 	var choice := -1
 	var nearest := INF
 	for u in enemies:
 		if u.hp <= 0: continue
-		var height := 20.0 if u.kind == "boss" else 14.0
+		var height := pick_height(u)
 		var dist := pos.distance_to(u.pos - Vector2(0, height))
 		if dist < nearest and dist <= height + 10.0 and visible_at(u.pos):
 			nearest = dist

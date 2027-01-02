@@ -12,7 +12,7 @@ func _initialize() -> void:
 	root.add_child(game)
 	game.set_process(false)
 	game.set_process_input(false)
-	for test in [_default_start,_allied_orders,_dual_target,_full_hand,_creatures]:
+	for test in [_default_start,_allied_orders,_dual_target,_dual_target_zoom,_full_hand,_creatures]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -111,6 +111,31 @@ func _dual_target() -> bool:
 	_click(game.hud._member(2,3))
 	for t in 7: game._process(0.1)
 	_check(b.rogue_magic.events.any(func(e):return e.id==R.WORD and e.target==b.party[2].id),"word on ally")
+	return true
+
+
+func _dual_target_zoom() -> bool:
+	# An adjacent foe must never steal a dual-use spell aimed at a hero's
+	# 22-screen-pixel hit centre, at any supported camera zoom.
+	for z in [1.0,game.ROGUE_ZOOM,2.0]:
+		game.start_run("survival",3)
+		_key(KEY_ENTER)
+		_key(KEY_F3)
+		var b = game.battle
+		_equip(b.hero,[R.WORD])
+		var h: Dictionary = b.party[0]
+		var u: Dictionary = b.squads[4].members[0]
+		u.pos = h.pos+Vector2(0,17)
+		b.exploration.update(b)
+		game.rogue_zoom = z
+		game._pan(game.VIEW.get_center()-h.pos*z)
+		var at: Vector2 = game.world_to_screen(h.pos)+Vector2.UP*22
+		game.cursor = at
+		_key(KEY_W)
+		_check(game.spell_target(game.screen_to_world(at))==h.id,"ally wins overlap at zoom %.3f" % z)
+		_click(at)
+		for t in 9: game._process(0.1)
+		_check(b.rogue_magic.events.any(func(e):return e.id==R.WORD and e.target==h.id),"word actually hits ally at zoom %.3f" % z)
 	return true
 
 

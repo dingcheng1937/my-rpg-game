@@ -594,8 +594,11 @@ func spell_target(point: Vector2) -> int:
 	if index<0: return target
 	var ally: Dictionary = battle.unit_at(index)
 	if target<0 or battle.current()._entry(aim_slot).target=="ally": return ally.id
-	var friendly := point.distance_squared_to(ally.pos-Vector2(0,22))
-	var hostile := point.distance_squared_to(battle.enemy(target).pos-Vector2(0,24))
+	# Match the screen-space hit centres used by _unit_under_cursor and
+	# battle.pick so aiming, preview and actual cast agree at every zoom.
+	var foe: Dictionary = battle.enemy(target)
+	var friendly := point.distance_squared_to(ally.pos-Vector2(0,22.0/zoom_level()))
+	var hostile := point.distance_squared_to(foe.pos-Vector2(0,battle.pick_height(foe)))
 	return ally.id if friendly<hostile else target
 
 
@@ -652,7 +655,7 @@ func _prime_body(slot: int) -> void:
 	aim_slot = slot
 
 
-func _action(action: Array) -> void:
+func _action(action: Array, force_pause := false) -> void:
 	if action.is_empty(): return
 	if not panel.is_empty():
 		_menu_action(action)
@@ -676,7 +679,9 @@ func _action(action: Array) -> void:
 			elif not tactical_pause and battle.can_speed_up(): battle.fast_travel = true
 			else: _notify("恢复行动且脱离战斗后可快进，追兵预警时自动停下")
 		"tactical_pause":
-			if not tactical_pause and battle.in_combat and repause_cd_left > 0.0:
+			# Only player-initiated pauses obey the 1.0s combat cooldown.
+			# Losing window focus must always freeze the clock immediately.
+			if not force_pause and not tactical_pause and battle.in_combat and repause_cd_left > 0.0:
 				_notify("交战再暂停冷却中（%.1f 秒）" % repause_cd_left)
 				return
 			var was_paused := tactical_pause
@@ -1000,4 +1005,4 @@ func _notification(what: int) -> void:
 		box_start = Vector2.INF
 		if panel.is_empty() and not gear.visible and not battle.blocked() and not tactical_pause:
 			aim_slot = -1
-			_action(["tactical_pause"])
+			_action(["tactical_pause"], true)
