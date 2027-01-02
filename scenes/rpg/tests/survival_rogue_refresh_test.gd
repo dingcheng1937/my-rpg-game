@@ -17,7 +17,7 @@ func _check(ok: bool, why: String) -> void:
 
 func _initialize() -> void:
 	await process_frame
-	for test in [_refresh_waves,_preserves_loot_and_active,_respawn_stays_upgraded]:
+	for test in [_refresh_waves,_preserves_loot_and_active,_respawn_stays_upgraded,_late_centaur_clear]:
 		_check(test.call()==true,test.get_method()+" completed")
 	print("Survival rogue refresh: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
@@ -34,8 +34,12 @@ func _wipe_pursuer(b: B, at_clock: float) -> void:
 	b._sweep()
 
 
+func _battle(seed_value: int) -> B:
+	return B.new(seed_value,false,3,B.ROGUE)
+
+
 func _refresh_waves() -> bool:
-	var b := B.new(683,false,3,B.ROGUE)
+	var b := _battle(683)
 	# Defeat Wave 1 (even before clearing trail camps 1-5!)
 	_wipe_pursuer(b,180.0)
 	_check(b.defeated_hunts==1 and b.camps.camp_tier==1 and b.camps.refreshes==1,"wave 1 triggers tier 1 refresh")
@@ -70,7 +74,7 @@ func _refresh_waves() -> bool:
 
 
 func _preserves_loot_and_active() -> bool:
-	var b := B.new(3558,false,3,B.ROGUE)
+	var b := _battle(3558)
 	# Kill first camp captain to drop a chest, keep camp 1 engaged, fire bolt at camp 2.
 	var first: Dictionary = b.squads[0]
 	var second: Dictionary = b.squads[1]
@@ -81,7 +85,7 @@ func _preserves_loot_and_active() -> bool:
 	b.actors[1]._shoot(b.party[1],second.members[0],10,342)
 	b.bolts.back().launched = b.clock
 	# Also drop a ground item via transfer/ground loot list.
-	b.loot.ground.append({"id":9999,"pos":B.SPAWN+Vector2(60,0),"tier":1,"piece":{"item":42,"uid":999}})
+	b.loot.ground.append({"id":9999,"pos":b.spawn_point+Vector2(60,0),"tier":1,"piece":{"item":42,"uid":999}})
 
 	_wipe_pursuer(b,180.0)
 	# Chests and ground loot are preserved; active and in-flight camps stay marked stale.
@@ -104,7 +108,7 @@ func _preserves_loot_and_active() -> bool:
 
 
 func _respawn_stays_upgraded() -> bool:
-	var b := B.new(1,false,3,B.ROGUE)
+	var b := _battle(1)
 	_wipe_pursuer(b,180.0)
 	var min1 := b.camps.min_tier_level(1)
 	# Clear one refreshed camp and advance time to trigger ordinary respawn.
@@ -118,4 +122,21 @@ func _respawn_stays_upgraded() -> bool:
 	for g in b.squads:
 		if g.boss: continue
 		_check(g.level>=min1,"subsequent respawn stays >= tier floor")
+	return true
+
+
+func _late_centaur_clear() -> bool:
+	var b := _battle(3558)
+	var centaurs := b.wilds.camp
+	b._engage(centaurs)
+	_wipe_pursuer(b,180.0)
+	_check(centaurs.get("stale",false) and centaurs.active,"fighting centaurs survive the refresh")
+	for u in centaurs.members.duplicate():
+		b.actors[0].deal(u,u.hp,"pure")
+	b._sweep()
+	_check(b.wilds.camp.is_empty() and b._pending.size()==1,"defeated late, replacement pending")
+	b.clock += 31.0
+	b._schedule()
+	_check(b.squads.size()==37 and b._pending.is_empty(),"late centaur slot refilled")
+	_check(b.wilds.camp.is_empty() and b.squads.all(func(g): return g.level>=b.camps.min_tier_level()),"late respawn respects the new tier")
 	return true

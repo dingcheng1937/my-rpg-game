@@ -529,7 +529,9 @@ func _schedule() -> void:
 	for i in range(_pending.size()-1,-1,-1):
 		var entry := _pending[i]
 		if clock < entry.at: continue
-		if entry.has("centaurs"):
+		# A centaur camp that was still fighting during a full refresh can
+		# die later. Its replacement must now follow the upgraded tier.
+		if entry.has("centaurs") and (not rogue or camps.camp_tier == 0):
 			if not wilds.near_home(self,entry.from):
 				_create_squad(entry.from,5,false,"centaurs")
 				_pending.remove_at(i)
