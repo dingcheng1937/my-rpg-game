@@ -28,8 +28,32 @@ func _test_scale_lab() -> void:
 	var lab = scene.instantiate()
 	root.add_child(lab)
 	await process_frame
-	_check(lab.heroes.size() == 3 and lab.dummies.size() == 3 and lab.props.size() >= 6, "scale lab populated")
+	_check(lab.heroes.size() == 3 and lab.dummies.size() == 5 and lab.props.size() >= 6, "scale lab populated with moving & chasing enemy targets")
 	_check(is_equal_approx(lab._scale(), 0.50) and is_equal_approx(lab._hero_px(), 48.0), "default preset is pure DOTA 1 (0.50 px/u, 48px hero)")
+	_check(is_equal_approx(lab._melee_preset().range_u, 90.0), "default melee reach is 90u (45px contact)")
+	# Switch melee presets (90 / 100 / 128 / 150)
+	for m_i in 4:
+		lab._handle_button(["melee"])
+	_check(is_equal_approx(lab._melee_preset().range_u, 90.0), "melee presets cycle cleanly")
+	# Test hero-enemy collision separation in Mode 1 (48u DOTA2 compact hull)
+	lab.collision_mode = 1
+	lab.heroes[0].pos = lab.dummies[0].pos + Vector2(-10, 0)
+	lab.heroes[0].goal = lab.heroes[0].pos
+	lab._process(1.0 / 60.0)
+	_check(lab.heroes[0].pos.distance_to(lab.dummies[0].pos) >= 35.0, "mode 1 enforces hero-enemy collision hull")
+	lab.collision_mode = 0
+	# Test DOTA 2 motion buffer preserves windup when target steps beyond base 90u
+	lab.heroes[0].pos = lab.dummies[0].pos + Vector2(-85, 0)
+	lab.heroes[0].target = lab.dummies[0].id
+	lab.heroes[0].timer = 0.0
+	lab.heroes[0].windup = -1.0
+	lab._process(0.1)
+	_check(lab.heroes[0].windup > 0.0, "melee windup starts inside 90u")
+	lab.heroes[0].pos = lab.dummies[0].pos + Vector2(-130, 0) # beyond 90u, inside 90+150u buffer
+	lab._process(0.05)
+	_check(lab.heroes[0].windup > 0.0, "DOTA 2 motion buffer prevents windup cancel on small target retreat")
+	lab.heroes[0].target = -1
+	lab.heroes[0].windup = -1.0
 	# Switch through all 4 presets
 	for idx in 4:
 		lab._handle_button(["preset", idx])

@@ -1,8 +1,9 @@
 extends Node2D
-## Isolated Demo Scene 1: DOTA 1 (6.83d) Spatial Proportion, Speed & Windup Lab.
+## Isolated Demo Scene 1: DOTA 1 (6.83d) Spatial Proportion, Speed, Collision & Melee Reach Lab.
 ## All world coordinates are authored in authentic DOTA 1 units (War3 units) and
 ## projected by the active preset's px/unit SCALE so the user can live-compare
-## proportions, movement speed, prop sizes, ranges and 4-stage windup animations.
+## proportions, movement speed, hero-enemy collision, melee reach (90/100/128/150u),
+## DOTA 2 attack motion buffer, and 4-stage windup animations.
 
 const Anim = preload("res://prototypes/scale_lab/dota_anim.gd")
 const Guards = preload("res://scenes/rpg/survival/rogue_guard_sprites.gd")
@@ -11,7 +12,6 @@ const OpeningArt = preload("res://scenes/frontline/opening_art.gd")
 const Items = preload("res://scenes/hunt/items.gd")
 const SmallChest = preload("res://Sprites/Items/Treasure/LittleTreasureChest.png")
 const LargeChest = preload("res://Sprites/Items/Treasure/BigTreasureChest.png")
-const CircularSlash = preload("res://Sprites/FX/SlashFx/CircularSlash/SpriteSheet.png")
 
 const VIEW := Rect2(0, 88, 1280, 520)
 const WORLD_U := Vector2(4200.0, 2600.0) # Authentic DOTA 1 units
@@ -42,7 +42,7 @@ const PRESETS := [
 	{
 		"name": "4 现行原版对照",
 		"scale": 0.292,
-		"hero_u": 260.274, # exact 76 px at 0.292!
+		"hero_u": 260.274, # exact 76 px at 0.292
 		"prop_mult": 1.45,
 		"note": "现行游戏原比例 · 英雄76px(折合260u巨人!) · 290速仅85px/s(15.1s穿屏)",
 	},
@@ -55,8 +55,22 @@ const SPEEDS := [
 	{"label": "极速 522", "ms": 522.0},
 ]
 
+# Melee range presets (center-to-center in DOTA units, paired with DOTA 2 motion buffer)
+const MELEE_PRESETS := [
+	{"label": "近战 90u (45px贴身)", "range_u": 90.0, "buffer_u": 150.0},
+	{"label": "近战 100u (50px野怪)", "range_u": 100.0, "buffer_u": 150.0},
+	{"label": "近战 128u (64pxDOTA1)", "range_u": 128.0, "buffer_u": 200.0},
+	{"label": "近战 150u (75pxDOTA2)", "range_u": 150.0, "buffer_u": 250.0},
+]
+
+# 3 collision modes: 0=None (free pass), 1=DOTA2 compact hull (48u hero-enemy only), 2=Legacy heavy push
+const COLLISION_LABELS := [
+	"碰撞: 全关 C",
+	"碰撞: 仅敌我48u C",
+	"碰撞: 老版全推挤 C",
+]
+
 const RINGS_U := [
-	[128.0, "128 近战", Color("ffd16b")],
 	[300.0, "300 怒吼/螺旋", Color("ff6557")],
 	[475.0, "475 榴霰弹", Color("ffba60")],
 	[550.0, "550 火枪1级", Color("75e4ca")],
@@ -79,13 +93,16 @@ const AQUA := Color("67f6e1")
 
 var preset_index := 0
 var speed_index := 0
-var hero_size_bias := 0.0 # fine-tune in screen px (-12..+20)
+var melee_index := 0 # Default 90u (45px) crisp contact + DOTA 2 motion buffer!
+var collision_mode := 0 # 0=off, 1=enemy-only 48u, 2=legacy all-unit push
+var motion_buffer_on := true # DOTA 2 attack motion buffer (prevents chase-swing cancel)
+var enemies_chase := false # Toggle patrolling/chasing enemy test
+var hero_size_bias := 0.0
 var show_rings := true
-var unit_collision := false
 var follow_camera := true
 
 var clock := 0.0
-var cam_u := SPAWN_U # world center in DOTA units
+var cam_u := SPAWN_U
 var cursor := Vector2(640, 360)
 var box_start := Vector2.INF
 var dragging_cam := false
@@ -108,8 +125,8 @@ var run_active := false
 var run_t := 0.0
 var last_run_t := 0.0
 var last_run_ms := 290.0
-var toast := "右键跑动或攻击练习靶 · 按 1~4 对比 DOTA 1 比例 · 按 B 切换鞋速 · 按 Q/W/E 体验范围与跳刀"
-var toast_left := 12.0
+var toast := "按 C 切换3种敌我碰撞 · 按 V 切换近战距离(90/100/128/150u) · 按 M 让敌人追击测试贴身与风筝!"
+var toast_left := 14.0
 
 var _buttons: Array[Dictionary] = []
 var _plain := SystemFont.new()
@@ -121,12 +138,16 @@ func _ready() -> void:
 	_bold.font_names = _plain.font_names
 	_bold.font_weight = 700
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	get_window().title = "DOTA 1 比例、尺幅、移速与抬手试验场 (隔离 Demo 1)"
+	get_window().title = "DOTA 1 比例、移速、敌我碰撞与近战距离试验场 (隔离 Demo 1)"
 	_setup_scene()
 
 
 func _preset() -> Dictionary:
 	return PRESETS[preset_index]
+
+
+func _melee_preset() -> Dictionary:
+	return MELEE_PRESETS[melee_index]
 
 
 func _scale() -> float:
@@ -150,7 +171,7 @@ func _setup_scene() -> void:
 		{
 			"id": 0, "code": "Opgh", "name": "斧王", "melee": true,
 			"pos": SPAWN_U + Vector2(0, 0), "goal": SPAWN_U, "dir": Vector2.RIGHT,
-			"range_u": 128.0, "attack_point": 0.50, "period": 1.35, "proj_speed": 0.0,
+			"range_u": _melee_preset().range_u, "attack_point": 0.50, "period": 1.35, "proj_speed": 0.0,
 			"moving": false, "windup": -1.0, "swing": 0.0, "timer": 0.0, "cast_t": -1.0, "cast_dur": 0.35,
 			"target": -1, "accent": Color("ff6557"),
 		},
@@ -170,12 +191,34 @@ func _setup_scene() -> void:
 		},
 	]
 	dummies = [
-		{"id": 101, "name": "近战木桩 (点击普攻看抬手)", "kind": "centaur_khan", "pos": SPAWN_U + Vector2(260, -40), "flash": 0.0, "u_size": 106.0},
-		{"id": 102, "name": "远程标靶 (550u)", "kind": "hellbear", "pos": SPAWN_U + Vector2(550, 40), "flash": 0.0, "u_size": 102.0},
-		{"id": 103, "name": "超远标靶 (950u)", "kind": "satyr_tormenter", "pos": SPAWN_U + Vector2(950, 0), "flash": 0.0, "u_size": 96.0},
+		{
+			"id": 101, "name": "站桩碰撞靶 (测敌我碰撞与近战贴身)", "kind": "centaur_khan",
+			"pos": SPAWN_U + Vector2(260, -45), "home": SPAWN_U + Vector2(260, -45),
+			"flash": 0.0, "u_size": 106.0, "patrol": false, "speed": 280.0, "phase": 0.0, "dir": Vector2.LEFT,
+		},
+		{
+			"id": 102, "name": "移动风筝靶 (测追砍缓冲)", "kind": "hellbear",
+			"pos": SPAWN_U + Vector2(460, 75), "home": SPAWN_U + Vector2(460, 75),
+			"flash": 0.0, "u_size": 102.0, "patrol": true, "speed": 240.0, "phase": 0.0, "dir": Vector2.RIGHT,
+		},
+		{
+			"id": 103, "name": "追击护卫 A (按 M 贴脸推挤测试)", "kind": "satyr_tormenter",
+			"pos": SPAWN_U + Vector2(360, -145), "home": SPAWN_U + Vector2(360, -145),
+			"flash": 0.0, "u_size": 96.0, "patrol": false, "speed": 300.0, "phase": 1.5, "dir": Vector2.LEFT,
+		},
+		{
+			"id": 104, "name": "追击护卫 B (按 M 围堵测试)", "kind": "kobold_leader",
+			"pos": SPAWN_U + Vector2(360, 145), "home": SPAWN_U + Vector2(360, 145),
+			"flash": 0.0, "u_size": 84.0, "patrol": false, "speed": 320.0, "phase": 3.0, "dir": Vector2.LEFT,
+		},
+		{
+			"id": 105, "name": "超远标靶 (950u)", "kind": "wildkin",
+			"pos": SPAWN_U + Vector2(950, 0), "home": SPAWN_U + Vector2(950, 0),
+			"flash": 0.0, "u_size": 98.0, "patrol": false, "speed": 0.0, "phase": 0.0, "dir": Vector2.LEFT,
+		},
 	]
 	# Unit scale comparison lineup (South of spawn, generous spacing)
-	var line_y := SPAWN_U.y + 320.0
+	var line_y := SPAWN_U.y + 340.0
 	var line_x := SPAWN_U.x - 720.0
 	showcase = [
 		{"label": "狗头人", "type": "guard", "key": "kobold_leader", "u_size": 78.0, "pos": Vector2(line_x + 0, line_y)},
@@ -216,7 +259,7 @@ func _setup_scene() -> void:
 
 func _toast(msg: String) -> void:
 	toast = msg
-	toast_left = 4.5
+	toast_left = 5.0
 
 
 func _current_ms() -> float:
@@ -239,6 +282,30 @@ func _process(dt: float) -> void:
 	clock += dt
 	toast_left = maxf(0.0, toast_left - dt)
 	var ms := _current_ms()
+	var mp := _melee_preset()
+	heroes[0].range_u = mp.range_u
+
+	# Move patrolling / chasing enemies so user can test enemy collision & chase-swing feel!
+	var lh := heroes[lead]
+	for d in dummies:
+		d.flash = maxf(0.0, d.flash - dt)
+		if enemies_chase and d.speed > 0.0 and d.id in [103, 104]:
+			var stop_dist := 48.0 if collision_mode == 1 else (90.0 if collision_mode == 2 else 36.0)
+			if d.pos.distance_to(lh.pos) > stop_dist:
+				var next_e := _outside_u(d.pos.move_toward(lh.pos, d.speed * dt), d.pos)
+				d.dir = d.pos.direction_to(next_e)
+				d.pos = next_e
+		elif d.patrol:
+			# Oscillates horizontally so Axe can chase-attack and test DOTA 2 motion buffer!
+			var goal_x: float = d.home.x + sin(clock * 1.15) * 240.0
+			var target_p := Vector2(goal_x, d.home.y)
+			if d.pos.distance_to(target_p) > 2.0:
+				var next_p := _outside_u(d.pos.move_toward(target_p, d.speed * dt), d.pos)
+				d.dir = d.pos.direction_to(next_p)
+				d.pos = next_p
+		elif not enemies_chase and d.id in [103, 104] and d.pos.distance_to(d.home) > 4.0:
+			d.pos = _outside_u(d.pos.move_toward(d.home, d.speed * dt), d.pos)
+
 	for h in heroes:
 		h.timer = maxf(0.0, h.timer - dt)
 		h.swing = maxf(0.0, h.swing - dt / 0.22)
@@ -253,7 +320,12 @@ func _process(dt: float) -> void:
 			var d := _dummy(h.target)
 			if not d.is_empty():
 				var dist: float = h.pos.distance_to(d.pos)
-				if dist > h.range_u:
+				# DOTA 2 Attack Motion Buffer: once windup started, allow target to move up to
+				# range + buffer_u without cancelling the swing!
+				var effective_range: float = h.range_u
+				if h.windup >= 0.0 and motion_buffer_on:
+					effective_range += (mp.buffer_u if h.melee else 250.0)
+				if dist > effective_range:
 					h.windup = -1.0
 					_walk_hero(h, d.pos, ms, dt)
 				else:
@@ -278,20 +350,9 @@ func _process(dt: float) -> void:
 			_walk_hero(h, h.goal, ms, dt)
 		else:
 			h.moving = false
-	if unit_collision:
-		for i in heroes.size():
-			for j in range(i + 1, heroes.size()):
-				var a := heroes[i]
-				var b := heroes[j]
-				var gap: float = a.pos.distance_to(b.pos)
-				var min_gap := 115.0 # Old 34px @ 0.292 ~ 116u!
-				if gap < min_gap:
-					var axis: Vector2 = a.pos.direction_to(b.pos) if gap > 0.1 else Vector2.RIGHT
-					var push := axis * (min_gap - gap) * 0.4
-					a.pos = _outside_u(a.pos - push, a.pos)
-					b.pos = _outside_u(b.pos + push, b.pos)
-	for d in dummies:
-		d.flash = maxf(0.0, d.flash - dt)
+
+	_resolve_unit_collisions()
+
 	for i in range(bolts.size() - 1, -1, -1):
 		var b := bolts[i]
 		var d := _dummy(b.target)
@@ -309,7 +370,6 @@ func _process(dt: float) -> void:
 			vfx.remove_at(i)
 
 	# 1000-unit runway stopwatch tracking lead hero
-	var lh := heroes[lead]
 	if absf(lh.pos.y - runway_y) <= 100.0:
 		if not run_active and lh.pos.x >= runway_start_x and lh.pos.x < runway_start_x + 40.0 and lh.moving and lh.dir.x > 0.4:
 			run_active = true
@@ -327,6 +387,52 @@ func _process(dt: float) -> void:
 	if follow_camera:
 		cam_u = lh.pos.clamp(Vector2(200, 200), WORLD_U - Vector2(200, 200))
 	queue_redraw()
+
+
+func _resolve_unit_collisions() -> void:
+	if collision_mode == 0:
+		return
+	# Mode 1: DOTA 2 compact hull (24u + 24u = 48u) ONLY between hero and enemy (allies pass freely)
+	# Mode 2: Legacy heavy push (hero-hero 116u, hero-enemy 165u, enemy-enemy 185u)
+	if collision_mode == 2:
+		for i in heroes.size():
+			for j in range(i + 1, heroes.size()):
+				var a := heroes[i]
+				var b := heroes[j]
+				var gap: float = a.pos.distance_to(b.pos)
+				if gap < 116.0:
+					var axis: Vector2 = a.pos.direction_to(b.pos) if gap > 0.1 else Vector2.RIGHT
+					var push := axis * (116.0 - gap) * 0.42
+					a.pos = _outside_u(a.pos - push, a.pos)
+					b.pos = _outside_u(b.pos + push, b.pos)
+	var he_gap := 48.0 if collision_mode == 1 else 165.0
+	for h in heroes:
+		for d in dummies:
+			var gap: float = h.pos.distance_to(d.pos)
+			if gap < he_gap:
+				var axis: Vector2 = d.pos.direction_to(h.pos) if gap > 0.1 else Vector2.LEFT
+				var push := axis * (he_gap - gap)
+				if d.id in [101, 105]:
+					# Stationary target pushes hero out so you feel clear body-block!
+					h.pos = _outside_u(h.pos + push * 0.85, h.pos)
+				else:
+					h.pos = _outside_u(h.pos + push * 0.5, h.pos)
+					d.pos = _outside_u(d.pos - push * 0.5, d.pos)
+	var ee_gap := 48.0 if collision_mode == 1 else 185.0
+	for i in dummies.size():
+		for j in range(i + 1, dummies.size()):
+			var a := dummies[i]
+			var b := dummies[j]
+			if a.id in [101, 105] and b.id in [101, 105]:
+				continue
+			var gap: float = a.pos.distance_to(b.pos)
+			if gap < ee_gap:
+				var axis: Vector2 = a.pos.direction_to(b.pos) if gap > 0.1 else Vector2.RIGHT
+				var push := axis * (ee_gap - gap) * 0.45
+				if not (a.id in [101, 105]):
+					a.pos = _outside_u(a.pos - push, a.pos)
+				if not (b.id in [101, 105]):
+					b.pos = _outside_u(b.pos + push, b.pos)
 
 
 func _walk_hero(h: Dictionary, goal: Vector2, ms: float, dt: float) -> void:
@@ -396,8 +502,13 @@ func _input(event: InputEvent) -> void:
 			KEY_R:
 				show_rings = not show_rings
 			KEY_C:
-				unit_collision = not unit_collision
-				_toast("单位间碰撞推挤：%s" % ("开启（老版推挤）" if unit_collision else "关闭（自由穿行）"))
+				_handle_button(["collision"])
+			KEY_V:
+				_handle_button(["melee"])
+			KEY_M:
+				_handle_button(["chase"])
+			KEY_N:
+				_handle_button(["buffer"])
 			KEY_F1:
 				selected = [0]; lead = 0
 			KEY_F2:
@@ -511,7 +622,27 @@ func _handle_button(action: Array) -> void:
 		"rings":
 			show_rings = not show_rings
 		"collision":
-			unit_collision = not unit_collision
+			collision_mode = (collision_mode + 1) % COLLISION_LABELS.size()
+			var notes := [
+				"全关：友军与敌人均可自由穿行，战术走位零卡位",
+				"仅敌我 48u (DOTA2 24+24 半径)：友军自由穿行，但和敌人贴身不重合、会挡路",
+				"老版全推挤：复现之前友军/敌人大范围互推卡位效果",
+			]
+			_toast("单位碰撞 → %s" % notes[collision_mode])
+		"melee":
+			melee_index = (melee_index + 1) % MELEE_PRESETS.size()
+			var mp := _melee_preset()
+			heroes[0].range_u = mp.range_u
+			_toast("近战起手距离 → %s（折合 %.0f px，右键点击木桩或移动靶试刀！）" % [mp.label, mp.range_u * _scale()])
+		"buffer":
+			motion_buffer_on = not motion_buffer_on
+			_toast("DOTA 2 攻击缓冲：%s（起手后目标移动%s中断前摇）" % [
+				"开启" if motion_buffer_on else "关闭",
+				"不易" if motion_buffer_on else "会立刻",
+			])
+		"chase":
+			enemies_chase = not enemies_chase
+			_toast("追击护卫 A/B：%s（配合 C 切换碰撞体验敌人围堵/推挤！）" % ("开始追击主控" if enemies_chase else "返回原位"))
 		"runway":
 			_start_runway_test()
 		"skill":
@@ -541,13 +672,12 @@ func _btn(r: Rect2, text: String, action: Array, active := false, accent := GOLD
 	var rim := accent if active or over else RIM
 	draw_rect(r, rim)
 	draw_rect(r.grow(-1.5), bg)
-	_label(text, r.get_center().x, r.get_center().y, 13, IVORY if active or over else MIST, active)
+	_label(text, r.get_center().x, r.get_center().y, 12, IVORY if active or over else MIST, active)
 
 
 func _draw() -> void:
 	_buttons.clear()
 	var sc := _scale()
-	# Background grass + 250u DOTA grid inside VIEW
 	draw_rect(VIEW, Color("2d4732"))
 	var tl_u := _s_to_u(VIEW.position)
 	var br_u := _s_to_u(VIEW.end)
@@ -608,6 +738,13 @@ func _draw_runway(sc: float) -> void:
 func _draw_range_rings(sc: float) -> void:
 	var lh := heroes[lead]
 	var c := _u_to_s(lh.pos)
+	# Active melee ring dynamically reflects selected melee preset (90/100/128/150u)!
+	var mr: float = _melee_preset().range_u * sc
+	draw_circle(c, mr, Color(GOLD, 0.85), false, 2.0)
+	_outline_text(c + Vector2(mr * 0.72, -mr * 0.70), "%.0fu 近战" % _melee_preset().range_u, 11, GOLD)
+	# DOTA 2 Bound Radius ring (24u) when collision mode 1 is active
+	if collision_mode == 1:
+		draw_circle(c, 24.0 * sc, Color(AQUA, 0.75), false, 1.5)
 	for row in RINGS_U:
 		var r_px: float = row[0] * sc
 		var col: Color = row[2]
@@ -625,7 +762,6 @@ func _draw_trees(sc: float) -> void:
 		if not VIEW.grow(r * 2.5).has_point(p):
 			continue
 		if t.kind == "tree":
-			# Standard War3 tree: 128u canopy, ~42u trunk collision
 			draw_circle(p + Vector2(0, r * 0.25), r * 1.35, Color("07161a55"))
 			draw_rect(Rect2(p.x - r * 0.28, p.y - r * 0.9, r * 0.56, r * 1.05), Color("5d3a28"))
 			draw_circle(p + Vector2(0, -r * 1.05), r * 1.48, Color("1f4f2d"))
@@ -691,13 +827,21 @@ func _draw_dummies(sc: float) -> void:
 		var sz: float = d.u_size * unit_scale
 		if not VIEW.grow(sz).has_point(p):
 			continue
-		draw_circle(p, sz * 0.42, Color(RED, 0.22))
-		draw_circle(p, sz * 0.42, RED, false, 1.8)
+		# Show collision hull circle when collision is enabled
+		if collision_mode == 1:
+			draw_circle(p, 24.0 * sc, Color(RED, 0.25))
+			draw_circle(p, 24.0 * sc, RED, false, 1.8)
+		elif collision_mode == 2:
+			draw_circle(p, 82.0 * sc, Color(RED, 0.14))
+			draw_circle(p, 82.0 * sc, Color(RED, 0.7), false, 1.4)
+		else:
+			draw_circle(p, sz * 0.38, Color(RED, 0.20))
+			draw_circle(p, sz * 0.38, RED, false, 1.6)
 		var tex: Texture2D = OpeningArt.sprite("khan", "") if d.kind == "centaur_khan" else (Guards.sprite(d.kind, "") if d.kind in Guards.SIZES else Creatures.sprite("地狱熊怪", ""))
 		var col := Color(1.6, 1.5, 1.4) if d.flash > 0 else Color.WHITE
 		if tex:
 			draw_texture_rect(tex, Rect2(p - Vector2(sz * 0.5, sz - 2), Vector2(sz, sz)), false, col)
-		_outline_text(p + Vector2(0, -sz - 8), d.name, 12, Color("ffd7c8"))
+		_outline_text(p + Vector2(0, -sz - 8), d.name, 11, Color("ffd7c8"))
 
 
 func _draw_heroes(sc: float) -> void:
@@ -775,41 +919,42 @@ func _draw_bolts_and_vfx(sc: float) -> void:
 
 
 func _draw_hud(sc: float) -> void:
-	# Top Control Bar (0..88)
 	draw_rect(Rect2(0, 0, 1280, 88), SLATE)
 	draw_rect(Rect2(0, 86, 1280, 2), BRASS)
-	_label("DOTA 1 尺幅与移速试验场", 125, 22, 16, GOLD, true)
+	_label("DOTA 1 比例/碰撞/近战试验场", 122, 22, 15, GOLD, true)
 	for i in PRESETS.size():
-		_btn(Rect2(250 + i * 160, 8, 152, 30), PRESETS[i].name, ["preset", i], i == preset_index, GOLD)
-	_btn(Rect2(905, 8, 118, 30), "距离圈: " + ("开 R" if show_rings else "关 R"), ["rings"], show_rings, AQUA)
-	_btn(Rect2(1030, 8, 124, 30), "单位碰撞: " + ("开 C" if unit_collision else "关 C"), ["collision"], unit_collision, RED)
-	_btn(Rect2(1162, 8, 106, 30), "跑道测速 T", ["runway"], run_active, MINT)
+		_btn(Rect2(242 + i * 144, 8, 138, 30), PRESETS[i].name, ["preset", i], i == preset_index, GOLD)
+	_btn(Rect2(822, 8, 96, 30), "距离圈 " + ("开R" if show_rings else "关R"), ["rings"], show_rings, AQUA)
+	_btn(Rect2(924, 8, 146, 30), COLLISION_LABELS[collision_mode], ["collision"], collision_mode > 0, RED if collision_mode == 2 else AQUA)
+	_btn(Rect2(1076, 8, 104, 30), "敌人追击 " + ("开M" if enemies_chase else "关M"), ["chase"], enemies_chase, RED)
+	_btn(Rect2(1186, 8, 84, 30), "跑道测速T", ["runway"], run_active, MINT)
 
-	# Row 2: Speeds + Skill Demos + Fine size
+	# Row 2: Speeds + Melee Range + Motion Buffer + Skills
 	for i in SPEEDS.size():
-		_btn(Rect2(14 + i * 102, 48, 96, 30), SPEEDS[i].label, ["speed", i], i == speed_index, MINT)
-	_btn(Rect2(436, 48, 116, 30), "Q 怒吼+螺旋", ["skill", "call"], false, RED)
-	_btn(Rect2(558, 48, 104, 30), "W 榴霰弹", ["skill", "shrapnel"], false, GOLD)
-	_btn(Rect2(668, 48, 112, 30), "E 跳刀 1200u", ["skill", "blink"], false, Color("ce9cff"))
-	_btn(Rect2(796, 48, 34, 30), "-", ["size", -2.0])
-	_label("角色 %.0fpx" % _hero_px(), 874, 63, 13, IVORY, true)
-	_btn(Rect2(918, 48, 34, 30), "+", ["size", 2.0])
+		_btn(Rect2(12 + i * 88, 48, 82, 30), SPEEDS[i].label, ["speed", i], i == speed_index, MINT)
+	_btn(Rect2(370, 48, 162, 30), _melee_preset().label + " V", ["melee"], true, GOLD)
+	_btn(Rect2(538, 48, 122, 30), "追砍缓冲: " + ("开N" if motion_buffer_on else "关N"), ["buffer"], motion_buffer_on, MINT)
+	_btn(Rect2(666, 48, 96, 30), "Q 怒吼螺旋", ["skill", "call"], false, RED)
+	_btn(Rect2(768, 48, 84, 30), "W 榴霰弹", ["skill", "shrapnel"], false, GOLD)
+	_btn(Rect2(858, 48, 92, 30), "E 跳刀1200", ["skill", "blink"], false, Color("ce9cff"))
+	_btn(Rect2(958, 48, 28, 30), "-", ["size", -2.0])
+	_label("%.0fpx" % _hero_px(), 1012, 63, 12, IVORY, true)
+	_btn(Rect2(1038, 48, 28, 30), "+", ["size", 2.0])
 
 	var ms := _current_ms()
 	var px_s := ms * sc
 	var cross_w := VIEW.size.x / px_s
-	var body_s := px_s / _hero_px()
-	_label("移速 %.0f px/s · %.1f 身位/秒 · 穿屏 %.1fs" % [px_s, body_s, cross_w], 1112, 63, 13, GOLD, true)
+	_label("%.0fpx/s · 穿屏%.1fs" % [px_s, cross_w], 1172, 63, 13, GOLD, true)
 
-	# Bottom Telemetry Bar (608..720)
 	draw_rect(Rect2(0, 608, 1280, 112), SLATE)
 	draw_rect(Rect2(0, 608, 1280, 2), BRASS)
 	var vw_u := VIEW.size.x / sc
 	var vh_u := VIEW.size.y / sc
 	var pct := _hero_px() / VIEW.size.y * 100.0
-	_label("当前方案：%s    |    比例 %.3f px/u    |    视口可见 %.0f × %.0f DOTA单位    |    英雄占屏高 %.1f%%" % [
-		_preset().name, sc, vw_u, vh_u, pct
-	], 640, 632, 14, GOLD, true)
+	_label("方案:%s  |  %.3f px/u  |  视口 %.0f×%.0f u  |  英雄 %.0fpx(%.1f%%)  |  近战起手 %.0fu(%.0fpx) + 缓冲 %.0fu" % [
+		_preset().name, sc, vw_u, vh_u, _hero_px(), pct, _melee_preset().range_u, _melee_preset().range_u * sc,
+		_melee_preset().buffer_u if motion_buffer_on else 0.0
+	], 640, 632, 13, GOLD, true)
 	_label(_preset().note, 640, 658, 13, IVORY)
-	var help := "左键框选 / F1~F3 切人 / Ctrl+A 全选  ·  右键跑动或点木桩看四段抬手动画  ·  S 收手  ·  中键拖图 / Space 回中  ·  按 1~4 瞬间对比"
+	var help := "右键点木桩或移动靶测试 90u/100u/128u/150u 近战贴身与追砍缓冲 · 按 M 让敌人追来 + 按 C 对比 3 种敌我碰撞 · 按 1~4 对比尺幅"
 	_label(toast if toast_left > 0.0 else help, 640, 688, 13, MINT if toast_left > 0.0 else MIST)
