@@ -38,12 +38,15 @@ func _play(seed_value: int, count: int, style: String, rounds: int) -> bool:
 			_check(guard!=previous and not guard.is_empty(),"DOTA escort rotation")
 			previous = guard
 			_check(wave.members.front().name==("影魔" if launched%2 else "火女"),"captain alternates")
-			_check(wave.members.front().level==mini(25,5+3*(launched-1)),"captain capped")
+			_check(wave.members.front().level==b.Camps.Creeps683d.pursuer_level(count,launched),"captain level matches 6.83d schedule")
 			_check(wave.members.back().level==5+3*(launched-1),"escort keeps growing")
 			_check(b.enemies.all(func(u): return u.has("camp_code") or u.has("hero_id") or u.has("neutral")),"no custom respawns")
 			_check(b.squads.size()+b._pending.size()==37+b.boss_count and b.boss_count<=2,"bounded world")
 			_check(b._by_id.size()==b.enemies.size() and b._by_squad.size()==b.squads.size(),"consistent camp registry")
 			_check(b.members.size()==b.command_units().size() and b.members.size()<=count*6,"no dangling summons")
+		if b.defeated_hunts>0 and b.camps.camp_tier==b.defeated_hunts:
+			var floor_lv: int = b.camps.min_tier_level(b.defeated_hunts)
+			_check(b.squads.all(func(g): return g.boss or g.get("stale",false) or g.level>=floor_lv),"no low-level camps after hunt refresh")
 		if b.defeated_hunts==2 and second==0: second = b.clock
 		if b.defeated_hunts==rounds:
 			_check(p.resolve_rewards(),"claim the last hunt's rescue and draft")

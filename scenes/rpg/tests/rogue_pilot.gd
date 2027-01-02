@@ -144,11 +144,11 @@ func _shop() -> void:
 	for i in range(b.loadout.bag.size()-1,-1,-1):
 		if b.loadout.bag[i].has("loot_value"): b.loadout.sell(i)
 	var count := b.party.size()
-	var steps := [[0,42],[1,131],[0,136],[2,154],[1,136],[0,131],[2,136],[1,140],[2,131],
+	var steps := [[0,42],[2,107],[0,58],[1,62],[1,58],[1,113],[0,171],[1,131],[0,136],[2,154],[1,136],[0,131],[2,136],[1,140],[2,131],
 		[0,158],[1,141],[0,154],[2,140],[0,140],[1,144]]
-	if count==1: steps = [[0,42],[0,131],[0,136],[0,154],[0,140],[0,141]]
+	if count==1: steps = [[0,42],[0,107],[0,58],[0,131],[0,136],[0,154],[0,140],[0,141]]
 	if count>3:
-		for i in range(3,count): steps.insert(3,[i,131])
+		for i in range(3,count): steps.insert(6,[i,131])
 	if next_purchase>=steps.size(): return
 	var pair: Array = steps[next_purchase]
 	var a := b.actors[mini(pair[0],count-1)]
@@ -227,6 +227,16 @@ func _play_commands() -> void:
 	for a in b.actors:
 		var h := a.hero
 		if h.hp<=0 or h.stun>0 or h.cast!="" or not a.approach.is_empty(): continue
+		var mek: int = h.build.gear.find(107)
+		if mek>=0 and h.build.item_cd(mek)<=0 and h.mp>=225 and b._living().any(func(u): return u.hp<u.max_hp*0.72):
+			if b.command_for(h,"item_%d"%mek,h.pos,-1):
+				_select(h.party_index)
+				continue
+		var pipe: int = h.build.gear.find(171)
+		if pipe>=0 and h.build.item_cd(pipe)<=0 and h.mp>=100 and b.boss_count>0 and not foe.is_empty():
+			if b.command_for(h,"item_%d"%pipe,h.pos,-1):
+				_select(h.party_index)
+				continue
 		if a.potion_cd<=0:
 			if h.hp<h.max_hp*0.60 and h.potions>0: b.command_for(h,"potion")
 			elif h.mp<h.max_mp*0.54 and a.loadout.potions[1]>0: b.command_for(h,"mana")

@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 # Each run snapshots the current v4 dependency set and tests it independently.
 [CmdletBinding()]
 param(
@@ -132,9 +132,9 @@ if ($Survival) {
         'rpg/survival/loot.gdc','rpg/survival/gear_panel.gdc','rpg/survival/forge_panel.gdc','rpg/survival/team_forge.gdc',
         'rpg/survival/wilds.gdc','rpg/survival/team_magic.gdc','rpg/survival/replay.gdc',
         'rpg/survival/rogue_book.gdc','rpg/survival/rogue_magic.gdc','rpg/survival/rogue_allies.gdc',
-        'rpg/survival/rogue_camps.gdc','rpg/survival/rogue_camp_ai.gdc','rpg/survival/rogue_art.gdc',
+        'rpg/survival/rogue_creeps_683d.gdc','rpg/survival/rogue_camps.gdc','rpg/survival/rogue_camp_ai.gdc','rpg/survival/rogue_art.gdc',
         'rpg/survival/rogue_guard_sprites.gdc',
-        'hero_lab/roster_data.gdc','hero_lab/encounter_data.gdc','hero_lab/costumes.gdc',
+        'hero_lab/roster_data.gdc','hero_lab/costumes.gdc',
         'hero_lab/symbols.gdc','hero_lab/companions.gdc','hero_lab/pixels.gdc',
         'hunt/classic/arsenal.gdc','hunt/classic/encounters.gdc','hunt/classic/battle_art.gdc',
         'hunt/hero_profiles.gdc','hunt/gear_panel.gdc','hunt/forge_panel.gdc','hunt/loadout.gdc',

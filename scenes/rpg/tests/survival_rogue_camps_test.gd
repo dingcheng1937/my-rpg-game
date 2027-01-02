@@ -119,7 +119,7 @@ func _slow() -> bool:
 	_check(b.squads.back().members.slice(1).map(func(u): return u.kind)==[C.COURSER,C.COURSER,C.PRIEST],"first wave regardless of level")
 	b.clock = 360
 	b._schedule()
-	_check(b.squads.back().members.slice(1).map(func(u): return u.kind)==[C.SATYR,C.KOBOLD,C.COURSER],"second wave")
+	_check(b.squads.back().members.slice(1).map(func(u): return u.kind)==[C.SATYR,C.KOBOLD,C.KHAN],"second wave")
 	b.clock = 540
 	b._schedule()
 	_check(b.boss_count==2 and b.hunts==3 and b.rescues==0 and b.kills==0,"retiring pursuit never rewards")
