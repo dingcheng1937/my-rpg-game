@@ -22,8 +22,12 @@ func _initialize() -> void:
 	quit(1 if failures else 0)
 
 
+func _pilot(seed_value: int, count: int, style: String) -> Pilot:
+	return Pilot.new(seed_value,count,style)
+
+
 func _play(seed_value: int, count: int, style: String, rounds: int) -> bool:
-	var p := Pilot.new(seed_value,count,style)
+	var p := _pilot(seed_value,count,style)
 	var b := p.b
 	var launched := 0
 	var previous := []

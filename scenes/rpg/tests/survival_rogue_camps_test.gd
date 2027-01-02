@@ -21,10 +21,14 @@ func _initialize() -> void:
 	quit(1 if failures else 0)
 
 
+func _opening(seed_value: int, size: int) -> B:
+	return B.new(seed_value,false,size,B.ROGUE)
+
+
 func _layout() -> bool:
 	for size in range(1,7):
 		for seed_value in [683,3558,1,2,3,4,5,6,7,8]:
-			var b := B.new(seed_value,false,size,B.ROGUE)
+			var b := _opening(seed_value,size)
 			_check(b.squads.size()==37 and b._pending.is_empty(),"37 intact camps")
 			_check(b.squads.filter(func(g): return not g.get("dota",true)).size()==3,"only three transitional camps")
 			_check(b.squads.filter(func(g): return g.has("separate_aggro")).size()==1 and b.wilds.camp.members.size()==2,"one independent clearing")

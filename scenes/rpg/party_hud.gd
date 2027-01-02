@@ -265,16 +265,22 @@ func _actions(b) -> void:
 
 
 func map_region(b) -> Rect2:
-	return Rect2(Vector2.ZERO,b.WORLD_SIZE)
+	return Rect2(Vector2.ZERO,b.world_extent)
+
+
+func map_frame(_area: Rect2) -> Rect2:
+	return MAP
 
 
 func map_target(b, point: Vector2) -> Vector2:
 	var area := map_region(b)
-	return area.position + (point-MAP.position) / MAP.size * area.size
+	var frame := map_frame(area)
+	return area.position + (point-frame.position) / frame.size * area.size
 
 
 func _map_pos(area: Rect2, world: Vector2) -> Vector2:
-	return (MAP.position + (world-area.position) / area.size * MAP.size).round()
+	var frame := map_frame(area)
+	return (frame.position + (world-area.position) / area.size * frame.size).round()
 
 
 func _map_sight(_battle, area: Rect2) -> Rect2:
@@ -285,9 +291,7 @@ func _map_obstacle(p: Vector2, tint: Color) -> void:
 	draw_circle(p, 2, tint)
 
 
-func _map(b) -> void:
-	var area := map_region(b)
-	_plate(MAP.grow(5), INK, GOLD if _hover(MAP) else BRASS)
+func _map_background(b, area: Rect2) -> void:
 	draw_rect(MAP, Color("213e3c"))
 	for i in 3:
 		draw_rect(Rect2(MAP.position + Vector2(35 * (i + 1), 0), Vector2(1,96)), Color("ffffff0b"))
@@ -297,11 +301,18 @@ func _map(b) -> void:
 			_map_obstacle(_map_pos(area,tree.pos), Color("4d6b4d") if tree.kind == "tree" else Color("52656a"))
 	if b.mode != "practice":
 		var fog: Texture2D = b.exploration.fog()
-		var scale_factor: Vector2 = fog.get_size() / b.WORLD_SIZE
+		var scale_factor: Vector2 = fog.get_size() / b.world_extent
 		draw_texture_rect_region(fog,MAP,Rect2(area.position*scale_factor,area.size*scale_factor))
+
+
+func _map(b) -> void:
+	var area := map_region(b)
+	var frame := map_frame(area)
+	_plate(MAP.grow(5), INK, GOLD if _hover(frame) else BRASS)
+	_map_background(b,area)
 	var z: float = maxf(0.01, game.field.scale.x)
-	var cam := Rect2(_map_pos(area, (VIEW.position - game.field.position) / z), (VIEW.size / z) / area.size * MAP.size)
-	cam = cam.intersection(MAP)
+	var cam := Rect2(_map_pos(area, (VIEW.position - game.field.position) / z), (VIEW.size / z) / area.size * frame.size)
+	cam = cam.intersection(frame)
 	if cam.has_area():
 		draw_rect(cam, Color("ffffff1c"))
 		draw_rect(cam, IVORY, false, 1)

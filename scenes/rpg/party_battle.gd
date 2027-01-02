@@ -17,6 +17,7 @@ var in_combat := false
 var order_log: Array[Dictionary] = []
 var command_queue # Optional, used by the tactics scene at fixed-step boundaries.
 var solo := false
+var world_extent := WORLD_SIZE
 
 func _init(kind := "practice", count := 3, seed_value := 18) -> void:
 	mode = kind
@@ -26,7 +27,7 @@ func _init(kind := "practice", count := 3, seed_value := 18) -> void:
 	magic.effects = effects
 	for i in clampi(count,1,MAX_MEMBERS):
 		var run = loadout if i == 0 else _build(i,seed_value)
-		var h := _actor(0 if i == 0 else -i-1,"hero",SPAWN+_offset(i))
+		var h := _actor(0 if i == 0 else -i-1,"hero",spawn_point+_offset(i))
 		h.merge({"party_index":i, "name":run.hero_title(), "hero_id":run.hero_id,
 			"build":run, "hp":run.stats.max_hp, "max_hp":run.stats.max_hp,
 			"mp":run.stats.max_mp, "max_mp":run.stats.max_mp, "range":run.stats.range*SCALE,
@@ -39,11 +40,14 @@ func _init(kind := "practice", count := 3, seed_value := 18) -> void:
 		party.append(h)
 		members[h.id] = h
 	select_member(0)
-	exploration = PartyVision.new()
+	exploration = _new_vision()
 	exploration.init_fog()
 	exploration.update(self)
 	start()
 	in_combat = mode == "pressure"
+
+func _new_vision() -> PartyVision:
+	return PartyVision.new()
 
 func _offset(i: int) -> Vector2:
 	if i == 0: return Vector2.ZERO

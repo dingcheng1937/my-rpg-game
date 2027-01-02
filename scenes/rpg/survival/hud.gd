@@ -271,7 +271,7 @@ func _actions(b) -> void:
 
 
 func map_target(b, point: Vector2) -> Vector2:
-	if _map_pos(map_region(b),b.FIRE_POS).distance_to(point)<5.0: return b.FIRE_POS
+	if _map_pos(map_region(b),b.spawn_point).distance_to(point)<5.0: return b.spawn_point
 	return super(b,point)
 
 
@@ -297,7 +297,7 @@ func _map_sight(b, area: Rect2) -> Rect2:
 func _map(b) -> void:
 	super(b)
 	var area := map_region(b)
-	var home := _map_pos(area,b.FIRE_POS)
+	var home := _map_pos(area,b.spawn_point)
 	draw_circle(home,6.0,INK)
 	_gem(home,5,AMBER)
 	_gem(home,3,IVORY)
@@ -585,8 +585,9 @@ func _prompt(b) -> void:
 	elif not b.loot.nearest(b).is_empty() and hint.is_empty(): hint = "F  拾取主控附近的高亮物品    ·    右键可走近拾取"
 	elif game.tactical_pause and hint.is_empty(): hint = "可切换队员分别下令    ·    再按空格或 P 同时执行"
 	elif hint.is_empty() and b.order_log.is_empty(): hint = "右键移动或集火    ·    Tab 切换主控    ·    %s 施法" % _ability_key(0)
-	if _hover(MAP): hint = "左键确认攻击移动    ·    右键取消" if game.attack_aim else "左键拖动查看  ·  右键前往       铜点营地  ·  金色宝箱  ·  红色追兵"
-	if b.rogue and _hover(MAP) and not game.attack_aim: hint = "右键前往   ·   绿菱形起始营   橙色守将   紫色魔免远古   红色追兵"
+	if _hover(map_frame(map_region(b))):
+		hint = "左键确认攻击移动    ·    右键取消" if game.attack_aim else "左键拖动查看  ·  右键前往       铜点营地  ·  金色宝箱  ·  红色追兵"
+		if b.rogue and not game.attack_aim: hint = "右键前往   ·   绿菱形起始营   橙色守将   紫色魔免远古   红色追兵"
 	if _hover(MARCH): hint = "A 后左键点地    ·    沿途遇敌就打，清完继续前进"
 	if _hover(STOP): hint = "S 取消移动和未出手的攻击或施法    ·    随后恢复警戒"
 	if _hover(HOLD_POS): hint = "H 严格停止    ·    不攻击也不追击，直到下一次指令"

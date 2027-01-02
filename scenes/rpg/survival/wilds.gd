@@ -108,7 +108,7 @@ func pursue(b, u: Dictionary, dt: float) -> void:
 		for h in b.party:
 			if h.hp<=0: continue
 			var d: float = h.pos.distance_to(u.pos)
-			if d>b.Exploration.SIGHT or not _can_spot(b,u,h): d += b.WORLD_SIZE.length()
+			if d>b.Exploration.SIGHT or not _can_spot(b,u,h): d += b.world_extent.length()
 			if d<distance:
 				nearest = h
 				distance = d

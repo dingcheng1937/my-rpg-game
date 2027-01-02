@@ -531,18 +531,18 @@ func _draw_aim() -> void:
 
 
 func _landmarks() -> void:
-	if not _view.grow(175).has_point(b.FIRE_POS): return
+	if not _view.grow(175).has_point(b.spawn_point): return
 	# Keep the formation centre clear. The pit sits inside the actual
 	# rest radius, on the side opposite the ranged starting positions.
-	JourneyArt.fire_ring(self,b.FIRE_POS)
+	JourneyArt.fire_ring(self,b.spawn_point)
 	var z := maxf(1.0, scale.x)
 	if z > 1.01:
-		var pit_pos: Vector2 = b.FIRE_POS + Vector2(83, 72)
+		var pit_pos: Vector2 = b.spawn_point + Vector2(83, 72)
 		draw_set_transform(pit_pos, 0.0, Vector2.ONE / z)
 		JourneyArt.fire_pit(self, Vector2.ZERO)
 		draw_set_transform(Vector2.ZERO)
 	else:
-		JourneyArt.fire_pit(self,b.FIRE_POS+Vector2(83,72))
+		JourneyArt.fire_pit(self,b.spawn_point+Vector2(83,72))
 
 
 func _waypoint(p: Vector2, text: String, tint: Color) -> void:
@@ -565,8 +565,8 @@ func _waypoint(p: Vector2, text: String, tint: Color) -> void:
 
 func _event_labels() -> void:
 	_reserve_overlays()
-	if _view.has_point(b.FIRE_POS) and not b.in_combat and get_parent().panel.is_empty():
-		_waypoint(b.FIRE_POS+Vector2(81,109),"篝火  J",GOLD)
+	if _view.has_point(b.spawn_point) and not b.in_combat and get_parent().panel.is_empty():
+		_waypoint(b.spawn_point+Vector2(81,109),"篝火  J",GOLD)
 	# An opening objective and drops persist through hero/camera changes.
 	if b.rogue and b.loadout.level<6:
 		for trail in b.squads:

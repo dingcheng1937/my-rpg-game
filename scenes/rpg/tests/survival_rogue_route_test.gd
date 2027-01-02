@@ -12,10 +12,14 @@ func _check(ok: bool, why: String) -> void:
 	push_error(why)
 
 
+func _pilot(seed_value: int) -> Pilot:
+	return Pilot.new(seed_value,3,"trail")
+
+
 func _initialize() -> void:
 	await process_frame
 	for seed_value in SEEDS:
-		var p := Pilot.new(seed_value,3,"trail")
+		var p := _pilot(seed_value)
 		for i in 850:
 			if not p.tick() or p.first_ult>0: break
 		print(p.report())

@@ -189,7 +189,7 @@ func world_to_screen(p: Vector2) -> Vector2:
 func _pan(offset: Vector2) -> void:
 	var z := zoom_level()
 	field.scale = Vector2.ONE * z
-	field.position = offset.clamp(VIEW.end - battle.WORLD_SIZE * z, VIEW.position).round()
+	field.position = offset.clamp(VIEW.end - battle.world_extent * z, VIEW.position).round()
 
 
 func _focus() -> void:
@@ -670,7 +670,7 @@ func _action(action: Array, force_pause := false) -> void:
 				_show("rest")
 			else:
 				_following = false
-				_pan(VIEW.get_center()-battle.FIRE_POS*zoom_level())
+				_pan(VIEW.get_center()-battle.spawn_point*zoom_level())
 				_notify(reason+"    ·    右键金色火圈归队，路上照常计时")
 		"library":
 			if _hero_selected(): _show("library")
@@ -912,6 +912,8 @@ func _input(event: InputEvent) -> void:
 			return
 		if _map_drag:
 			if event is InputEventMouseMotion:
+				var frame := hud.map_frame(hud.map_region(battle))
+				if frame != Hud.MAP and not frame.has_point(cursor): return
 				_pan(VIEW.get_center()-hud.map_target(battle,cursor)*zoom_level())
 				return
 			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -950,6 +952,7 @@ func _input(event: InputEvent) -> void:
 				return
 			if _dragging: return
 			var on_map := Hud.MAP.has_point(cursor)
+			if on_map and not hud.map_frame(hud.map_region(battle)).has_point(cursor): return
 			if right and box_start==Vector2.INF and not battle.blocked():
 				var source := _pointed_loot()
 				if not source.is_empty():

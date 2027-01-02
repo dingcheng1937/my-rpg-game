@@ -35,8 +35,8 @@ var kills_paid := {}
 var duplicate := false
 
 
-func _init(seed_value: int, count: int, route: String) -> void:
-	b = B.new(seed_value,false,count,B.ROGUE)
+func _init(seed_value: int, count: int, route: String, world: B = null) -> void:
+	b = world if world else B.new(seed_value,false,count,B.ROGUE)
 	style = route
 	for a in b.actors:
 		a.killed.connect(_record_kill)
@@ -216,7 +216,7 @@ func _play_commands() -> void:
 	if style!="trail" and first_five>0 and b.boss_count==0:
 		if (b.next_boss_at-b.clock<19 and last_rest!=b.hunts) or b._living().size()<b.party.size(): returning = true
 		if returning:
-			goal = b.FIRE_POS
+			goal = b.spawn_point
 			if b.rest():
 				last_rest = b.hunts
 				returning = false

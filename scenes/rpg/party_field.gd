@@ -168,7 +168,7 @@ func _draw() -> void:
 		_range_flags()
 	else:
 		_landmarks()
-		draw_texture_rect(b.exploration.fog(),Rect2(Vector2.ZERO,b.WORLD_SIZE),false)
+		draw_texture_rect(b.exploration.fog(),Rect2(Vector2.ZERO,b.world_extent),false)
 		_event_labels()
 	_orders()
 	_draw_supplies()

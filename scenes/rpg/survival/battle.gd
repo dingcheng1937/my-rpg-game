@@ -166,9 +166,13 @@ func _init(seed_value := -1, opening_seal := false, size := 3, roles := []) -> v
 	command_queue = Orders.new()
 	objective = {}
 	for h in party:
-		actors.append(Member.new(self,h,seed_used+7919*(h.party_index+1)))
+		actors.append(_new_member(h,seed_used+7919*(h.party_index+1)))
 		actors.back().project_order()
 	exploration.update(self)
+
+
+func _new_member(h: Dictionary, seed_value: int) -> Member:
+	return Member.new(self,h,seed_value)
 
 
 func _build(index: int, seed_value: int):
@@ -399,7 +403,7 @@ func _resolve_encounter() -> void:
 
 func away_from_fire() -> Dictionary:
 	for h in party:
-		if h.hp>0 and h.pos.distance_to(FIRE_POS)>FIRE_RADIUS: return h
+		if h.hp>0 and h.pos.distance_to(spawn_point)>FIRE_RADIUS: return h
 	return {}
 
 
@@ -421,10 +425,10 @@ func rest() -> bool:
 	for a in actors:
 		var i: int = a.hero.party_index
 		command_queue.clear(i)
-		a.rest_at(FIRE_POS+_offset(i))
+		a.rest_at(spawn_point+_offset(i))
 	_separate()
 	_project_views()
-	cue.emit("heal",FIRE_POS,FIRE_POS,0.0)
+	cue.emit("heal",spawn_point,spawn_point,0.0)
 	notice.emit("篝火休整完毕  ·  全队已恢复，追兵出发时间不变")
 	return true
 
@@ -461,7 +465,7 @@ func _squad_focus() -> Vector2:
 	# Even the caster's flank and the initial facing must be independent
 	# of portrait selection. Initial camps are made before heroes exist.
 	var living := _living()
-	return SPAWN if living.is_empty() else living[hunts%living.size()].pos
+	return spawn_point if living.is_empty() else living[hunts%living.size()].pos
 
 
 func _outside_sight(p: Vector2, boss: bool) -> bool:
