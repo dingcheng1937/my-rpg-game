@@ -1,0 +1,45 @@
+# Seed 683, three heroes. Each step is 100 ms of real input time.
+# Inspect the campfire on the square minimap and plan an attack while paused.
+# Learn Ion Shell and cast it on the front hero. Five camps pay exactly 2000 XP.
+# Use Battle Trance, then H to wait for the pursuers. Verify defeat and reset.
+0 Enter l1190,662 Space l423,93 l120,93 A l640,334
+6 Space
+18 F2 Q l640,334
+31 F3 Q l640,334
+51 F1 Q
+61 l423,93 l120,93 A l640,334
+80 1 1
+80 l423,93 l120,93 A l640,334
+92 F2 Q l640,334
+105 F3 Q l640,334
+125 F1 Q
+135 l423,93 l120,93 A l640,334
+163 1 2
+163 l423,93 l120,93 A l640,334
+175 F2 Q l640,334
+184 F2 W l88,660
+188 F3 Q l640,334
+208 F1 Q D
+218 l423,93 l120,93 A l640,334
+263 l423,93 l120,93 A l640,334
+272 1 1
+272 l423,93 l120,93 A l640,334
+284 F2 Q l640,334
+293 F2 W l88,660
+297 F3 Q l640,334
+317 F1 Q D
+327 l423,93 l120,93 A l640,334
+372 l423,93 l120,93 A l640,334
+381 1 3
+381 l423,93 l120,93 A l640,334
+393 F2 Q l640,334
+402 F2 W l88,660
+406 F3 Q l640,334
+426 F1 Q D
+436 l423,93 l120,93 A l640,334
+481 l423,93 l120,93 A l640,334
+513 3 1
+513 F1 T
+516 F1 E
+535 l423,93 H L
+1042 Enter

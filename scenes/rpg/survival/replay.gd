@@ -128,11 +128,11 @@ func _observe(game) -> void:
 			print("Replay captain ",record.hero," spells=",record.spells," cleared=%.2f" % record.cleared_at)
 
 
-func play(game) -> bool:
+func play(game, rogue_tape := ROGUE_TAPE) -> bool:
 	# The input file lives next to the staged executable only during verification.
 	var directory := OS.get_executable_path().get_base_dir()
 	if OS.has_feature("editor"): directory = ProjectSettings.globalize_path("res://").path_join("tools/rpg")
-	var file := FileAccess.open(directory.path_join(ROGUE_TAPE if game.battle.rogue else TAPE),FileAccess.READ)
+	var file := FileAccess.open(directory.path_join(rogue_tape if game.battle.rogue else TAPE),FileAccess.READ)
 	if not file: return false
 	_observe(game)
 	while not file.eof_reached():
