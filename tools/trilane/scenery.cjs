@@ -5,7 +5,14 @@ const { PNG } = require("pngjs");
 const { ROOT, tree, N } = require("./source.cjs");
 const { hash, PX } = require("./ground.cjs");
 
-function scenery(canvas, source, clearance) {
+function treeStyle(t) {
+  const winter=t.kind[0]==="N";
+  const red=winter && (t.variant%3===1 || t.kind==="NTtc");
+  const style=red?3:(winter?2:(t.variant%4===0?0:1));
+  return [t.x,t.y,style,Math.round(30*t.scale)+(red?3:2)];
+}
+
+function scenery(canvas, source, clearance, drawCanopy) {
   function sheet(name) {
     return PNG.sync.read(fs.readFileSync(path.join(ROOT,"Sprites/Backgrounds/Tilesets/Tileset"+name+".png")));
   }
@@ -79,17 +86,15 @@ function scenery(canvas, source, clearance) {
     const x=Math.round(t.x*PX), y=Math.round(t.y*PX);
     const k=t.kind, seed=hash(x,y), flip=seed>.5;
     if(tree.has(k)) {
-      const winter=k[0]==="N";
-      const bright=.82+.25*seed;
-      const tint=winter?[bright*.86,bright*.72,bright*1.39]:[bright*.76,bright*.93,bright*1.08];
-      const w=Math.round(30*t.scale);
+      const [,,style,w] = treeStyle(t);
+      const bright=.82+((t.x*93+t.y*17)%13)/50;
+      const tint=style===2?[bright*.86,bright*.72,bright*1.39]:[bright*.76,bright*.93,bright*1.08];
       oval(x,y,11,5,shadow,.52);
-      if(winter && (t.variant%3===1 || k==="NTtc")) {
-        sprite(nature,64,0,32,32,x,y+3,w+3,[1.13,.96,1.15],flip);
-      } else {
-        const col=winter?1:(t.variant%4===0?0:1);
-        sprite(nature,32*col,0,32,32,x,y+4,w+2,tint,flip);
-      }
+      oval(x,y-2,6,4,[73,51,45]);
+      oval(x,y-4,5,2,[148,106,68]);
+      if(!drawCanopy) continue;
+      if(style===3) sprite(nature,64,0,32,32,x,y+3,w,[1.13,.96,1.15]);
+      else sprite(nature,32*Math.min(1,style),0,32,32,x,y+4,w,tint);
     } else if(k==="CRrk" || k==="ARrk" || k==="YTlb" || k==="YTpb") {
       if(k[0]==="Y" && source.blocks[Math.floor(t.y)*N+Math.floor(t.x)])continue;
       sprite(nature,288,128,32,32,x,y+5,k[0]==="Y"?22:28,[.88,.95,1.1],flip);
@@ -138,4 +143,4 @@ function scenery(canvas, source, clearance) {
     }
   }
 }
-module.exports = {scenery};
+module.exports = {scenery,treeStyle};

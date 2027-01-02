@@ -9,6 +9,7 @@ const ROUTES := {
 }
 var checks := 0
 var failures := 0
+var valley := Valley.new()
 
 
 func _check(ok: bool, why: String) -> void:
@@ -19,17 +20,17 @@ func _check(ok: bool, why: String) -> void:
 
 
 func _leg(a: Vector2, b: Vector2) -> float:
-	var path := Valley.path(a,b)
+	var path := valley.path(a,b)
 	_check(not path.is_empty() and path[-1] == b,"missing route %s → %s" % [a,b])
 	var total := 0.0
 	var start := a
 	for point in path:
-		_check(Valley.clear(start,point) and Valley.clear(point,start),"illegal shortcut %s → %s" % [start,point])
+		_check(valley.clear(start,point) and valley.clear(point,start),"illegal shortcut %s → %s" % [start,point])
 		var span := start.distance_to(point)
 		# Sample independently of the grid ray traversal.
 		var n := maxi(1,ceili(span/(Valley.CELL*0.25)))
 		for i in n:
-			if not Valley.space(Valley.cell(start.lerp(point,float(i)/n))):
+			if not valley.space(Valley.cell(start.lerp(point,float(i)/n))):
 				_check(false,"walk through wall from %s to %s" % [start,point])
 				break
 		total += span
@@ -40,28 +41,27 @@ func _leg(a: Vector2, b: Vector2) -> float:
 func _march(a: Vector2, b: Vector2) -> bool:
 	var unit := {"pos":a}
 	for frame in 7200:
-		var next := Valley.waypoint(unit,b)
+		var next := valley.waypoint(unit,b)
 		var p: Vector2 = unit.pos.move_toward(next,300.0*Valley.Skills.SCALE/60.0)
-		if not Valley.space(Valley.cell(p)) or p == unit.pos: return false
+		if not valley.space(Valley.cell(p)) or p == unit.pos: return false
 		unit.pos = p
 		if p == b: return true
 	return false
 
 
 func _initialize() -> void:
-	Valley.prepare()
 	_check(Valley.SIZE.is_equal_approx(Vector2.ONE * 4784.128),"map scale")
-	_check(Valley.clearance.size()==512*512 and Valley.clearance.count(0)==118121,"connected cells")
+	_check(valley.clearance.size()==512*512 and valley.clearance.count(0)==118121,"connected cells")
 	var towers: PackedVector2Array = Valley.Atlas.get_meta("towers")
 	var bases: PackedVector2Array = Valley.Atlas.get_meta("bases")
 	_check(towers.size()==22 and bases.size()==2 and bases[0]==Vector2(80,448) and bases[1]==Vector2(418,104),"landmarks")
 	for p in towers + bases:
 		var q := p * Valley.CELL
-		var edge := Valley.landing(q)
-		_check(not Valley.space(Valley.cell(q)) and Valley.space(Valley.cell(edge))>0 and q.distance_to(edge)<100,"footprint %s" % p)
+		var edge := valley.landing(q)
+		_check(not valley.space(Valley.cell(q)) and valley.space(Valley.cell(edge))>0 and q.distance_to(edge)<100,"footprint %s" % p)
 	for corner in [Vector2.ZERO,Vector2(1,0),Vector2.ONE,Vector2(0,1)]:
-		var q := Valley.landing(corner*Valley.SIZE)
-		_check(Valley.space(Valley.cell(q))>0,"edge %s" % corner)
+		var q := valley.landing(corner*Valley.SIZE)
+		_check(valley.space(Valley.cell(q))>0,"edge %s" % corner)
 		_leg(Valley.HOME,q)
 	for key in ROUTES:
 		var last := Vector2.INF
@@ -77,8 +77,8 @@ func _initialize() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 683
 	for i in 60:
-		var a := Valley.landing(Vector2(random.randf(),random.randf())*Valley.SIZE)
-		var b := Valley.landing(Vector2(random.randf(),random.randf())*Valley.SIZE)
+		var a := valley.landing(Vector2(random.randf(),random.randf())*Valley.SIZE)
+		var b := valley.landing(Vector2(random.randf(),random.randf())*Valley.SIZE)
 		_leg(a,b)
 		_check(_march(a,b),"follow path %s → %s" % [a,b])
 	print("Trilane paths: %d checks, %d failures" % [checks,failures])

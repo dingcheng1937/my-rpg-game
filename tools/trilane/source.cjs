@@ -124,4 +124,26 @@ function clearance({objects, landmarks, blocks}) {
   return result;
 }
 
-module.exports = { loadSource, clearance, ROOT, N, tree };
+// 0 = solid terrain or an already reachable cell, 1 = an enclosed pocket,
+// 2+ = the pocket is also covered by one or more removable tree footprints.
+function canopy(source,cells) {
+  const under = clearance({...source,objects:source.objects.filter(t=>!tree.has(t.kind))});
+  const cover = Buffer.alloc(N*N);
+  for(let i=0;i<cover.length;i++) if(under[i] && !cells[i]) cover[i]=1;
+  const trees = source.objects.filter(t=>tree.has(t.kind)).sort((a,b)=>a.y-b.y);
+  assert.equal(trees.length,3676);
+  for(const {x,y} of trees) {
+    // The integer-centred radius 2.15 footprint covers exactly four by four.
+    assert(Number.isInteger(x) && Number.isInteger(y));
+    for(let j=Math.max(0,y-2);j<Math.min(y+2,N);j++) {
+      for(let i=Math.max(0,x-2);i<Math.min(x+2,N);i++) {
+        const k = j*N+i;
+        assert(!cells[k]);
+        if(cover[k]) cover[k]++;
+      }
+    }
+  }
+  return {trees,cover};
+}
+
+module.exports = { loadSource, clearance, canopy, ROOT, N, tree };
