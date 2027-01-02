@@ -1,0 +1,13 @@
+{
+  "name": "ember-trilane",
+  "private": true,
+  "engines": { "node": ">=22.2" },
+  "scripts": {
+    "build": "node bake.cjs",
+    "test": "node bake.cjs --check"
+  },
+  "dependencies": {
+    "mdx-m3-viewer": "5.12.0",
+    "pngjs": "7.0.0"
+  }
+}
