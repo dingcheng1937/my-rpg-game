@@ -1,7 +1,8 @@
 extends RefCounted
-## One-off trail and repeatable DOTA camps. Only the independent southeast
-## clearing uses Wilds.camp; every other group owns its own aggro and return.
-const Data = preload("res://scenes/hero_lab/encounter_data.gd")
+## One-off trail, authentic DOTA 1 (6.83d) camps and post-pursuer full-map
+## tier refreshes. Three-hero squad uses 100% original 6.83d creep/hero stats.
+const Creeps683d = preload("res://scenes/rpg/survival/rogue_creeps_683d.gd")
+const Data = Creeps683d
 const R = preload("res://scenes/rpg/survival/rogue_book.gd")
 const Groups = preload("res://scenes/hunt/squads.gd")
 const START := Groups.SPAWN
@@ -19,33 +20,63 @@ const TRAIL := [["G","G","G"],["G","G","S"],["G","G","H"],[KOBOLD,COURSER,COURSE
 const COMMON := [[PRIEST,COURSER,COURSER],[BEAR,KOBOLD],[KHAN,COURSER]]
 const ADVANCED := [[SATYR,OWL],["U00K",COURSER],["Hjai",COURSER]]
 const HIGH := [["Ewar",PRIEST],["Ofar",PRIEST],[SATYR,OWL,KHAN]]
+# Post-pursuer tier pools: zero low-level camps after defeating a pursuer wave.
+const TIER1_CAMPS := [
+	[KHAN,COURSER,PRIEST],[BEAR,BEAR],[SATYR,OWL],
+	["U00K",COURSER,PRIEST],["Hjai",COURSER,PRIEST],[SATYR,OWL,KHAN],
+]
+const TIER2_CAMPS := [
+	[SATYR,OWL,KHAN],[BEAR,KHAN,PRIEST],["Ewar",PRIEST,COURSER],
+	["Ofar",PRIEST,KHAN],["U00K",SATYR,PRIEST],["Hjai",BEAR,PRIEST],
+]
+const TIER3_CAMPS := [
+	["Ofar",SATYR,PRIEST],["Ewar",KHAN,PRIEST],["U00K",BEAR,OWL],
+	["Hjai",SATYR,KHAN],[SATYR,OWL,KHAN,PRIEST],
+]
 const ESCORTS := [
-	[COURSER,COURSER,PRIEST],[SATYR,KOBOLD,COURSER],
+	[COURSER,COURSER,PRIEST],[SATYR,KOBOLD,KHAN],
 	[BEAR,KHAN,KOBOLD,COURSER,COURSER],[PRIEST,OWL,BEAR,COURSER,COURSER],
 	[SATYR,OWL,KOBOLD,SATYR,COURSER],
 ]
-const HERO_SPELLS := {"U00K":"burrow","Hjai":"freezing","Ewar":"ambush","Ofar":"ravage"}
+const HERO_SPELLS := Creeps683d.HERO_SPELLS
 const HINTS := {
 	COURSER:"会追击靠近本营的单位。让前排拦住它。",
-	KOBOLD:"加速光环提高同营移速。先击杀它再拉开距离。",
+	KOBOLD:"加速光环提高同营 12% 移速。先击杀它再拉开距离。",
 	PRIEST:"治疗受伤的同伴。沉默、眩晕或集火可以打断。",
-	BEAR:"雷霆一击会造成伤害和减速。退到预警圈外。",
-	KHAN:"战争践踏会眩晕附近单位。先分散，或打断蓄力。",
-	SATYR:"冲击波沿预警线前进。横向移动避开。",
-	OWL:"护甲光环保护同营敌人。普攻队优先击杀。",
-	"black_dragon":"魔免。离开火球落点，用普攻或召唤物击杀。也可以绕行。",
-	"granite_golem":"魔免。高护甲近战，适合拉开距离持续射击。",
-	"U00K":"掘地穿刺沿直线突进并眩晕。分散站位，横移躲开。",
-	"Hjai":"极寒领域会持续造成伤害。离开区域或打断引导。",
-	"Ewar":"幻影突袭优先切入后排并造成重击。靠近前排寻求保护。",
-	"Ofar":"毁灭会眩晕周围敌人。分散站位，留一人打断。",
+	BEAR:"雷霆一击造成 150 魔法伤害并减速。退到预警圈外。",
+	KHAN:"战争践踏眩晕附近单位 2 秒。先分散，或打断蓄力。",
+	SATYR:"冲击波造成 125 魔法伤害，自带 4/秒回血光环。横向移动避开。",
+	OWL:"坚韧光环为同营提供 +3 护甲。普攻队优先击杀。",
+	"black_dragon":"魔免，自带 +2 护甲光环。离开火球落点，用普攻或召唤物击杀，也可绕行。",
+	"granite_golem":"魔免，自带 +15% 最大生命光环。高护甲近战，适合拉开距离持续射击。",
+	"U00K":"掘地穿刺沿直线突进并眩晕 2.17 秒。分散站位，横移躲开。",
+	"Hjai":"极寒领域持续造成高额范围伤害。离开区域或打断引导。",
+	"Ewar":"幻影突袭优先切入后排并触发恩赐解脱暴击。靠近前排寻求保护。",
+	"Ofar":"毁灭大范围眩晕周围敌人。分散站位，留控制或魔免应对。",
 }
 var next_common := 0
 var next_advanced := 0
 var next_high := 0
+var camp_tier := 0
+var refreshes := 0
+
+
+func min_tier_level(tier := camp_tier) -> int:
+	if tier<=0: return 6
+	if tier==1: return 9
+	if tier==2: return 14
+	return mini(22,16+2*(tier-2))
+
+
+func _tier_level(b, tier: int, index: int) -> int:
+	var low := min_tier_level(tier)
+	var span := 5 if tier<=2 else 6
+	return mini(25,maxi(low,b.loadout.level-1)+index%span)
 
 
 func setup(b) -> void:
+	camp_tier = 0
+	refreshes = 0
 	b.obstacles = Groups.terrain(b._rng)
 	b.exploration.init_fog()
 	# Reserve five clearings and the connecting paths before sampling the
@@ -92,13 +123,25 @@ func composition(b, pos: Vector2, level: int, boss: bool, kind: String) -> Array
 		codes = ["B"]+ESCORTS[wave if wave<2 else 2+(wave-2)%3]
 	elif kind=="trail":
 		codes = TRAIL[level-1].duplicate()
+	elif kind=="ancients" or (kind!="high" and camp_tier>0 and next_high%5==4 and _alternate_near(b,pos,level)):
+		codes = ANCIENTS.duplicate()
+		next_high += 1
+	elif camp_tier>=3:
+		codes = TIER3_CAMPS[next_high%TIER3_CAMPS.size()].duplicate()
+		next_high += 1
+	elif camp_tier==2:
+		codes = TIER2_CAMPS[next_high%TIER2_CAMPS.size()].duplicate()
+		next_high += 1
+	elif camp_tier==1:
+		codes = TIER1_CAMPS[next_advanced%TIER1_CAMPS.size()].duplicate()
+		next_advanced += 1
 	elif level<=8:
 		codes = COMMON[next_common%COMMON.size()].duplicate()
 		next_common += 1
 	elif level<=12:
 		codes = ADVANCED[next_advanced%ADVANCED.size()].duplicate()
 		next_advanced += 1
-	elif kind=="ancients" or (kind!="high" and next_high%4==3 and _alternate_near(b,pos,level)):
+	elif kind!="high" and next_high%4==3 and _alternate_near(b,pos,level):
 		codes = ANCIENTS.duplicate()
 		next_high += 1
 	else:
@@ -129,24 +172,31 @@ func configure(b, group: Dictionary, codes: Array, kind: String) -> void:
 	group.ancient = ancient
 	group.elite = boss or elite or ancient
 	group.dota = not custom
-	var health: float = ([0.38,0.70,1.0,1.15,1.3,1.45] if boss else [0.82,0.93,1.0,1.04,1.08,1.12])[count-1]
-	var offense: float = ([0.38,0.7,1.0,1.0,1.0,1.0] if boss else [0.62,0.83,1.0,1.0,1.0,1.0])[count-1]
+	group.camp_tier = camp_tier
+	# Three-hero squad (index 2) is the 1.0x authentic DOTA 1 (6.83d) anchor.
+	var health: float = ([0.58,0.82,1.0,1.08,1.16,1.24] if boss else [0.68,0.86,1.0,1.08,1.16,1.24])[count-1]
+	var offense: float = ([0.58,0.82,1.0,1.0,1.0,1.0] if boss else [0.72,0.88,1.0,1.0,1.0,1.0])[count-1]
 	for i in codes.size():
 		var u: Dictionary = group.members[i]
 		var code: String = codes[i]
 		if code=="B": continue
 		if custom:
-			u.max_hp = roundf(u.max_hp*health*0.78)
+			# Smooth early transition camps 1-3 before full 6.83d creeps at camp 4.
+			var hp_mult: float = [1.45,1.55,1.62][level-1]
+			var dmg_mult: float = [0.62,0.34,0.36][level-1]
+			u.max_hp = roundf(u.max_hp*health*hp_mult)
+			u.base_max_hp = u.max_hp
 			u.hp = u.max_hp
-			u.dmg *= offense*(0.57 if level==1 else 0.32)
-			u.spell_power *= offense*0.45
+			u.dmg *= offense*dmg_mult
+			u.spell_power *= offense*0.65
 			if code=="G": u.special = ""
 		else:
-			_configure_guard(u,code,level,health,offense,opening,boss)
+			_configure_guard(u,code,level,health,offense)
 	if boss: return
-	var xp: int = REWARDS[level-1] if opening else (220+57*level+(120 if elite or ancient else 0))
-	var gold: int = 32+2*mini(10,level)+(TRAIL[level-1].size()-1 if opening else 2)*(10+mini(10,level))
-	if elite or ancient: gold += 28
+	var xp: int = REWARDS[level-1] if opening else (180+42*level+(100 if elite or ancient else 0))
+	var gold: int = 36+3*mini(15,level)+(TRAIL[level-1].size()-1 if opening else maxi(2,codes.size()-1))*(12+mini(15,level))
+	if elite or ancient: gold += 42
+	if camp_tier>0: gold += 18*camp_tier
 	var left := codes.size()
 	for u in group.members:
 		u.camp_xp = floori(xp/float(left))
@@ -156,37 +206,32 @@ func configure(b, group: Dictionary, codes: Array, kind: String) -> void:
 		left -= 1
 
 
-func _configure_guard(u: Dictionary, code: String, level: int, health: float, offense: float, opening: bool, boss: bool) -> void:
+func _configure_guard(u: Dictionary, code: String, level: int, health: float, offense: float) -> void:
 	# Hunt's generic constructor supplies identity, inventory-independent drops
-	# and pathing state. Replace the entire combat budget, including elite mods.
+	# and pathing state. Replace the entire combat budget with authentic 6.83d data.
 	for key in ["hero_skill","hero_item","hero_tip","champion","veteran","threat_scale"]: u.erase(key)
 	var hero := code in HERO_SPELLS
-	var data: Dictionary
-	if hero:
-		var source: Dictionary = R.Roster.HEROES[code]
-		var s: Dictionary = source.stats
-		data = {"name":source.name,"hp":s.uhpm+19*(s.ustr+s.ustp*(level-1)),
-			"dmg":s.ua1b+s.ua1d*(s.ua1s+1)*0.5+20,"armor":s.udef+2,"bat":s.ua1c,
-			"reach":s.ua1r,"speed":s.umvs,"spell":HERO_SPELLS[code],"cd":10.0,"windup":0.9}
-	else:
-		data = Data.CREEPS[code]
-	u.name = "半人马先行者" if code==COURSER else data.name
+	var data: Dictionary = Creeps683d.hero_record(code,level,camp_tier) if hero else Creeps683d.CREEPS[code]
+	u.name = data.name
 	u.kind = code
 	u.camp_code = code
 	u.camp_hero = hero
 	u.camp_hint = HINTS[code]
 	u.magic_immune = data.get("immune",false)
-	u.camp_resist = 0.25 if hero else data.get("resist",0.0)
+	u.camp_resist = data.get("resist",0.0)
 	u.special = data.get("spell","")
 	u.camp_cd = data.get("cd",0.0)
 	u.camp_windup = data.get("windup",0.0)
 	u.camp_aura = data.get("aura","")
-	var scale := 0.37 if opening else (0.51+0.038*(level-6))
-	if boss: scale *= 0.75
-	if hero: scale *= 1.14
-	u.max_hp = roundf(data.hp*health*scale)
+	u.camp_stun = data.get("stun",0.0)
+	u.camp_crit = data.get("crit",1.0)
+	u.camp_hp_regen = data.get("hp_regen",0.0)
+	if hero: u.camp_gear = data.gear
+	else: u.erase("camp_gear")
+	u.max_hp = roundf(data.hp*health)
+	u.base_max_hp = u.max_hp
 	u.hp = u.max_hp
-	u.base_armor = data.armor+maxf(0,level-6)*0.18
+	u.base_armor = data.armor
 	u.armor = u.base_armor
 	u.melee = data.reach<=180
 	u.range = data.reach*R.SCALE+(R.HULL if u.melee else 0.0)
@@ -194,44 +239,101 @@ func _configure_guard(u: Dictionary, code: String, level: int, health: float, of
 	u.attack_point = 0.32
 	u.hit_recovery = 0.16 if u.melee else 0.0
 	u.projectile_speed = 0.0 if u.melee else 350.0
-	u.base_speed = data.speed*R.SCALE*(0.82 if not boss else 1.04)
+	u.base_speed = data.speed*R.SCALE
 	u.speed = u.base_speed
-	var factor := 0.84 if opening else 1.15+0.09*(level-6)
-	if boss: factor *= 0.85
-	u.dmg = data.dmg*factor*offense
-	u.spell_power = (38+5*level)*offense*(0.8 if opening else 1.0)
+	u.dmg = data.dmg*offense
+	u.spell_power = data.get("spell_power",0.0)*offense
 	u.next_cast = 0.0
 	u.grade = "elite" if hero or u.magic_immune else ""
 
 
+func _has_incoming(b, g: Dictionary) -> bool:
+	for bolt in b.bolts:
+		if bolt.friendly and b.enemy(bolt.target_id).get("squad_id",-1)==g.id:
+			return true
+	return b.rogue_magic.incoming(b,g)
+
+
+func _remove_camp(b, index: int) -> Dictionary:
+	var g: Dictionary = b.squads[index]
+	for u in g.members:
+		b._by_id.erase(u.id)
+		b.enemies.erase(u)
+		b._active.erase(u)
+	b._by_squad.erase(g.id)
+	b.squads.remove_at(index)
+	if g.has("separate_aggro"): b.wilds.camp = {}
+	return g
+
+
 func retire(b) -> void:
-	if b.loadout.level<6: return
 	for i in range(b.squads.size()-1,-1,-1):
 		var g: Dictionary = b.squads[i]
-		if g.get("trail_index",6)>3 or g.active: continue
-		# A bolt already in flight must still connect. A hit may re-engage
-		# this group, in which case it gets to finish the fight as usual.
-		var incoming := false
-		for bolt in b.bolts:
-			if bolt.friendly and b.enemy(bolt.target_id).get("squad_id",-1)==g.id:
-				incoming = true
-				break
-		if incoming or b.rogue_magic.incoming(b,g): continue
-		for u in g.members:
-			b._by_id.erase(u.id)
-			b.enemies.erase(u)
-			b._active.erase(u)
-		b._by_squad.erase(g.id)
-		b.squads.remove_at(i)
-		b._queue_respawn(g)
+		if g.boss: continue
+		var stale: bool = g.get("stale",false)
+		var early: bool = b.loadout.level>=6 and g.get("trail_index",6)<=3
+		if not stale and not early: continue
+		if g.active or _has_incoming(b,g): continue
+		var removed := _remove_camp(b,i)
+		b._queue_respawn(removed)
+
+
+func refresh_map(b) -> void:
+	## Called after defeating a pursuer squad. Clear every non-boss low-level
+	## camp (retiring active/in-flight camps once disengaged) and repopulate
+	## the entire map at the new tier while preserving all chests and loot.
+	camp_tier = maxi(camp_tier,b.defeated_hunts)
+	refreshes += 1
+	b._pending.clear()
+	var kept := 0
+	for i in range(b.squads.size()-1,-1,-1):
+		var g: Dictionary = b.squads[i]
+		if g.boss: continue
+		if g.active or _has_incoming(b,g):
+			g.stale = true
+			kept += 1
+			continue
+		_remove_camp(b,i)
+	var target: int = maxi(0,Groups.CAMPS-kept)
+	var spawned := 0
+	# Guarantee an ancient pair beside an equally rated non-immune bypass camp.
+	if target>=2:
+		var high_pos: Vector2 = b._location(false,Vector2.ZERO)
+		if high_pos!=Vector2.ZERO:
+			var high_lv := _tier_level(b,camp_tier,0)
+			b._create_squad(high_pos,high_lv,false,"high")
+			spawned += 1
+			var ancient_pos := _pair_near(b,high_pos)
+			if ancient_pos!=Vector2.ZERO:
+				b._create_squad(ancient_pos,high_lv,false,"ancients")
+				spawned += 1
+	for i in range(spawned,target):
+		var p: Vector2 = replacement(b,Vector2.ZERO)
+		if p==Vector2.ZERO:
+			b._pending.append({"at":b.clock+1.0,"from":Vector2.ZERO})
+			continue
+		b._create_squad(p,_tier_level(b,camp_tier,i),false)
+	b.objective = {}
+
+
+func _pair_near(b, anchor: Vector2) -> Vector2:
+	for i in 32:
+		var offset := Vector2.from_angle(TAU*i/16.0)*(460.0 if i<16 else 680.0)
+		var p: Vector2 = anchor+offset
+		if not Rect2(Vector2(145,180),Groups.WORLD_SIZE-Vector2(290,360)).has_point(p): continue
+		if not b._outside_sight(p,false): continue
+		if not Groups.spaced(p,b.obstacles,173.0) or not Groups.spaced(p,b.squads,317.0,"home"): continue
+		if Groups.spaced(p,b.squads,185.0): return p
+	return Vector2.ZERO
 
 
 func respawn_level(b, p: Vector2) -> int:
-	# Difficulty follows progression even for players ahead of the timer.
+	# Difficulty follows progression and never drops below the current map tier.
+	var floor_lv := min_tier_level(camp_tier)
 	for g in b.squads:
 		if not g.get("ancient",false) or g.home.distance_to(p)>800: continue
-		if not _alternate_near(b,g.home,g.level): return g.level
-	return maxi(6,maxi(b.loadout.level-1,Groups.level_for(b,b._rng,false)))
+		if not _alternate_near(b,g.home,g.level): return maxi(floor_lv,g.level)
+	return mini(25,maxi(floor_lv,maxi(b.loadout.level-1,Groups.level_for(b,b._rng,false))))
 
 
 func replacement(b, old: Vector2) -> Vector2:

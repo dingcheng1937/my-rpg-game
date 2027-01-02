@@ -1,5 +1,6 @@
 extends RefCounted
 ## Neutral and guard abilities use the same locked area for warnings and hits.
+## Values follow DOTA 1 (6.83d) neutral and hero spells.
 const Core = preload("res://combat/core.gd")
 const LABELS := {"heal":"治疗","clap":"雷霆一击","stomp":"战争践踏","shockwave":"冲击波",
 	"fireball":"火球","burrow":"掘地穿刺","freezing":"极寒领域","ambush":"幻影突袭","ravage":"毁灭"}
@@ -9,16 +10,29 @@ const RADII := {"heal":36,"clap":84,"stomp":76,"shockwave":36,"fireball":88,
 const LINES := ["shockwave","burrow"]
 
 
-static func _aura(u: Dictionary, group: Dictionary) -> void:
+static func _aura(u: Dictionary, group: Dictionary, dt := 0.0) -> void:
 	var armor := 0.0
 	var speed := 1.0
+	var regen := float(u.get("camp_hp_regen",0.0))
+	var hp_mult := 1.0
 	for ally in group.members:
 		if ally.hp<=0 or ally.pos.distance_to(u.pos)>265.0: continue
 		match ally.get("camp_aura",""):
-			"speed": speed = 1.16
-			"armor": armor = 4.0
+			"speed": speed = maxf(speed,1.12)
+			"armor": armor = maxf(armor,3.0)
+			"dragon_armor": armor = maxf(armor,2.0)
+			"regen": regen += 4.0
+			"granite": hp_mult = maxf(hp_mult,1.15)
 	u.armor = u.base_armor+armor
 	u.speed = u.base_speed*speed
+	var base_max: float = u.get("base_max_hp",u.max_hp)
+	var target_max := roundf(base_max*hp_mult)
+	if not is_equal_approx(target_max,u.max_hp):
+		var ratio: float = clampf(u.hp/maxf(1.0,u.max_hp),0.0,1.0)
+		u.max_hp = target_max
+		u.hp = clampf(roundf(target_max*ratio),1.0,target_max) if u.hp>0 else 0.0
+	if dt>0.0 and regen>0.0 and u.hp>0.0 and u.hp<u.max_hp:
+		Core.restore(u,regen*dt)
 
 
 static func _patient(group: Dictionary, u: Dictionary) -> Dictionary:
@@ -97,7 +111,7 @@ static func _impact(b, u: Dictionary) -> void:
 	if id=="heal":
 		var ally: Dictionary = b.enemy(u.cast_id)
 		if not ally.is_empty() and not b.is_blocked(u.pos,ally.pos):
-			var amount := minf(ally.max_hp-ally.hp,u.spell_power*1.3)
+			var amount := minf(ally.max_hp-ally.hp,u.spell_power)
 			Core.restore(ally,amount)
 			b.cue.emit("heal",ally.pos,u.pos,amount)
 		return
@@ -111,13 +125,12 @@ static func _impact(b, u: Dictionary) -> void:
 		var stun := 0.0
 		var damage: float = u.spell_power
 		match id:
-			"stomp": stun = 1.35
-			"burrow": stun = 1.2
-			"ravage": stun = 1.7
-			"ambush": damage = u.dmg*2.8
+			"stomp": stun = float(u.get("camp_stun",2.0))
+			"burrow": stun = float(u.get("camp_stun",2.17))
+			"ravage": stun = float(u.get("camp_stun",2.02))
+			"ambush": damage = u.dmg*float(u.get("camp_crit",2.3))
 			"clap","freezing":
 				h.cold_until = b.clock+(3.0 if id=="clap" else 1.0)
-				if id=="freezing": damage *= 0.45
 		if stun>0:
 			if not h.get("temporary",false): b.actors[h.party_index].stop()
 			Core.extend_status(h,"stun",stun)
@@ -150,7 +163,7 @@ static func _advance(b, u: Dictionary, dt: float) -> void:
 
 static func step(b, u: Dictionary, dt: float) -> void:
 	var group: Dictionary = b._by_squad[u.squad_id]
-	_aura(u,group)
+	_aura(u,group,dt)
 	u.moving = false
 	if u.get("item_invulnerable",false): return
 	if u.cast!="":

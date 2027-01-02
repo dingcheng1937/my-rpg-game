@@ -47,6 +47,11 @@ var camps := Camps.new()
 
 
 class TeamBuild extends Arsenal:
+	func _init() -> void:
+		super()
+		uses_secret_shop = false
+		shop_hint = "全装备随时购买与合成（无神秘商店限制）"
+
 	# A transfer moves a physical instance. Never mint a fresh item, refund
 	# it or run automatic crafting on the way through the shared stash.
 	func receive(piece: Dictionary, slot: int) -> bool:
@@ -336,6 +341,7 @@ func credit(member: Member, u: Dictionary, group: Dictionary) -> void:
 
 func _sweep() -> void:
 	_dirty = false
+	var refreshed := false
 	for i in range(enemies.size()-1,-1,-1):
 		var u := enemies[i]
 		if u.hp>0: continue
@@ -351,12 +357,18 @@ func _sweep() -> void:
 			if group.has("record"): group.record.cleared_at = clock
 			defeated_hunts += 1
 			_reward_count += 1
-			notice.emit("追兵已肃清  ·  继续探索")
+			if rogue:
+				refreshed = true
+				notice.emit("追兵已肃清  ·  全图营地已刷新为第 %d 阶防线" % defeated_hunts)
+			else:
+				notice.emit("追兵已肃清  ·  继续探索")
 		elif group.has("separate_aggro"):
 			wilds.camp = {}
 			_pending.append({"at":clock+30.0,"from":group.home,"centaurs":true})
 		else: _queue_respawn(group)
-	if rogue: camps.retire(self)
+	if rogue:
+		if refreshed: camps.refresh_map(self)
+		camps.retire(self)
 
 
 func _unsafe() -> bool:
@@ -551,8 +563,9 @@ func _schedule_hunt() -> void:
 	hunts += 1
 	var difficulty: int = group.level
 	var lead := Wilds.Source.captain(group,hunts,difficulty,clock)
+	if rogue: Camps.Creeps683d.tune_pursuer(self,group,lead)
 	# The captain caps at 25, escort levels continue to grow.
-	group.level = difficulty
+	group.level = difficulty if not rogue else maxi(difficulty,lead.level)
 	notice.emit("第 %d 轮追猎  ·  Lv.%d %s率队出发" % [hunts,lead.level,lead.name])
 	next_boss_at += BOSS_INTERVAL
 	incoming = Vector2.ZERO

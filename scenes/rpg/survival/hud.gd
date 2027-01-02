@@ -474,7 +474,12 @@ func _enemy_tip(u: Dictionary) -> void:
 		if u.magic_immune: tag = "远古 · 魔免"
 		var armor: float = u.armor-u.get("aura_loss",0)-(u.get("gush_armor",0) if u.get("gush_until",0.0)>game.battle.clock else 0)
 		var details := "生命 %d/%d   攻击 %d   护甲 %.1f" % [ceili(u.hp),u.max_hp,roundi(u.dmg),armor]
-		_tip("%s   Lv.%d   ·   %s" % [u.name,u.level,tag],u.camp_hint,details,PLUM if u.magic_immune else RED,true)
+		var hint: String = u.camp_hint
+		if u.has("camp_gear") and not u.camp_gear.is_empty():
+			var gear := PackedStringArray()
+			for item in u.camp_gear: gear.append(Items.title(item))
+			hint += "\n装备  " + "、".join(gear)
+		_tip("%s   Lv.%d   ·   %s" % [u.name,u.level,tag],hint,details,PLUM if u.magic_immune else RED,true)
 		return
 	if not u.has("hero_id") and not u.has("neutral"):
 		var box := _tip_box(true)

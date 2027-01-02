@@ -349,6 +349,8 @@ func _rewards(hot: Vector2i) -> void:
 func _button(r: Rect2, text: String, hot: bool, primary := false, enabled := true) -> void:
 	if r==SWITCH and _read_only():
 		super(r,"倒地  ·  只读",false,false,false)
+	elif r==SWITCH:
+		super(r,"全部合成   C",hot,primary,enabled)
 	else:
 		super(r,text,hot,primary,enabled)
 
