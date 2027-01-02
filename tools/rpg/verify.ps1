@@ -8,6 +8,7 @@ param(
     [switch] $Journey,
     [switch] $Defense,
     [switch] $Survival,
+    [switch] $Trilane,
     [string[]] $Tests
 )
 Set-StrictMode -Version Latest
@@ -18,12 +19,14 @@ if ($selected -and (!$Tests -or @($Tests -match '^\s*$').Count)) {
     throw 'Specify non-empty test names with -Tests.'
 }
 $timer = [Diagnostics.Stopwatch]::StartNew()
-$project = & (Join-Path $PSScriptRoot 'stage.ps1') -Tactics:$Tactics -Journey:$Journey -Defense:$Defense -Survival:$Survival
+if ($Trilane) { $Survival = $true }
+$project = & (Join-Path $PSScriptRoot 'stage.ps1') -Tactics:$Tactics -Journey:$Journey -Defense:$Defense -Survival:$Survival -Trilane:$Trilane
 $folder = Split-Path -Parent $project
 $profileRoot = [IO.Directory]::CreateDirectory("$folder/profile").FullName
 if ($ExportWindows -and $Survival) {
     [IO.File]::Copy("$PSScriptRoot/survival-replay.txt","$folder/survival-replay.txt")
-    [IO.File]::Copy("$PSScriptRoot/survival-rogue-replay.txt","$folder/survival-rogue-replay.txt")
+    $tape = if ($Trilane) { 'trilane-replay.txt' } else { 'survival-rogue-replay.txt' }
+    [IO.File]::Copy("$PSScriptRoot/$tape","$folder/$tape")
 }
 $manifest = Get-Content -LiteralPath "$folder/manifest.json" -Raw | ConvertFrom-Json
 Write-Output "Snapshot: $folder ($($manifest.files.Count) files)"
@@ -95,7 +98,7 @@ platform="Windows Desktop"
 runnable=true
 export_filter="all_resources"
 include_filter=""
-exclude_filter="scenes/rpg/tests/*,scenes/hunt/tests/*,scenes/hunt/main.tscn,scenes/hunt/main.gd,tools/*"
+exclude_filter="scenes/rpg/tests/*,scenes/trilane/tests/*,scenes/hunt/tests/*,scenes/hunt/main.tscn,scenes/hunt/main.gd,tools/*"
 [preset.0.options]
 custom_template/release="$custom"
 binary_format/architecture="x86_64"
@@ -104,12 +107,13 @@ debug/export_console_wrapper=0
 application/modify_resources=false
 "@
 [IO.File]::WriteAllText("$project/export_presets.cfg",$preset)
-$app = if ($Survival) { 'EmberHuntSquad-683d' } elseif ($Defense) { 'EmberDefense' } elseif ($Journey) { 'EmberJourney' } elseif ($Tactics) { 'EmberTactics' } else { 'EmberSquad' }
+$app = if ($Trilane) { 'EmberTrilane-683d' } elseif ($Survival) { 'EmberHuntSquad-683d' } elseif ($Defense) { 'EmberDefense' } elseif ($Journey) { 'EmberJourney' } elseif ($Tactics) { 'EmberTactics' } else { 'EmberSquad' }
 if ($Survival) {
     # Stage tests get a fresh user:// directory. Releases share only this
     # mode's record across builds, independently of the larger RPG project.
     $settings = [IO.File]::ReadAllText("$project/project.godot")
-    $settings = $settings -replace 'config/name="RpgSquad-[0-9a-f]+"', 'config/name="EmberSurvival"'
+    $identity = if ($Trilane) { 'EmberTrilane' } else { 'EmberSurvival' }
+    $settings = $settings -replace 'config/name="RpgSquad-[0-9a-f]+"', ('config/name="' + $identity + '"')
     [IO.File]::WriteAllText("$project/project.godot", $settings)
 }
 $build = Join-Path $PSScriptRoot "../../build/$app"
@@ -143,6 +147,16 @@ if ($Survival) {
     if (Select-String -LiteralPath "$folder/export.log" -SimpleMatch '/tests/' -Quiet) {
         throw 'Unexpected test resources in export'
     }
+}
+if ($Trilane) {
+    $resources += 'trilane/main.gdc','trilane/battle.gdc','trilane/camps.gdc','trilane/field.gdc',
+        'trilane/hud.gdc','trilane/valley.gdc','trilane/valley.tres','Trilane/Valley.png','Trilane/Map.png'
+}
+if (Select-String -LiteralPath "$folder/export.log" -Pattern '\.w3x|war3map\.|tools/trilane/|node_modules/' -Quiet) {
+    throw 'Unexpected source map or conversion tools in export'
+}
+if (!$Trilane -and (Select-String -LiteralPath "$folder/export.log" -Pattern '/(scenes|Sprites)/trilane/' -Quiet)) {
+    throw 'Original mode unexpectedly includes trilane resources'
 }
 if ($hasTactics) {
     $resources += 'rpg/journey_battle.gdc','rpg/tactics/journey_art.gdc','rpg/tactics/journey_hud.gdc'
@@ -179,7 +193,10 @@ if ($Survival) {
     if (!(Select-String -LiteralPath "$folder/standalone-survival.log" -SimpleMatch $ready -Quiet)) {
         throw 'Unexpected survival roster or data'
     }
-    & "$PSScriptRoot/verify-replay.ps1" -Binary $binary
+    if ($Trilane -and !(Select-String -LiteralPath "$folder/standalone-survival.log" -SimpleMatch 'EmberTrilane ready true camps=37' -Quiet)) {
+        throw 'Standalone did not start the trilane map'
+    }
+    & "$PSScriptRoot/verify-replay.ps1" -Binary $binary -Trilane:$Trilane
     Invoke-SquadCheck 'catalogue' @('--script','res://scenes/rpg/tests/survival_catalogue.gd')
     $index = [IO.File]::ReadAllText("$folder/catalogue.log")
     $heading = $index.IndexOf('# 烬林 · 小队追猎 6.83d 装备与配方',[StringComparison]::Ordinal)
@@ -187,7 +204,8 @@ if ($Survival) {
         !$index.Contains('Z、X、C、V、N、M') -or !$index.Contains('主动惠及 260 范围内的队友')) {
         throw 'Incorrect equipment index'
     }
-    [IO.File]::WriteAllText("$build/便携启动.cmd",([IO.File]::ReadAllText("$PSScriptRoot/portable.cmd") -replace '\r?\n',"`r`n"),[Text.Encoding]::ASCII)
+    $launcher = [IO.File]::ReadAllText("$PSScriptRoot/portable.cmd").Replace('EmberHuntSquad-683d.exe',"$name.exe")
+    [IO.File]::WriteAllText("$build/便携启动.cmd",($launcher -replace '\r?\n',"`r`n"),[Text.Encoding]::ASCII)
     [IO.File]::WriteAllText("$build/装备与配方.md",$index.Substring($heading).TrimEnd() + [Environment]::NewLine)
 }
 $release = Join-Path (Resolve-Path -LiteralPath $build).Path "$name.exe"

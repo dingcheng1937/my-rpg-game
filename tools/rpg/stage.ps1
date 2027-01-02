@@ -3,16 +3,23 @@
 # & $godot --headless --path $stage --import
 # Stage the actual working files, including any uncommitted changes.
 [CmdletBinding()]
-param([switch] $Tactics, [switch] $Journey, [switch] $Defense, [switch] $Survival)
+param([switch] $Tactics, [switch] $Journey, [switch] $Defense, [switch] $Survival, [switch] $Trilane)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$main = if ($Survival) { 'scenes/rpg/survival/survival.tscn' } elseif ($Defense) { 'scenes/rpg/tactics/defense.tscn' } elseif ($Journey) { 'scenes/rpg/tactics/journey.tscn' } elseif ($Tactics) { 'scenes/rpg/tactics/tactics.tscn' } else { 'scenes/rpg/main.tscn' }
+if ($Trilane) { $Survival = $true }
+$main = if ($Trilane) { 'scenes/trilane/trilane.tscn' } elseif ($Survival) { 'scenes/rpg/survival/survival.tscn' } elseif ($Defense) { 'scenes/rpg/tactics/defense.tscn' } elseif ($Journey) { 'scenes/rpg/tactics/journey.tscn' } elseif ($Tactics) { 'scenes/rpg/tactics/tactics.tscn' } else { 'scenes/rpg/main.tscn' }
 $rpg = @(Get-ChildItem -LiteralPath "$root/scenes/rpg" -Recurse -File |
     Where-Object Extension -In '.gd','.tscn' |
     ForEach-Object { [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\','/') } | Sort-Object)
 $entries = @('scenes/rpg/main.tscn', 'scenes/rpg/hunt_party.tscn', 'scenes/rpg/tactics/tactics.tscn', 'scenes/rpg/tactics/journey.tscn', 'scenes/rpg/tactics/defense.tscn')
 $entries += 'scenes/rpg/survival/survival.tscn'
+if ($Trilane) {
+    $entries += $main
+    $rpg += @(Get-ChildItem -LiteralPath "$root/scenes/trilane" -Recurse -File |
+        Where-Object Extension -In '.gd','.tscn' |
+        ForEach-Object { [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\','/') } | Sort-Object)
+}
 foreach ($entry in $entries) {
     if ($entry -cnotin $rpg) { throw "Missing RPG scene: $entry" }
 }
@@ -34,8 +41,9 @@ $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 while ($pending.Count) {
     $path = $pending.Dequeue()
     if (!$seen.Add($path)) { continue }
+    $valley = $Trilane -and $path -cmatch '^scenes/trilane/([\w/-]+\.(gd|tscn)|valley\.tres)$'
     if ($path -match '(^|/)\.\.?(/|$)|[\\:]' -or
-        $path -cnotmatch '^(combat/core\.gd|scenes/rpg/[\w/-]+\.(gd|tscn|gdshader)|scenes/hero_lab/(roster_data|encounter_data|costumes|symbols|pixels|companions)\.gd|scenes/hunt/(main\.tscn|tests/\w+\.gd|classic/(arsenal|encounters|battle_art)\.gd)|scenes/(hunt|arena_trial|frontline|wave_trial)/\w+\.gd|tools/wave_trial/headless\.gd|Sprites/.+\.png|Audio/Sounds/.+\.wav)$') {
+        (!$valley -and $path -cnotmatch '^(combat/core\.gd|scenes/rpg/[\w/-]+\.(gd|tscn|gdshader)|scenes/hero_lab/(roster_data|encounter_data|costumes|symbols|pixels|companions)\.gd|scenes/hunt/(main\.tscn|tests/\w+\.gd|classic/(arsenal|encounters|battle_art)\.gd)|scenes/(hunt|arena_trial|frontline|wave_trial)/\w+\.gd|tools/wave_trial/headless\.gd|Sprites/.+\.png|Audio/Sounds/.+\.wav)$')) {
         throw "Unexpected dependency: $path"
     }
     $target = Join-Path $project $path

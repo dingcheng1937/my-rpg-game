@@ -1,7 +1,7 @@
-﻿#requires -Version 7.0
+#requires -Version 7.0
 # Exercise only the staged release. Replay has no API for editing combat state.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Binary)
+param([Parameter(Mandatory)][string]$Binary, [switch]$Trilane)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $folder = Split-Path -Parent $Binary
@@ -35,24 +35,50 @@ function Invoke-Playback([string]$label, [string]$variant,
 $rogue = Invoke-Playback 'rogue' '' 'Replay wave 180.00 影魔 hidden=true level=8 items=[73, 62, 42, 24]' -Rogue
 $departure = 'Replay scene start 0.0 gold=625 picks=0 kills=0 chests=0 groups=0 hunts=0 seed=683 bag=1 roles=[5, 6, 7]'
 if ([regex]::Matches($rogue,[regex]::Escape($departure)).Count -ne 2) { throw 'Default party failed to restart' }
-foreach ($line in @(
-    'Replay spell 0.30 矮人狙击手 榴霰弹',
-    'Replay spell 1.53 DOTA 术士 致命连接',
-    'Replay offer 2 xp=230 ',
-    'Replay spell 10.72 斧王 狂战士的怒吼',
-    'Replay offer 3 xp=500 ',
-    'Replay offer 4 xp=900 ',
-    'Replay offer 5 xp=1400 ',
-    # 6.83d Shrapnel radius 475 -> 400 changes the fixed tape's fifth-camp clear timing.
-    'Replay spell 36.02 斧王 狂战士的怒吼',
-    'Replay spell 41.52 矮人狙击手 榴霰弹',
-    'Replay warning 168.00 影魔',
-    'Replay wipe 198.60 alive=0 level=5 picks=4 kills=12 chests=0',
-    'Replay complete 70 inputs, 1600 steps, panel=start team_hp=1685'
-)) {
+$checkpoints = if ($Trilane) {
+    @(
+        'EmberTrilane ready true camps=37',
+        'Replay pause true time=0.00 step=0',
+        'Replay pause false time=0.00 step=6',
+        'Replay spell 1.50 矮人狙击手 榴霰弹',
+        'Replay offer 2 xp=230 ',
+        'Replay spell 10.60 DOTA 术士 致命连接',
+        'Replay offer 3 xp=500 ',
+        'Replay spell 20.47 矮人狙击手 离子外壳',
+        'Replay offer 4 xp=900 ',
+        'Replay offer 5 xp=1400 ',
+        'Replay offer 6 xp=2000 ',
+        'Replay spell 51.05 斧王 战斗专注',
+        'Replay warning 168.00 影魔',
+        'Replay contact 1 影魔 远影压',
+        'Replay wipe 199.35 alive=0 level=6 picks=5 kills=14',
+        'Replay complete 126 inputs, 1042 steps, panel=start team_hp=1685'
+    )
+} else {
+    @(
+        'Replay spell 0.30 矮人狙击手 榴霰弹',
+        'Replay spell 1.53 DOTA 术士 致命连接',
+        'Replay offer 2 xp=230 ',
+        'Replay spell 10.72 斧王 狂战士的怒吼',
+        'Replay offer 3 xp=500 ',
+        'Replay offer 4 xp=900 ',
+        'Replay offer 5 xp=1400 ',
+        # 6.83d Shrapnel radius 475 -> 400 changes the fixed tape's fifth-camp clear timing.
+        'Replay spell 36.02 斧王 狂战士的怒吼',
+        'Replay spell 41.52 矮人狙击手 榴霰弹',
+        'Replay warning 168.00 影魔',
+        'Replay wipe 198.60 alive=0 level=5 picks=4 kills=12 chests=0',
+        'Replay complete 70 inputs, 1600 steps, panel=start team_hp=1685'
+    )
+}
+foreach ($line in $checkpoints) {
     if (!$rogue.Contains($line)) { throw "Missing default release checkpoint $line" }
 }
-Write-Output 'Rogue | authentic 6.83d radii (Shrapnel 400), 1400 XP, Lv.8 SF pursuit and clean restart'
+if ($Trilane) {
+    Write-Output 'Trilane | 126 inputs, 2000 XP, ultimate at 51.05s, Lv.8 SF pursuit and clean restart'
+} else {
+    Write-Output 'Rogue | authentic 6.83d radii (Shrapnel 400), 1400 XP, Lv.8 SF pursuit and clean restart'
+}
 
 $full = Invoke-Playback 'replay' ''
 $initial = 'Replay scene start 0.0 gold=625 picks=0 kills=0 chests=0 groups=0 hunts=0 seed=683 bag=1 roles=[1, 3, 4]'
