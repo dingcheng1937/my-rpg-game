@@ -124,11 +124,12 @@ class RogueBuild extends TeamBuild:
 
 	func sync_skills() -> void:
 		# Use private rows for values that scale with the owner's rank.
-		for id in [Rogue.BLINK,Rogue.GRAVE,Rogue.ASSASSINATE,Rogue.VACUUM]:
+		for id in [Rogue.BLINK,Rogue.GRAVE,Rogue.WORD,Rogue.ASSASSINATE,Rogue.VACUUM]:
 			var n := maxi(1,learned_rank(id))
 			var row: Dictionary = Rogue.rows()[id].duplicate()
 			match id:
-				Rogue.BLINK: row.reach = row.power[n-1]*Skills.SCALE
+				Rogue.BLINK: row.reach = [925,1000,1075,1150][n-1]*Skills.SCALE
+				Rogue.WORD: row.reach = [525,600,675,750][n-1]*Skills.SCALE
 				Rogue.GRAVE: row.reach = (400+150*n)*Skills.SCALE
 				Rogue.ASSASSINATE:
 					row.reach = (1500+500*n)*Skills.SCALE
@@ -181,6 +182,7 @@ func _build(index: int, seed_value: int):
 	run.claim(36,2)
 	run.claim(18,3)
 	if index == 0: run.claim(48)
+	for item in [36,18,48]: loot.note_item(item)
 	return run
 
 
@@ -893,7 +895,9 @@ func command_for(h: Dictionary, action: String, point := Vector2.ZERO, victim :=
 		return true
 	var a := actors[h.party_index]
 	match action:
-		"guard","stance","stop": a.stand(action != "stop")
+		"guard": a.stand(true)
+		"stance": a.stand(true,true) # H: strict stop until the next order.
+		"stop": a.stand(false)       # S: cancel the order and resume alert.
 		"pickup","collect": loot.start(self,a,victim,action=="collect")
 		"move","attack_move":
 			a.move_to(point)

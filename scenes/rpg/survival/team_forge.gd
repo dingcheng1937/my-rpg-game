@@ -81,6 +81,7 @@ static func confirm(b, buyer: int, pending: Dictionary, equip: bool) -> bool:
 		changed[row.owner] = true
 	build.gold -= order.price
 	var item: int = order.item
+	b.loot.note_item(item)
 	var result: Dictionary = build.crafted_item(item,used)
 	if slot<0:
 		build.bag.append(result)

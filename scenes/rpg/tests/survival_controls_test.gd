@@ -16,7 +16,7 @@ func _check(ok: bool, reason: String) -> void:
 
 func _initialize() -> void:
 	await process_frame
-	for test in [_timing,_release,_append_swing,_spells,_cover,_approach,_march,_alert]:
+	for test in [_timing,_release,_append_swing,_spells,_cover,_approach,_march,_alert,_strict_stop]:
 		_check(test.call()==true,test.get_method()+" completed")
 	print("Survival controls: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
@@ -255,4 +255,62 @@ func _alert() -> bool:
 	b.wound(h,10,"普攻",false)
 	b.step(0.3)
 	_check(not h.hold and not h.stopped and h.order=="attack" and h.pos.x>anchor.x,"stop returns to alert and can retaliate")
+	return true
+
+
+func _stop_range(rogue: bool) -> Battle:
+	var b: Battle = Battle.new(683,false,3,Battle.ROGUE) if rogue else Battle.new(18)
+	b.enemies.clear()
+	b.squads.clear()
+	b._by_id.clear()
+	b._by_squad.clear()
+	b.obstacles.clear()
+	b.select_member(1)
+	var anchor: Vector2 = b.SPAWN
+	for h in b.party:
+		h.pos = anchor if h == b.hero else anchor+Vector2(-650,h.party_index*100)
+		h.dir = Vector2.RIGHT
+	var g := b._create_squad(anchor+Vector2.RIGHT*145.0,1,false,"G",true)
+	var u: Dictionary = g.members[0]
+	u.pos = g.home
+	u.stun = 300.0
+	u.max_hp = 5000.0
+	u.hp = u.max_hp
+	return b
+
+
+func _strict_stop() -> bool:
+	for rogue in [false,true]:
+		var b := _stop_range(rogue)
+		var h := b.hero
+		var a = b.actors[h.party_index]
+		var u: Dictionary = b.enemies[0]
+		var anchor: Vector2 = h.pos
+		var label: String = "rogue" if rogue else "mixed"
+		# Idle in-range unit attacks automatically without chasing.
+		b.step(1.6)
+		_check(h.attacks>0 and h.pos==anchor and h.order=="idle" and not h.stopped,
+			"%s idle auto-attacks in range without pursuing" % label)
+		# H is a strict stop: neither auto-attack nor retaliation nor pursuit.
+		_check(b.command_for(h,"stance") and h.hold and h.stopped,"%s H issues strict stop" % label)
+		var attacks: int = h.attacks
+		b._attacker = u
+		b.wound(h,10,"普攻",false)
+		b.step(2.0)
+		_check(h.attacks==attacks and h.pos==anchor and h.windup<0 and not a.chasing,
+			"%s H blocks auto-attack, retaliation and pursuit" % label)
+		# S cancels the stopped state and restores alert.
+		_check(b.command_for(h,"stop"),"%s S restores alert" % label)
+		b.step(b.DT)
+		_check(not h.hold and not h.stopped,"%s stop flag clears on next tick" % label)
+		b.step(1.6)
+		_check(h.attacks>attacks and h.pos==anchor,"%s alert resumes in-range attacks" % label)
+		# A new attack order after H overrides the strict stop.
+		_check(b.command_for(h,"stance"),"%s H again" % label)
+		u.pos = anchor+Vector2.RIGHT*420.0
+		var before: int = h.attacks
+		_check(b.command_for(h,"attack",u.pos,u.id),"%s attack order overrides H" % label)
+		b.step(3.0)
+		_check(not h.hold and not h.stopped and h.attacks>before and h.pos.x>anchor.x,
+			"%s new order pursues enemy" % label)
 	return true

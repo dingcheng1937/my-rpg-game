@@ -149,7 +149,7 @@ func release(a, id: int, victim: Dictionary) -> void:
 				if victim.hp<=0:
 					h.cd[h.cast_slot] = 0
 					for ally in b.command_units():
-						if ally.hp>0 and ally.pos.distance_to(h.pos)<=900*SCALE:
+						if ally.hp>0 and ally.pos.distance_to(h.pos)<=row.radius:
 							Allies.buff(b,ally,id,n,10.0 if staff else 6.0)
 			else:
 				_hit(a,victim,[150,250,300][n-1])
@@ -166,12 +166,13 @@ func release(a, id: int, victim: Dictionary) -> void:
 	var field: int = h.build.skill_rank(R.STATIC_FIELD)
 	if field>0:
 		var sparked := false
-		for u in _around(a,h.pos,1200*SCALE):
+		var field_radius: float = R.rows()[R.STATIC_FIELD].radius
+		for u in _around(a,h.pos,field_radius):
 			if b._by_squad[u.squad_id].active:
 				_hit(a,u,u.hp*(3+2*field)*0.01)
 				a.cue.emit("static_spark",u.pos,h.pos,0.0)
 				sparked = true
-		if sparked: a.cue.emit("static_field",h.pos,h.pos,1200*SCALE)
+		if sparked: a.cue.emit("static_field",h.pos,h.pos,field_radius)
 
 
 func transfer(a, u: Dictionary, amount: float) -> void:
@@ -195,9 +196,10 @@ func counter(a) -> void:
 	if a._rng.randf()>=0.0557*h.helix_attempt: return
 	h.helix_attempt = 0
 	h.helix_at = a.clock+0.5-0.05*n
-	for u in _around(a,h.pos,300*SCALE,true):
+	var radius: float = R.rows()[R.HELIX].radius
+	for u in _around(a,h.pos,radius,true):
 		a.deal(u,65+35*n,"physical")
-	a.cue.emit("helix",h.pos,h.pos,300*SCALE)
+	a.cue.emit("helix",h.pos,h.pos,radius)
 
 
 func attack(a, u: Dictionary, headshot: int) -> void:

@@ -7,6 +7,7 @@ const AUTO := -2
 const BAG := -1
 const STALL_TIME := 4.0
 var opened := {}
+var acquired := {}
 var claimed := 0
 var recent_uid := -1
 var ground: Array[Dictionary] = []
@@ -167,7 +168,10 @@ func open(b, a, id: int) -> Dictionary:
 	var chest := find(b,id)
 	if not in_reach(a,chest): return {}
 	if not chest.has("cards"):
-		chest.cards = b.Items.choices(chest.tier,b.loot_roll,chest.level)
+		var obtained: Array = acquired.keys()
+		for other in b.chests:
+			if other.has("cards"): obtained.append_array(other.cards)
+		chest.cards = b.Items.choices(chest.tier,b.loot_roll,chest.level,obtained,b.rogue)
 	opened = {"source":chest,"owner":a.hero.party_index}
 	a.end_delivery(true)
 	return chest
@@ -178,6 +182,10 @@ func close(b) -> void:
 	var id: int = opened.source.id
 	opened = {}
 	_cancel_pickups(b,id)
+
+
+func note_item(id: int) -> void:
+	acquired[id] = true
 
 
 func _cancel_pickups(b, id: int) -> void:
@@ -204,6 +212,7 @@ func claim(b, index: int, slot := AUTO, recipient := -1) -> Dictionary:
 	if slot>=0 and build.material_only(id): return {}
 	var replaced: bool = slot>=0 and build.gear[slot]>=0
 	if not build.claim(id,slot,true): return {}
+	note_item(id)
 	if slot==BAG or replaced: recent_uid = build.bag.back().uid
 	opener.supplies.collected(opener,chest.pos)
 	b.chests.erase(chest)
@@ -221,6 +230,7 @@ func recover(b, a, source: Dictionary) -> bool:
 	var piece: Dictionary = source.piece
 	var slot: int = a.loadout.free_slot(piece.item)
 	if not a.loadout.receive(piece,slot): return false
+	note_item(piece.item)
 	# Direct F can replace a different active pickup. End it only after
 	# the new receipt succeeds, keeping explicit Shift follow-ups queued.
 	a.end_delivery(true)

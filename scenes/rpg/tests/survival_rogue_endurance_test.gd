@@ -32,7 +32,14 @@ func _play(seed_value: int, count: int, style: String, rounds: int) -> bool:
 		if not p.tick(): break
 		if b.hunts!=launched:
 			launched = b.hunts
-			var wave: Dictionary = b.squads.back()
+			# A pending camp respawn can be appended after the hunt in the
+			# same _schedule() tick, so locate the newest departed hunt.
+			var wave: Dictionary = {}
+			for g in b.squads:
+				if g.has("departure") and (wave.is_empty() or g.departure>wave.departure):
+					wave = g
+			_check(not wave.is_empty(),"hunt wave registered")
+			if wave.is_empty(): return false
 			var guard: Array = wave.members.slice(1).map(func(u): return u.camp_code)
 			_check(absf(wave.departure-b.BOSS_INTERVAL*launched)<0.02,"on schedule")
 			_check(guard!=previous and not guard.is_empty(),"DOTA escort rotation")

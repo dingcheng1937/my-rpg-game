@@ -84,7 +84,10 @@ func aim_error(i: int, point: Vector2, id: int) -> String:
 	if action<R.CALL: return super(i,point,id)
 	if not point.is_finite(): return "请选择有效位置"
 	if action==R.BLINK:
-		point = hero.pos.move_toward(point,reach(i))
+		# Vector2 stores float32 components while reach() is float64. Clamping
+		# to the exact reach can round up (2670.1-2400.0 > 270.1) and trip the
+		# shared mobility range check, so keep a sub-pixel safety margin.
+		point = hero.pos.move_toward(point,maxf(0.0,reach(i)-0.01))
 		return super(i,point,id)
 	var mode: String = _entry(i).target
 	if mode in ["ally","unit","enemy"]:
@@ -101,7 +104,7 @@ func aim_error(i: int, point: Vector2, id: int) -> String:
 
 func cast_at(i: int, point: Vector2, id := -1) -> bool:
 	_new_target = id
-	if skill_id(i)==R.BLINK: point = hero.pos.move_toward(point,reach(i))
+	if skill_id(i)==R.BLINK: point = hero.pos.move_toward(point,maxf(0.0,reach(i)-0.01))
 	return super(i,point,id)
 
 
@@ -250,14 +253,21 @@ func refresh_equipment() -> void:
 	project_order()
 
 
-func stand(hold: bool) -> void:
+func stand(hold: bool, strict := false) -> void:
 	stop()
 	target_id = -1
 	hero.hold = hold
-	# S discards this swing and gives the player a clean interrupt tick.
-	# H stays planted and can immediately start a new swing in range.
-	halted = not hold
-	_resume_alert = not hold
+	if strict:
+		# H is a strict stop: no auto-attack, no pursuit, no retaliation until
+		# the next order. Keep hold=true so formation and push rules agree.
+		halted = true
+		_resume_alert = false
+		hero.windup = -1.0
+	else:
+		# S discards this swing and gives the player a clean interrupt tick.
+		# Guard stays planted and can immediately start a new swing in range.
+		halted = not hold
+		_resume_alert = not hold
 
 
 func move_to(point: Vector2) -> void:

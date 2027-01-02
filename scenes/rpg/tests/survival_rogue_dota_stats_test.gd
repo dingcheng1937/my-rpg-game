@@ -3,6 +3,7 @@ extends SceneTree
 ## squad and confirms zero secret-shop restrictions across all 80 recipes.
 const B = preload("res://scenes/rpg/survival/battle.gd")
 const TeamForge = preload("res://scenes/rpg/survival/team_forge.gd")
+const R = B.Rogue
 const C = B.Camps
 const D683 = C.Creeps683d
 const AI = B.CampAI
@@ -20,7 +21,7 @@ func _check(ok: bool, why: String) -> void:
 
 func _initialize() -> void:
 	await process_frame
-	for test in [_neutrals,_auras,_hero_guards,_pursuers,_unrestricted_crafting]:
+	for test in [_neutrals,_auras,_hero_guards,_pursuers,_unrestricted_crafting,_skill_ranges,_chest_pool]:
 		_check(test.call()==true,test.get_method()+" completed")
 	print("Survival rogue DOTA stats: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
@@ -134,4 +135,90 @@ func _unrestricted_crafting() -> bool:
 	var radiance := TeamForge.quote(b,0,134)
 	_check(TeamForge.confirm(b,0,radiance,false),"crafted Radiance anywhere from stash/shop")
 	_check(b.loadout.bag.any(func(p): return p.item==134),"Radiance delivered to shared stash")
+	return true
+
+
+func _skill_ranges() -> bool:
+	var b := B.new(683,false,3,B.ROGUE)
+	var s: float = R.SCALE
+	var rows: Array = R.rows()
+	# 6.83d radii from the extracted map data and Chinese hero tooltips.
+	for pair in [[R.CALL,300],[R.HELIX,275],[R.SHRAPNEL,400],[R.BONDS,700],
+			[R.ARC,500],[R.STATIC_FIELD,1200],[R.STORM,255],[R.CASK,600],
+			[R.WARD,500],[R.INNER_BEAST,900],[R.SHELL,250],[R.POLARITY,410],
+			[R.OFFERING,600],[R.ANGEL,600],[R.CULL,900]]:
+		_check(is_equal_approx(rows[pair[0]].radius/s,float(pair[1])),
+			"6.83d radius %d" % pair[0])
+	# 6.83d cast ranges from the same map/tooltip sources (frozen design keeps
+	# Fatal Bonds at 900 and Shrapnel at 1800).
+	for pair in [[R.SHRAPNEL,1800],[R.BONDS,900],[R.ARC,850],[R.STORM,600],
+			[R.CASK,700],[R.SEAL,700],[R.GUSH,700],[R.WARD,350],
+			[R.BLOODLUST,600],[R.SHELL,600],[R.OFFERING,1200]]:
+		_check(is_equal_approx(rows[pair[0]].reach/s,float(pair[1])),
+			"6.83d reach %d" % pair[0])
+	# Rank-scaled reach and vacuum radius must match the 6.83d tables at every rank.
+	var p = b.actors[0].loadout
+	for id in [R.BLINK,R.WORD,R.GRAVE,R.VACUUM,R.ASSASSINATE]:
+		for n in range(1,5):
+			if id==R.ASSASSINATE and n>3: continue
+			p.known[id] = n
+			p.sync_skills()
+			var reach := roundf(p.skill_rows[id].reach/s)
+			var radius := roundf(p.skill_rows[id].radius/s)
+			match id:
+				R.BLINK: _check(reach==[925,1000,1075,1150][n-1],"Blink reach rank %d" % n)
+				R.WORD: _check(reach==[525,600,675,750][n-1],"Word reach rank %d" % n)
+				R.GRAVE: _check(reach==[550,700,850,1000][n-1],"Grave reach rank %d" % n)
+				R.VACUUM: _check(radius==[250,350,450,550][n-1] and reach==500,"Vacuum rank %d" % n)
+				R.ASSASSINATE: _check(reach==[2000,2500,3000][n-1],"Assassinate reach rank %d" % n)
+	return true
+
+
+func _chest_pool() -> bool:
+	var items = B.Items
+	var pool: Array = items.random_pool([])
+	_check(pool.size()>100,"full non-top pool is open")
+	for id in items.BOSS_PRIZES:
+		_check(not pool.has(id),"top prize %d excluded from random pool" % id)
+	for id in [18,107,134]:
+		_check(pool.has(id),"cheap and expensive items share one pool %d" % id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 683
+	var obtained: Array = []
+	var seen := {}
+	var repeats := 0
+	for chest in 40:
+		var cards: Array = items.choices(3,rng,11,obtained,true)
+		_check(cards.size()==3 and cards[2] in items.BOSS_PRIZES,"boss prize slot %d" % chest)
+		for id in cards.slice(0,2):
+			_check(not id in items.BOSS_PRIZES,"non-top slot never offers top prize %d" % id)
+			if seen.has(id): repeats += 1
+			seen[id] = true
+		obtained.append_array(cards.slice(0,2))
+	_check(repeats==0,"no non-top repeats before pool exhaustion")
+	# Everything in the full pool can be offered even from a tier-0 chest.
+	var low_pool := {}
+	for chest in 200:
+		for id in items.choices(0,rng,1,[],true): low_pool[id] = true
+	_check(low_pool.size()>=pool.size()-2 and low_pool.has(18) \
+			and low_pool.keys().any(func(id): return items.price(id)>2250),
+			"low-grade chest draws the entire non-top pool regardless of price")
+	# Late boss prize slot can repeat even when all prizes are already owned.
+	var late: Array = items.choices(3,rng,16,items.BOSS_PRIZES,true)
+	_check(late[2] in items.BOSS_PRIZES,"prize slot remains repeatable")
+	# End-to-end: claimed non-top items are excluded from later rogue chests.
+	var b := B.new(683,false,3,B.ROGUE)
+	b.chests.clear()
+	var chest_a := {"id":9001,"tier":3,"level":11,"boss":true,"pos":b.hero.pos}
+	b.chests.append(chest_a)
+	var opened: Dictionary = b.loot.open(b,b.current(),chest_a.id)
+	_check(not opened.is_empty() and opened.cards.size()==3,"rogue chest opens with full pool")
+	var first: int = opened.cards[0]
+	_check(not b.loot.claim(b,0).is_empty() and b.loot.acquired.has(first),
+		"claimed item recorded for run-wide dedup")
+	var chest_b := {"id":9002,"tier":3,"level":11,"boss":true,"pos":b.hero.pos}
+	b.chests.append(chest_b)
+	var next: Dictionary = b.loot.open(b,b.current(),chest_b.id)
+	_check(not next.is_empty() and not next.cards.slice(0,2).has(first),
+		"obtained non-top item does not reappear in next chest")
 	return true

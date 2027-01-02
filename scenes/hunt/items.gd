@@ -237,8 +237,32 @@ static func tier(id: int) -> int:
 	return 2 if price(id) < 4500 else 3
 
 
-static func choices(grade: int, rng: RandomNumberGenerator, level := 1) -> Array:
+## Full non-top random pool for the 6.83d squad hunt. Excludes scrolls,
+## couriers, consumables, duplicate Power Treads and the top-tier prize slot.
+static func random_pool(obtained := []) -> Array:
+	var pool := []
+	for id in IDS:
+		if scroll(id) or id in [187,189] or (id>=195 and id<=203): continue
+		if id in [73,74]: continue
+		if id in BOSS_PRIZES or id in obtained: continue
+		pool.append(id)
+	return pool
+
+
+static func choices(grade: int, rng: RandomNumberGenerator, level := 1, obtained := [], full_pool := false) -> Array:
 	var rank := clampi(grade, 0, 3)
+	if full_pool:
+		var pool := random_pool(obtained)
+		var full_result := []
+		var count := 2 if rank == 3 else 3
+		for i in count:
+			# Pool exhaustion falls back to repeats rather than an empty chest.
+			if pool.is_empty(): pool = random_pool([])
+			full_result.append(pool.pop_at(rng.randi_range(0,pool.size()-1)))
+		if rank == 3:
+			var prizes := EARLY_PRIZES if level < 11 else BOSS_PRIZES
+			full_result.append(prizes[rng.randi_range(0,prizes.size()-1)])
+		return full_result
 	var pool := []
 	for id in IDS:
 		if scroll(id) or id in [187,189] or (id>=195 and id<=203): continue

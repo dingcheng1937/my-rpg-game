@@ -163,7 +163,7 @@ func _attacks() -> bool:
 	for i in 22: a._hurt(5, "盾卫普攻", false)
 	_check("helix" in seen_cues, "Counter Helix emits dedicated helix VFX cue")
 	_cast(b,0,R.BLINK,{"pos":a.hero.pos+Vector2.RIGHT*800})
-	_check(absf(a.hero.pos.distance_to(B.FIRE_POS)-1000*R.SCALE)<1.0,"blink clamped")
+	_check(absf(a.hero.pos.distance_to(B.FIRE_POS)-925*R.SCALE)<1.0,"blink clamped")
 	return true
 
 

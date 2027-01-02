@@ -22,6 +22,7 @@ static func make(b, owner, index: int, kind: String, power: float, duration: flo
 		"hp":life,"max_hp":life,"immune":0.0,"swing":0.0,"range":162.0 if ranged else 58.0,
 		"ranged":ranged,"attack_point":0.25 if ranged else 0.30,"turn_rate":18.0,
 		"order":"idle","target_id":-1,"goal":pos,"hold":false,"stopped":false,
+		"strict_stop":false,
 		"orders":0,"attacks":0,"dealt":0.0,"taken":0.0})
 	s.dir = h.dir
 	return s
@@ -40,7 +41,8 @@ static func _spawn(b, origin: Vector2, facing: Vector2) -> Vector2:
 static func command(b, s: Dictionary, action: String, point: Vector2, target: int) -> void:
 	if not (action=="attack" and target==s.target_id): s.windup = -1.0
 	s.hold = action in ["guard","stance"]
-	s.stopped = action=="stop"
+	s.strict_stop = action=="stance" # H: strict stop; guard keeps in-range auto-attack.
+	s.stopped = action in ["stop","stance"]
 	s.moving = false
 	s.target_id = target if action=="attack" else -1
 	s.order = "idle" if s.hold or s.stopped else action
@@ -115,7 +117,7 @@ static func step(b, s: Dictionary, dt: float) -> void:
 	b._tick_actor(s,dt)
 	s.swing = maxf(0,s.swing-dt)
 	s.moving = false
-	if s.stopped or s.stun>0:
+	if s.strict_stop or s.stopped or s.stun>0:
 		s.stopped = false
 		s.windup = -1.0
 		return

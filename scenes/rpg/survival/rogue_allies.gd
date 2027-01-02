@@ -64,8 +64,9 @@ static func pulse(b) -> void:
 		if s.hp<=0 or not s.has("pulse") or b.clock+b.EPS<s.pulse: continue
 		s.pulse += 1.0
 		if s.kind=="ward":
+			var wr: float = R.rows()[R.WARD].radius
 			for u in b.command_units():
-				if u.hp<=0 or u.pos.distance_to(s.pos)>500*SCALE: continue
+				if u.hp<=0 or u.pos.distance_to(s.pos)>wr: continue
 				wards[u.id] = maxi(wards.get(u.id,0),s.rank)
 		elif s.kind=="infernal":
 			for u in b.enemies:
@@ -88,8 +89,9 @@ static func refresh(b) -> void:
 	for u in b.command_units():
 		if u.hp<=0: continue
 		var beast := 0
+		var aura: float = R.rows()[R.INNER_BEAST].radius
 		for h in sources:
-			if h.pos.distance_to(u.pos)<=900*SCALE: beast = maxi(beast,h.build.skill_rank(R.INNER_BEAST))
+			if h.pos.distance_to(u.pos)<=aura: beast = maxi(beast,h.build.skill_rank(R.INNER_BEAST))
 		var ias := 0 if beast==0 else 5+10*beast
 		var armor := 0
 		var speed := 0.0

@@ -87,7 +87,7 @@ func draw_ground(f) -> void:
 					f.draw_circle(orb, 3.4 * inv_z, Color(ORANGE, 0.85))
 					f.draw_circle(orb, 1.6 * inv_z, Color.WHITE)
 			if u.get("kind", "") == "ward":
-				var wr: float = 500.0 * R.SCALE
+				var wr: float = R.rows()[R.WARD].radius
 				f.draw_circle(p, wr, Color(LIME, 0.06))
 				f.draw_circle(p, wr, Color(LIME, 0.48), false, 1.5 * inv_z)
 				var pulse_t := fposmod(now, 1.0)

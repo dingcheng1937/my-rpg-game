@@ -179,7 +179,7 @@ func _status(u: Dictionary) -> String:
 		if u.get("boons",{}).has(R.ANGEL): return "守护中"
 		if u.get("boons",{}).has(R.TRANCE) and u.order=="idle": return "战斗专注"
 		if u.order=="channel": return "引导中"
-		if u.order=="idle" and u.hold: return "守位"
+		if u.order=="idle" and u.hold: return "已停止" if u.stopped else "原地警戒"
 		if u.order=="attack_move" and u.target_id>0: return "沿途迎敌"
 		if u.windup>0: return "起手"
 	return super(u)
@@ -407,7 +407,7 @@ func _guide_strip(b) -> void:
 		var active: bool = (box == MARCH and game.attack_aim) or (box == HOLD_POS and b.hero.hold)
 		var color := RED if box == MARCH else MIST
 		_plate(box,Color("39292b") if active else Color(INK,0.9),color if active or _hover(box) else RIM)
-		var caption := "攻击  A" if box==MARCH else ("收手  S" if box==STOP else "守位  H")
+		var caption := "攻击  A" if box==MARCH else ("收手  S" if box==STOP else "停止  H")
 		_label(caption,box.get_center().x,93,14,color,true)
 	var ready: bool = b.rest_blocker().is_empty()
 	_plate(FIRE,Color(INK,0.90),GOLD if _hover(FIRE) else RIM)
@@ -589,7 +589,7 @@ func _prompt(b) -> void:
 	if b.rogue and _hover(MAP) and not game.attack_aim: hint = "右键前往   ·   绿菱形起始营   橙色守将   紫色魔免远古   红色追兵"
 	if _hover(MARCH): hint = "A 后左键点地    ·    沿途遇敌就打，清完继续前进"
 	if _hover(STOP): hint = "S 取消移动和未出手的攻击或施法    ·    随后恢复警戒"
-	if _hover(HOLD_POS): hint = "H 守住当前位置    ·    只攻击射程内的敌人"
+	if _hover(HOLD_POS): hint = "H 严格停止    ·    不攻击也不追击，直到下一次指令"
 	if _hover(FIRE):
 		hint = "全队恢复、复活阵亡队友、补至两瓶药剂" if b.rest_blocker().is_empty() else b.rest_blocker()+"    ·    点击查看篝火"
 	if _hover(NEXT): hint = "点击查看目标    ·    Home 回到主控"
