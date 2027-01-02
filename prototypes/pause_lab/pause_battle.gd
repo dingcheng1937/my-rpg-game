@@ -8,7 +8,6 @@ const PauseOrders = preload("res://prototypes/pause_lab/pause_orders.gd")
 const RBook = preload("res://scenes/rpg/survival/rogue_book.gd")
 
 var disable_unit_collision := true
-var allow_stunned_queue := false
 
 
 class PauseMagic extends "res://scenes/rpg/survival/rogue_magic.gd":
@@ -243,7 +242,10 @@ func _populate_sandbox_objects() -> void:
 func _separate() -> void:
 	if disable_unit_collision:
 		return
+	var saved := rogue
+	rogue = false
 	super()
+	rogue = saved
 
 
 func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int) -> bool:

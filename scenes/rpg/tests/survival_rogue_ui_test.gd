@@ -73,10 +73,10 @@ func _allied_orders() -> bool:
 	for t in 9: game._process(0.1)
 	_check(h.mp<start and b.party[1].get("boons",{}).has(R.GRAVE),"queued grave delivered")
 	_key(KEY_E)
-	_click(b.squads.front().members.front().pos+game.field.position+Vector2.UP*23)
+	_click(game.world_to_screen(b.squads.front().members.front().pos) + Vector2.UP * 23)
 	_check(game.aim_slot==2 and h.cast=="","friendly spell refuses a foe")
-	var shoulder: Vector2 = b.party[0].pos+game.field.position+Vector2.UP*22
-	_check(game.spell_target(shoulder-game.field.position)==0,"front hero is a real ID")
+	var shoulder: Vector2 = game.world_to_screen(b.party[0].pos) + Vector2.UP * 22
+	_check(game.spell_target(game.screen_to_world(shoulder))==0,"front hero is a real ID")
 	_click(shoulder)
 	for t in 9: game._process(0.1)
 	_check(b.rogue_magic.events.any(func(e):return e.id==R.SHELL and e.target==0),"field click shell on axe")
@@ -97,10 +97,10 @@ func _dual_target() -> bool:
 	var u: Dictionary = b.squads.front().members.front()
 	u.pos = b.party[0].pos+Vector2.RIGHT*28
 	_key(KEY_W)
-	var ally: Vector2 = b.party[0].pos+Vector2.UP*22
-	var enemy: Vector2 = u.pos+Vector2.UP*24
+	var ally: Vector2 = b.party[0].pos+Vector2.UP*12
+	var enemy: Vector2 = u.pos+Vector2.UP*14
 	_check(game.spell_target(ally)==0 and game.spell_target(enemy)==u.id,"overlap nearest centre")
-	_click(enemy+game.field.position)
+	_click(game.world_to_screen(enemy))
 	for t in 7: game._process(0.1)
 	_check(b.rogue_magic.events.any(func(e):return e.id==R.WORD and e.target==u.id),"word on enemy")
 	game.start_run("survival",3)

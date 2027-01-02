@@ -149,7 +149,19 @@ func _attacks() -> bool:
 	_check(a.hero.fervor==1 and a.loadout.stats.ias==start+22,"changing target")
 	_equip(a,R.AIM,3,5)
 	b.step(b.DT)
-	_check(a.loadout.stats.ias==start and a.hero.range>120,"unequip clears stacks, melee range bonus")
+	_check(a.loadout.stats.ias==start and a.hero.range>105,"unequip clears stacks, melee range bonus")
+	# Verify no unit-to-unit separation pushing in rogue mode + DOTA 2 motion buffer
+	var p0: Vector2 = b.party[0].pos
+	b.party[1].pos = p0
+	b._separate()
+	_check(b.party[0].pos == p0 and b.party[1].pos == p0, "rogue mode disables inter-unit pushing")
+	# Verify bespoke Counter Helix VFX cue fires without changing damage
+	var seen_cues: Array[String] = []
+	b.cue.connect(func(kind: String, _p: Vector2, _to: Vector2, _v: float): seen_cues.append(kind))
+	_equip(a, R.HELIX, 2, 4)
+	a.hero.helix_at = 0.0
+	for i in 22: a._hurt(5, "盾卫普攻", false)
+	_check("helix" in seen_cues, "Counter Helix emits dedicated helix VFX cue")
 	_cast(b,0,R.BLINK,{"pos":a.hero.pos+Vector2.RIGHT*800})
 	_check(absf(a.hero.pos.distance_to(B.FIRE_POS)-1000*R.SCALE)<1.0,"blink clamped")
 	return true

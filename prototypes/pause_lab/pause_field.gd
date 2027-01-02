@@ -6,7 +6,6 @@ extends "res://scenes/rpg/survival/field.gd"
 
 const Anim = preload("res://prototypes/scale_lab/dota_anim.gd")
 const PauseVFX = preload("res://prototypes/pause_lab/pause_vfx.gd")
-const RBook = preload("res://scenes/rpg/survival/rogue_book.gd")
 
 var vfx := PauseVFX.new()
 

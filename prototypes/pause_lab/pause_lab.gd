@@ -7,10 +7,8 @@ const PauseBattle = preload("res://prototypes/pause_lab/pause_battle.gd")
 const PauseField = preload("res://prototypes/pause_lab/pause_field.gd")
 const PauseHud = preload("res://prototypes/pause_lab/pause_hud.gd")
 const PauseOrders = preload("res://prototypes/pause_lab/pause_orders.gd")
-const REPAUSE_COOLDOWN := 1.0
 
 var repause_cd_enabled := true # true = 3A (1.0s combat cooldown); false = 3B (unlimited)
-var repause_cd_left := 0.0
 
 
 func _configure_views() -> void:
@@ -51,12 +49,9 @@ func start_run(_mode: String, _size: int) -> void:
 
 
 func _process(dt: float) -> void:
-	var before_clock: float = battle.clock if battle != null else 0.0
 	super(dt)
-	if battle != null and not tactical_pause and panel.is_empty() and not gear.visible:
-		var delta_sim: float = maxf(0.0, battle.clock - before_clock)
-		if delta_sim > 0.0 and repause_cd_left > 0.0:
-			repause_cd_left = maxf(0.0, repause_cd_left - delta_sim)
+	if not repause_cd_enabled:
+		repause_cd_left = 0.0
 
 
 func _prime(slot: int) -> void:
@@ -109,12 +104,13 @@ func _action(action: Array) -> void:
 			start_run("survival", 3)
 			return
 		"tactical_pause":
+			if not repause_cd_enabled:
+				repause_cd_left = 0.0
 			if not tactical_pause and repause_cd_enabled and battle.in_combat and repause_cd_left > 0.0:
 				_notify("[3A 交战再停冷却] 还需 %.1f 秒可再次暂停（脱战或切 3B 不限）" % repause_cd_left)
 				return
-			var was_paused := tactical_pause
 			super(action)
-			if was_paused and not tactical_pause and repause_cd_enabled and battle.in_combat:
-				repause_cd_left = REPAUSE_COOLDOWN
+			if not repause_cd_enabled:
+				repause_cd_left = 0.0
 			return
 	super(action)

@@ -3,7 +3,10 @@ extends "res://scenes/rpg/tactics/tactics_field.gd"
 ## are keyed to the actual source of a released spell.
 const HuntArt = preload("res://scenes/hunt/classic/battle_art.gd")
 const RogueArt = preload("res://scenes/rpg/survival/rogue_art.gd")
+const RogueVFX = preload("res://scenes/rpg/survival/rogue_vfx.gd")
+const RBook = preload("res://scenes/rpg/survival/rogue_book.gd")
 var art := HuntArt.new()
+var rogue_vfx := RogueVFX.new()
 const PING_TIME := 0.35
 const Markers = preload("res://scenes/rpg/survival/markers.gd")
 var marks: Array[Dictionary] = []
@@ -86,8 +89,29 @@ func _ready() -> void:
 	art.prepare()
 
 
+func _camera() -> Rect2:
+	var rect := screen_rect if screen_rect.has_area() else get_viewport_rect()
+	var z := maxf(0.01, scale.x)
+	return Rect2((rect.position - position) / z, rect.size / z)
+
+
+func _text(pos: Vector2, words: String, color: Color, size := 15) -> void:
+	var z := maxf(1.0, scale.x)
+	if z <= 1.01:
+		super(pos, words, color, size)
+		return
+	var inv_z := 1.0 / z
+	var x := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5
+	var p := Vector2(-x, (_font.get_ascent(size) - _font.get_descent(size)) * 0.5).round()
+	draw_set_transform(pos, 0.0, Vector2.ONE * inv_z)
+	draw_string_outline(_font, p, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(DARK, color.a))
+	draw_string(_font, p, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	draw_set_transform(Vector2.ZERO)
+
+
 func bind(battle) -> void:
 	art.clear()
+	rogue_vfx.clear()
 	marks.clear()
 	loot_labels.clear()
 	super(battle)
@@ -115,6 +139,11 @@ func loot_at(point: Vector2) -> Dictionary:
 
 
 func _loot_body(source: Dictionary) -> Rect2:
+	var z := maxf(1.0, scale.x)
+	if z > 1.01:
+		var screen_sz := 28.0 if source.has("piece") else (44.0 if source.boss else 36.0)
+		var size := screen_sz / z
+		return Rect2(source.pos - Vector2(size * 0.5, size - 3.0 / z), Vector2.ONE * size)
 	var size := 38.0 if source.has("piece") else (64.0 if source.boss else 48.0)
 	return Rect2(source.pos-Vector2(size*0.5,size-5),Vector2.ONE*size)
 
@@ -155,9 +184,12 @@ func _chest(chest: Dictionary, _near: bool) -> void:
 
 
 func _reserve_loot(source: Dictionary, body: Rect2, width: int) -> void:
+	var z := maxf(1.0, scale.x)
+	var w := width / z
+	var h := 24.0 / z
 	_occupied.append(body)
 	if not _view.has_point(body.get_center()) or _map.has_point(body.get_center()): return
-	var home := Rect2(source.pos.x-width*0.5,body.position.y-28,width,24)
+	var home := Rect2(source.pos.x - w * 0.5, body.position.y - h - 4.0 / z, w, h)
 	loot_labels[source.id] = _place_label(home)
 
 
@@ -208,6 +240,7 @@ func advance(dt: float) -> void:
 	super(dt)
 	if b == null: return
 	art.advance(b)
+	rogue_vfx.advance(b.clock)
 	if b.item_effects.summons.is_empty(): return
 	for unit: Dictionary in b.item_effects.summons:
 		if unit.id!=b.hero.id: _units.append(unit)
@@ -216,14 +249,18 @@ func advance(dt: float) -> void:
 
 func _orders() -> void:
 	super()
+	var z := maxf(1.0, scale.x)
 	if not b.chests.is_empty() or not b.loot.ground.is_empty():
-		_occupied.append(Rect2(Vector2(0,70)-position,Vector2(1280,45)))
+		_occupied.append(Rect2((Vector2(0,70)-position)/z,Vector2(1280,45)/z))
 		for u in _units:
-			if u.id<=0: _occupied.append(Rect2(_ground_pos(u)-Vector2(37,83),Vector2(74,87)))
+			if u.id<=0: _occupied.append(Rect2(_ground_pos(u)-Vector2(37,83)/z,Vector2(74,87)/z))
 	var preview: bool = not b.hero.get("temporary",false) and b.hero.hp>0 and b.hero.id<=0 \
 		and b.loadout.slots.any(func(id): return id in Book.RAZES) and aim_slot<0 and get_parent().panel.is_empty()
 	art.ground(self,preview,get_parent().bindings.names(0,4) if preview else [])
-	if b.rogue: RogueArt.ground(self)
+	if b.rogue:
+		RogueArt.ground(self)
+		rogue_vfx.draw_ground(self)
+	_draw_pause_order_previews()
 	for a in b.actors: art.souls(self,a.magic.flights)
 
 
@@ -247,8 +284,19 @@ func _hunt_bolt(bolt: Dictionary) -> void:
 
 func _character(s: Dictionary) -> void:
 	if b.rogue and RogueArt.character(self,s): return
+	var z := maxf(1.0, scale.x)
 	if not s.get("temporary",false):
 		var marked: bool = s.id>0 and (s.id==b.hero.target_id or s.id==hover_id)
+		if z > 1.01:
+			var p: Vector2 = _ground_pos(s)
+			var ratio := (46.0 if s.kind == "boss" else 42.0) / (64.0 * z)
+			var local := s.duplicate()
+			local.pos = Vector2.ZERO
+			draw_set_transform(p, 0.0, Vector2.ONE * ratio)
+			if not art.character(self, local, Vector2.ZERO, marked):
+				super(local)
+			draw_set_transform(Vector2.ZERO)
+			return
 		if art.character(self,s,_ground_pos(s),marked): return
 		super(s)
 		return
@@ -267,7 +315,7 @@ func _character(s: Dictionary) -> void:
 	elif s.moving:
 		sheet = skin.walk
 		row = int(_time*10)%4
-	var size := 54 if s.kind=="illusion" else 46
+	var size := (42.0 if s.kind=="illusion" else 36.0) / z if z > 1.01 else (54.0 if s.kind=="illusion" else 46.0)
 	var rect := Rect2(p-Vector2(size*0.5,size),Vector2(size,size))
 	draw_texture_rect_region(sheet,rect,Rect2(col*16,row*16,16,16),Color.WHITE if s.flash>0 else Color("89f6ffda"))
 
@@ -288,7 +336,9 @@ func _draw() -> void:
 	loot_labels.clear()
 	super()
 	if b == null: return
-	if b.rogue: RogueArt.links(self)
+	if b.rogue:
+		RogueArt.links(self)
+		rogue_vfx.draw_over(self)
 	if not _stuns.is_empty():
 		for u in _units:
 			if _stuns.has(u.id): _stun_ring(u)
@@ -316,6 +366,38 @@ func _draw() -> void:
 
 
 func _base(u: Dictionary) -> void:
+	var z := maxf(1.0, scale.x)
+	if z > 1.01:
+		var p: Vector2 = _ground_pos(u)
+		var inv_z := 1.0 / z
+		if u.get("temporary", false):
+			var selected: bool = u.party_index in get_parent().selected
+			var color := SELECTED if u.id == b.hero.id else FRIEND
+			_ring(p, (18.0 if selected else 14.0) * inv_z, color if selected else Color(AQUA, 0.46), 0.45)
+			return
+		var radius := (26.0 if u.kind == "boss" else (21.0 if u.id <= 0 else 17.0)) * inv_z
+		draw_set_transform(p, 0.0, Vector2(1.0, 0.45))
+		draw_circle(Vector2.ZERO, radius, Color("07162488"))
+		if u.id > 0:
+			var marked: bool = u.id == b.hero.target_id or u.id == hover_id
+			var color := Color.WHITE if u.id == hover_id else HOSTILE
+			if marked or u.get("captain", false):
+				draw_circle(Vector2.ZERO, radius + 3.0 * inv_z, color, false, 1.8 * inv_z)
+		else:
+			var selected: bool = u.party_index in get_parent().selected
+			var lead: bool = u.id == b.hero.id
+			var tint := SELECTED if lead else (FRIEND if selected else Color(FRIEND, 0.45))
+			draw_circle(Vector2.ZERO, radius + (2.0 * inv_z if lead else 0.0), tint, false, (2.2 if selected else 1.3) * inv_z)
+			if u.immune > 0:
+				draw_circle(Vector2.ZERO, radius + 5.0 * inv_z, GOLD, false, 1.8 * inv_z)
+		draw_set_transform(Vector2.ZERO)
+		if u.id <= 0 and u.party_index in get_parent().selected:
+			var d := Vector2(u.dir.x, u.dir.y * 0.47)
+			var tip: Vector2 = p + d * (24.0 * inv_z)
+			var tint := SELECTED if u.id == b.hero.id else FRIEND
+			_gem(tip, 4.0 * inv_z, DARK)
+			_gem(tip, 2.5 * inv_z, tint)
+		return
 	if u.get("temporary",false):
 		var p: Vector2 = u.pos.round()
 		var selected: bool = u.party_index in get_parent().selected
@@ -335,6 +417,7 @@ func _base(u: Dictionary) -> void:
 
 
 func _on_cue(kind: String, pos: Vector2, to: Vector2, value: float) -> void:
+	if b.rogue and rogue_vfx.on_cue(b, kind, pos, to, value): return
 	if kind=="chain" and b.rogue: kind = "lightning"
 	if art.cue(b,kind,pos,to,value): return
 	var h: Dictionary = b.cue_actor
@@ -344,6 +427,102 @@ func _on_cue(kind: String, pos: Vector2, to: Vector2, value: float) -> void:
 		if id == Book.FROST: kind = "frost"
 		if id == Book.VORTEX: kind = "vortex"
 	super(kind,pos,to,value)
+
+
+func _draw_pause_order_previews() -> void:
+	var game = get_parent()
+	if b == null or game == null: return
+	var z := maxf(1.0, scale.x)
+	var inv_z := 1.0 / z
+	var orders = b.command_queue
+	for h: Dictionary in b.command_units():
+		if h.hp <= 0: continue
+		var idx: int = h.party_index
+		if orders != null and orders.has_method("queued_potion"):
+			var pot: String = orders.queued_potion(idx)
+			if not pot.is_empty():
+				var p_col := Color("6bff9c") if pot == "potion" else Color("7bc8ff")
+				var tag := "+血药待饮" if pot == "potion" else "+蓝药待饮"
+				var bp: Vector2 = h.pos + Vector2(0, -64.0 * inv_z)
+				if _view.has_point(bp):
+					var box := Rect2(bp - Vector2(36, 10) * inv_z, Vector2(72, 20) * inv_z)
+					draw_rect(box, Color(DARK, 0.92))
+					draw_rect(box, p_col, false, 1.4 * inv_z)
+					_text(bp, tag, p_col, 12)
+		var plans: Array = game.plans_for(idx)
+		if plans.is_empty(): continue
+		var from_p: Vector2 = h.pos
+		var step_no := 0
+		for order: Dictionary in plans:
+			step_no += 1
+			var act: String = order.action
+			var dest: Vector2 = order.point
+			if order.target > 0:
+				var foe: Dictionary = b.enemy(order.target)
+				if not foe.is_empty(): dest = foe.pos
+			elif order.target <= 0 and act.begins_with("skill_") and not h.get("temporary", false):
+				var slot := int(act.get_slice("_", 1))
+				if slot >= 0 and slot < 4 and h.build.slots[slot] >= 0:
+					var row: Dictionary = h.build.skill_rows[h.build.slots[slot]]
+					if row.target in ["ally", "unit"] and b.members.has(order.target):
+						dest = b.members[order.target].pos
+			var radius := 0.0
+			var reach := 0.0
+			var label := ""
+			var tint := SELECTED
+			if act == "cast" or act.begins_with("skill_"):
+				var slot := 0 if act == "cast" else int(act.get_slice("_", 1))
+				if not h.get("temporary", false) and slot >= 0 and slot < 4 and h.build.slots[slot] >= 0:
+					var a = b.actors[idx]
+					var sid: int = h.build.slots[slot]
+					var row: Dictionary = h.build.skill_rows[sid]
+					radius = a.radius(slot)
+					reach = a.reach(slot)
+					label = row.name
+					if row.target == "self": dest = from_p
+					elif sid == RBook.BLINK:
+						dest = from_p.move_toward(dest, reach)
+						tint = Color("ce9cff")
+			elif act.begins_with("item_"):
+				var slot := int(act.get_slice("_", 1))
+				if not h.get("temporary", false) and slot >= 0 and slot < 6 and h.build.gear[slot] >= 0:
+					var item_id: int = h.build.gear[slot]
+					label = b.Items.title(item_id)
+					reach = b.Items.Effects.reach(item_id)
+					tint = AQUA
+					if b.Items.target(item_id) == "self":
+						dest = from_p
+						if item_id in [78, 83, 107, 158, 171, 179]: radius = 260.0
+			elif act in ["pickup", "collect"]:
+				label = "拾取/开箱"
+				tint = GOLD
+			elif act.begins_with("give_") or act.begins_with("drop_"):
+				label = "交接物品" if act.begins_with("give_") else "放下物品"
+				tint = GOLD
+			else:
+				if act in ["move", "attack_move", "attack"]: from_p = dest
+				continue
+			if radius > 0.0 and _view.grow(radius).has_point(dest):
+				draw_circle(dest, radius, Color(tint, 0.13))
+				draw_circle(dest, radius, Color(tint, 0.85), false, 1.8 * inv_z)
+			var need_walk := reach > 0.0 and from_p.distance_to(dest) > reach + 2.0
+			if need_walk:
+				var stop_p := dest.move_toward(from_p, reach)
+				draw_dashed_line(from_p, stop_p, Color(GOLD, 0.85), 1.8 * inv_z, 5.0 * inv_z)
+				_ring(stop_p, 8.0 * inv_z, GOLD)
+			var prefix := "F%d·#%d " % [idx + 1, step_no]
+			var note := label
+			if need_walk: note += " (需走近)"
+			if h.stun > 0.0 and step_no == 1: note += " [解控后执行]"
+			if _view.has_point(dest) and not label.is_empty():
+				var tag_p := dest + Vector2(0, (-30 - (step_no - 1) * 18) * inv_z)
+				var w := (_font.get_string_size(prefix + note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0) * inv_z
+				var box := Rect2(tag_p - Vector2(w * 0.5, 10.0 * inv_z), Vector2(w, 20.0 * inv_z))
+				draw_rect(box, Color(DARK, 0.92))
+				draw_rect(box, tint, false, 1.3 * inv_z)
+				_text(tag_p, prefix + note, tint, 12)
+			if act == "skill_1" and not h.get("temporary", false) and h.build.slots[1] == RBook.BLINK:
+				from_p = dest
 
 
 func _draw_aim() -> void:
@@ -356,7 +535,32 @@ func _landmarks() -> void:
 	# Keep the formation centre clear. The pit sits inside the actual
 	# rest radius, on the side opposite the ranged starting positions.
 	JourneyArt.fire_ring(self,b.FIRE_POS)
-	JourneyArt.fire_pit(self,b.FIRE_POS+Vector2(83,72))
+	var z := maxf(1.0, scale.x)
+	if z > 1.01:
+		var pit_pos: Vector2 = b.FIRE_POS + Vector2(83, 72)
+		draw_set_transform(pit_pos, 0.0, Vector2.ONE / z)
+		JourneyArt.fire_pit(self, Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		JourneyArt.fire_pit(self,b.FIRE_POS+Vector2(83,72))
+
+
+func _waypoint(p: Vector2, text: String, tint: Color) -> void:
+	var z := maxf(1.0, scale.x)
+	if z <= 1.01:
+		super(p, text, tint)
+		return
+	var inv_z := 1.0 / z
+	if not _view.grow(-18.0 * inv_z).has_point(p): return
+	var w := (_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 28.0) * inv_z
+	var h := 24.0 * inv_z
+	var box := Rect2(p - Vector2(w * 0.5, h * 0.5), Vector2(w, h))
+	if not _view.encloses(box): return
+	for occ in _occupied:
+		if occ.intersects(box): return
+	draw_rect(box, Color(DARK, 0.88))
+	draw_rect(box, Color(tint, 0.6), false, 1.2 * inv_z)
+	_text(p, text, tint, 14)
 
 
 func _event_labels() -> void:
@@ -397,10 +601,12 @@ static func _cycloned(u: Dictionary) -> bool:
 
 
 func _reserve_overlays() -> void:
+	var z := maxf(1.0, scale.x)
+	var inv_z := 1.0 / z
 	var avoid: Array[Rect2] = [_map]
 	var faces: Array[Rect2] = []
 	for overlay: Rect2 in get_parent().hud.battle_overlays():
-		var panel := Rect2(overlay.position-position,overlay.size).grow(3)
+		var panel := Rect2((overlay.position-position)/z,overlay.size/z).grow(3.0*inv_z)
 		_occupied.append(panel)
 		avoid.append(panel)
 	# _units is already filtered for fog. Reserve space close to every head
@@ -409,14 +615,14 @@ func _reserve_overlays() -> void:
 	var homes: Dictionary[int,Vector2] = {}
 	for u in _units:
 		if u.stun<=0 or u.hp<=0 or _cycloned(u): continue
-		var feet := _ground_pos(u).round()
-		var center := feet-Vector2(0,23)
+		var feet := _ground_pos(u)
+		var center := feet-Vector2(0,23.0*inv_z)
 		if not _view.has_point(center) or _map.has_point(center): continue
-		homes[u.id] = feet-Vector2(0,94 if u.kind=="boss" else 69)
+		homes[u.id] = feet-Vector2(0,(94.0 if u.kind=="boss" else 64.0)*inv_z)
 	if homes.is_empty(): return
 	for actor in _units:
-		var top := 80 if actor.kind=="boss" else 55
-		faces.append(Rect2(_ground_pos(actor).round()-Vector2(18,top),Vector2(36,24)))
+		var top := (80.0 if actor.kind=="boss" else 52.0)*inv_z
+		faces.append(Rect2(_ground_pos(actor)-Vector2(18.0*inv_z,top),Vector2(36.0,24.0)*inv_z))
 	for id in homes:
 		var crowded := false
 		for other in homes:
@@ -490,6 +696,57 @@ func _stun_ring(u: Dictionary) -> void:
 
 
 func _bar(u: Dictionary) -> void:
+	var z := maxf(1.0, scale.x)
+	if z > 1.01:
+		var inv_z := 1.0 / z
+		var p: Vector2 = _ground_pos(u)
+		var ally: bool = u.id <= 0
+		var temp: bool = u.get("temporary", false)
+		var lead: bool = u.id == b.hero.id
+		var marked: bool = u.id == b.hero.target_id or u.id == hover_id
+		var tint := (SELECTED if lead else FRIEND) if ally else HOSTILE
+		var w := (46.0 if temp else (58.0 if ally else (64.0 if marked or u.get("captain", false) else 44.0))) * inv_z
+		var h_bar := 5.0 * inv_z
+		var lift := (62.0 if u.kind == "boss" else (54.0 if ally else 50.0)) * inv_z
+		var bx := p.x - w * 0.5
+		var by := p.y - lift
+		var hp := clampf(u.hp / maxf(1.0, float(u.max_hp)), 0.0, 1.0)
+		var late: float = _poses.get(u.id, {}).get("hp", hp)
+		if ally and not temp:
+			var badge_sz := 16.0 * inv_z
+			draw_rect(Rect2(bx - badge_sz - 2.0 * inv_z, by - 3.0 * inv_z, badge_sz, badge_sz), DARK)
+			draw_rect(Rect2(bx - badge_sz - 1.0 * inv_z, by - 2.0 * inv_z, badge_sz - 2.0 * inv_z, badge_sz - 2.0 * inv_z), tint, false, 1.4 * inv_z)
+			_text(Vector2(bx - badge_sz * 0.5 - 2.0 * inv_z, by + badge_sz * 0.5 - 3.0 * inv_z), str(u.party_index + 1), tint, 12)
+			draw_rect(Rect2(bx - 1.5 * inv_z, by - 1.5 * inv_z, w + 3.0 * inv_z, 11.0 * inv_z), DARK)
+			var mp := clampf(u.mp / maxf(1.0, u.max_mp), 0.0, 1.0)
+			draw_rect(Rect2(bx, by + 6.0 * inv_z, w, 2.5 * inv_z), Color("28395f"))
+			draw_rect(Rect2(bx, by + 6.0 * inv_z, w * mp, 2.5 * inv_z), Color("6ebafa"))
+			if u.windup >= 0.0 or (u.cast != "" and u.cast_time > 0.0):
+				var ch: float = u.windup if u.cast == "" else 1.0 - u.cast_left / u.cast_time
+				draw_rect(Rect2(bx, by + 9.5 * inv_z, w * clampf(ch, 0.0, 1.0), 2.5 * inv_z), SELECTED)
+		else:
+			draw_rect(Rect2(bx - 1.5 * inv_z, by - 1.5 * inv_z, w + 3.0 * inv_z, h_bar + 3.0 * inv_z), DARK)
+		draw_rect(Rect2(bx, by, w, h_bar), Color("53262e"))
+		draw_rect(Rect2(bx, by, w * late, h_bar), Color("ffe09e"))
+		draw_rect(Rect2(bx, by, w * hp, h_bar), tint)
+		if temp:
+			draw_rect(Rect2(bx, by + h_bar + 1.0 * inv_z, w * clampf((u.until - b.clock) / maxf(0.01, u.duration), 0.0, 1.0), 1.5 * inv_z), Color.WHITE)
+		if not ally:
+			if _warning_cast(u):
+				var cbox := Rect2(p.x - 56.0 * inv_z, by - 22.0 * inv_z, 112.0 * inv_z, 19.0 * inv_z)
+				_warning(u, cbox)
+			elif marked or u.get("captain", false):
+				_text(Vector2(p.x, by - 10.0 * inv_z), u.name, Color("fff2d6"), 12)
+			var st := ""
+			if _cycloned(u): st = "吹起"
+			elif u.stun > 0:
+				if _stuns.size() == 1 or u.id == hover_id or u.id == b.hero.target_id: st = "眩晕"
+			elif u.get("taunt_until", 0.0) > b.clock: st = "嘲讽"
+			elif u.get("item_silence", 0.0) > 0 or u.get("sealed_until", 0.0) > b.clock: st = "沉默"
+			elif u.get("magic_immune", false): st = "魔免"
+			if not st.is_empty():
+				_text(Vector2(p.x, by - 24.0 * inv_z), st, AQUA, 12)
+		return
 	if u.get("temporary",false):
 		var lead: bool = u.id==b.hero.id
 		var color := SELECTED if lead else FRIEND

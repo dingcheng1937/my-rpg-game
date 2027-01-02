@@ -51,7 +51,7 @@ static func summon(a, id: int, n: int, point: Vector2, scepter: bool) -> void:
 		s.period = 1.30-0.05*n if wolf else 1.2
 		s.speed = (380+20*n if wolf else 300+20*n)*SCALE
 		s.pulse = b.clock+1.0
-		s.range = (128 if wolf else 225)*SCALE+R.HULL
+		s.range = (95.0 if wolf else 225.0)*SCALE
 		if not wolf:
 			var shift := Vector2((i*2-1)*31,0) if scepter else Vector2.ZERO
 			s.pos = b._outside(point+shift,a.hero.pos)

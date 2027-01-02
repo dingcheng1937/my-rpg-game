@@ -5,10 +5,7 @@ extends "res://scenes/rpg/survival/orders.gd"
 ## 3) Cumulative mana & duplicate-skill/ammo pre-check during pause (including Shift-queues)
 ## 4) Allows pre-queueing orders for STUNNED heroes while paused (executes on first unstunned tick!)
 
-const R = preload("res://scenes/rpg/survival/rogue_book.gd")
-
 var instant_potion_on_pause := false # false = 2A preview/unpause-tick; true = 2B immediate during pause
-var _potions := {} # party_index -> "potion" | "mana"
 
 
 func clear(index: int) -> void:

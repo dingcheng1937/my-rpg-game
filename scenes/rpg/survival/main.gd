@@ -12,7 +12,11 @@ const Bindings = preload("res://scenes/rpg/survival/bindings.gd")
 var bindings := Bindings.new()
 const DOUBLE_TAP_MS := 330
 const EDGE_WIDTH := 14.0
+const ROGUE_ZOOM := 0.50 / 0.292
+const REPAUSE_COOLDOWN := 1.0
 const ORDER_CLICK = preload("res://Audio/Sounds/Menu/Move2.wav")
+var rogue_zoom := ROGUE_ZOOM
+var repause_cd_left := 0.0
 var attack_aim := false
 var _aim_started := 0
 var _last_select := -1
@@ -160,6 +164,7 @@ func start_run(_mode: String, size: int) -> void:
 	orders.accepted.connect(_acknowledge)
 	_queue = orders
 	battle.command_queue = _queue
+	repause_cd_left = 0.0
 	battle.loot.received.connect(received)
 	battle.loot.feedback.connect(_item_notice)
 	_choose(range(battle.party.size()))
@@ -169,9 +174,48 @@ func start_run(_mode: String, size: int) -> void:
 	_render(0.0)
 
 
+func zoom_level() -> float:
+	return rogue_zoom if (battle != null and battle.rogue) else 1.0
+
+
+func screen_to_world(p: Vector2) -> Vector2:
+	return (p - field.position) / zoom_level()
+
+
+func world_to_screen(p: Vector2) -> Vector2:
+	return p * zoom_level() + field.position
+
+
+func _pan(offset: Vector2) -> void:
+	var z := zoom_level()
+	field.scale = Vector2.ONE * z
+	field.position = offset.clamp(VIEW.end - battle.WORLD_SIZE * z, VIEW.position).round()
+
+
 func _focus() -> void:
-	super()
 	_following = true
+	_dragging = false
+	_pan(VIEW.get_center() - battle.hero.pos * zoom_level())
+
+
+func _finish_selection() -> void:
+	var rect := selection_box()
+	box_start = Vector2.INF
+	var indices: Array[int] = []
+	var closest := INF
+	var z := zoom_level()
+	for h in battle.command_units():
+		if h.hp <= 0: continue
+		var feet: Vector2 = world_to_screen(h.pos)
+		var body := feet - Vector2(0, 22.0)
+		if rect.has_area():
+			if rect.has_point(body) or rect.has_point(feet): indices.append(h.party_index)
+		elif VIEW.has_point(cursor):
+			var d := cursor.distance_to(body)
+			if d < closest and d < 35.0:
+				closest = d
+				indices.assign([h.party_index])
+	if not indices.is_empty(): _choose(indices, _extend)
 
 
 func _acknowledge(h: Dictionary, action: String, point: Vector2, target: int) -> void:
@@ -249,7 +293,7 @@ func _select_kind(point: Vector2, extend: bool) -> bool:
 	var closest := 35.0
 	var hit := {}
 	for h in battle.command_units():
-		var screen: Vector2 = h.pos+field.position-Vector2(0,22)
+		var screen: Vector2 = world_to_screen(h.pos)-Vector2(0,22)
 		if h.hp<=0 or not VIEW.has_point(screen): continue
 		nearby.append(h)
 		if screen.distance_to(point)<closest:
@@ -284,13 +328,19 @@ func _edge_scroll(dt: float) -> void:
 
 
 func _render(simulated: float) -> void:
-	super(simulated)
+	if _following: _focus()
+	field.scale = Vector2.ONE * zoom_level()
+	field.aim_slot = aim_slot
+	field.aim_point = screen_to_world(cursor)
+	field.hover_id = battle.pick(field.aim_point) if VIEW.has_point(cursor) else -1
 	field.item_slot = aim_slot-4 if aim_slot >= 4 else -1
 	if field.item_slot >= 0: field.aim_slot = -1
 	if not hud.action_at(cursor).is_empty():
 		field.aim_slot = -1
 		field.item_slot = -1
 		field.hover_id = -1
+	field.advance(simulated)
+	hud.queue_redraw()
 
 
 func _show(kind: String) -> void:
@@ -344,7 +394,11 @@ func _process(dt: float) -> void:
 	_edge_scroll(dt)
 	field.tick_feedback(dt)
 	var lead: int = battle.hero.id
+	var before_clock: float = battle.clock
 	super(dt)
+	if not tactical_pause and repause_cd_left > 0.0:
+		var sim_dt: float = maxf(0.0, battle.clock - before_clock)
+		repause_cd_left = maxf(0.0, repause_cd_left - sim_dt)
 	if lead != battle.hero.id: attack_aim = false
 	if not held.is_empty() and not _still_held(): held = {}
 	_check_events()
@@ -352,7 +406,7 @@ func _process(dt: float) -> void:
 
 func _pointed_loot() -> Dictionary:
 	if not VIEW.has_point(cursor) or Hud.MAP.has_point(cursor) or not hud.action_at(cursor).is_empty(): return {}
-	return field.loot_at(cursor-field.position)
+	return field.loot_at(screen_to_world(cursor))
 
 
 func nearby_loot() -> Dictionary:
@@ -557,6 +611,17 @@ func _prime(slot: int) -> void:
 	attack_aim = false
 	if not _hero_selected(): return
 	var h: Dictionary = battle.hero
+	if tactical_pause and h.stun > 0.0:
+		var saved_stun: float = h.stun
+		h.stun = 0.0
+		_prime_body(slot)
+		h.stun = saved_stun
+		return
+	_prime_body(slot)
+
+
+func _prime_body(slot: int) -> void:
+	var h: Dictionary = battle.hero
 	if aim_slot == slot:
 		if _friendly_aim() and Time.get_ticks_msec()-_aim_started<=DOUBLE_TAP_MS:
 			_aim_at_member(h.party_index,_shift)
@@ -602,7 +667,7 @@ func _action(action: Array) -> void:
 				_show("rest")
 			else:
 				_following = false
-				_pan(VIEW.get_center()-battle.FIRE_POS)
+				_pan(VIEW.get_center()-battle.FIRE_POS*zoom_level())
 				_notify(reason+"    ·    右键金色火圈归队，路上照常计时")
 		"library":
 			if _hero_selected(): _show("library")
@@ -611,20 +676,26 @@ func _action(action: Array) -> void:
 			elif not tactical_pause and battle.can_speed_up(): battle.fast_travel = true
 			else: _notify("恢复行动且脱离战斗后可快进，追兵预警时自动停下")
 		"tactical_pause":
+			if not tactical_pause and battle.in_combat and repause_cd_left > 0.0:
+				_notify("交战再暂停冷却中（%.1f 秒）" % repause_cd_left)
+				return
+			var was_paused := tactical_pause
 			battle.fast_travel = false
 			super(action)
+			if was_paused and not tactical_pause and battle.in_combat:
+				repause_cd_left = REPAUSE_COOLDOWN
 		"bag","forge","chest": _open_gear(action[0])
 		"prime": _prime(action[1])
 		"team": _choose(battle.command_units().map(func(h): return h.party_index))
 		"attack_aim": _keyboard(KEY_A)
 		"warning":
 			_following = false
-			_pan(VIEW.get_center()-battle.incoming)
+			_pan(VIEW.get_center()-battle.incoming*zoom_level())
 		"hunt":
 			var g: Dictionary = battle._by_squad.get(action[1],{})
 			if not g.is_empty() and not g.members.is_empty():
 				_following = false
-				_pan(VIEW.get_center()-g.members.front().pos)
+				_pan(VIEW.get_center()-g.members.front().pos*zoom_level())
 		"stop","stance":
 			attack_aim = false
 			super(action)
@@ -633,7 +704,7 @@ func _action(action: Array) -> void:
 			var goal: Dictionary = hud.destination(battle)
 			if not goal.is_empty():
 				_following = false
-				_pan(VIEW.get_center()-goal.pos)
+				_pan(VIEW.get_center()-goal.pos*zoom_level())
 				_notify("按 Home 回到主控")
 		_: super(action)
 
@@ -744,10 +815,11 @@ func _still_held() -> bool:
 
 
 func _unit_under_cursor(point: Vector2) -> int:
-	var best := 36.0
+	var z := zoom_level()
+	var best := 36.0 / z
 	var index := -1
 	for h in battle.command_units():
-		var d: float = point.distance_to(h.pos-Vector2(0,22))
+		var d: float = point.distance_to(h.pos - Vector2(0, 22.0 / z))
 		if d<best:
 			index = h.party_index
 			best = d
@@ -760,7 +832,7 @@ func placement() -> Dictionary:
 	var slot: int = hud.drop_slot(cursor)
 	if slot>=0: return {"slot":slot}
 	var hit: Array = hud.action_at(cursor)
-	var point := cursor-field.position
+	var point := screen_to_world(cursor)
 	var target := -1
 	if not hit.is_empty():
 		if hit[0]!="select": return {}
@@ -835,12 +907,18 @@ func _input(event: InputEvent) -> void:
 			return
 		if _map_drag:
 			if event is InputEventMouseMotion:
-				_pan(VIEW.get_center()-hud.map_target(battle,cursor))
+				_pan(VIEW.get_center()-hud.map_target(battle,cursor)*zoom_level())
 				return
 			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 				_map_drag = false
 				if not event.pressed: return
 		if event is InputEventMouseButton and event.pressed:
+			if battle.rogue and VIEW.has_point(cursor) and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				var world_anchor := screen_to_world(cursor)
+				var delta_z := 0.14 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -0.14
+				rogue_zoom = clampf(rogue_zoom + delta_z, 1.0, 2.0)
+				_pan(cursor - world_anchor * zoom_level())
+				return
 			_last_select = -1
 			var left: bool = event.button_index == MOUSE_BUTTON_LEFT
 			var right: bool = event.button_index == MOUSE_BUTTON_RIGHT
@@ -875,16 +953,20 @@ func _input(event: InputEvent) -> void:
 			if left and not attack_aim and aim_slot<0 and VIEW.has_point(cursor) and (_ctrl or event.ctrl_pressed or event.double_click):
 				if _select_kind(cursor,_shift or event.shift_pressed): return
 			if left and attack_aim and (VIEW.has_point(cursor) or on_map):
-				var point: Vector2 = hud.map_target(battle,cursor) if on_map else cursor-field.position
+				var point: Vector2 = hud.map_target(battle,cursor) if on_map else screen_to_world(cursor)
 				var target: int = -1 if on_map else battle.pick(point)
 				attack_aim = false
 				_issue("attack_move" if target<0 else "attack",point,target,_shift or event.shift_pressed)
 				return
-			if left and on_map: _map_drag = true
-			if (left and on_map) or (event.button_index == MOUSE_BUTTON_MIDDLE and VIEW.has_point(cursor)):
+			if left and on_map:
+				_map_drag = true
+				_following = false
+				_pan(VIEW.get_center() - hud.map_target(battle, cursor) * zoom_level())
+				return
+			if event.button_index == MOUSE_BUTTON_MIDDLE and VIEW.has_point(cursor):
 				_following = false
 			if left and aim_slot >= 0 and VIEW.has_point(cursor):
-				var point := cursor-field.position
+				var point := screen_to_world(cursor)
 				var target := spell_target(point)
 				var a = battle.current()
 				var reason: String = a.aim_error(aim_slot,point,target) if aim_slot < 4 else a.item_aim_error(a.loadout.gear[aim_slot-4],point,target)
@@ -894,6 +976,11 @@ func _input(event: InputEvent) -> void:
 				if _friendly_aim() and target<=0: point = battle.members[target].pos
 				var name_key := "skill_%d" % aim_slot if aim_slot < 4 else "item_%d" % (aim_slot-4)
 				_personal(name_key,point,target,_shift or event.shift_pressed)
+				return
+			if right and not on_map and VIEW.has_point(cursor) and box_start == Vector2.INF and not battle.blocked() and zoom_level() != 1.0:
+				var point := screen_to_world(cursor)
+				var target: int = battle.pick(point)
+				_issue("move" if target == -1 else "attack", point, target, _shift or event.shift_pressed)
 				return
 	super(event)
 

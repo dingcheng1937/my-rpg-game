@@ -47,7 +47,10 @@ func team():
 
 func sync_stats() -> void:
 	super()
-	if loadout.hero_id in R.CODES and loadout.melee: hero.range += R.HULL
+	if loadout.hero_id in R.CODES and loadout.melee:
+		# Close-quarters 90u (45px @ 0.50 px/u) melee start range without old push-buffer hull,
+		# preserving any Take Aim bonus range.
+		hero.range = 90.0 * R.SCALE + loadout.skill_rank(R.AIM) * 100.0 * R.SCALE
 
 
 func visible_at(p: Vector2) -> bool:
@@ -132,7 +135,8 @@ func _position_for_spell(dt: float) -> void:
 func _walk(u: Dictionary, goal: Vector2, speed: float, dt: float) -> void:
 	if u.id==hero.id:
 		var world = team()
-		goal = world.Companions.waypoint(world,u,goal)
+		if not world.rogue:
+			goal = world.Companions.waypoint(world,u,goal)
 	super(u,goal,speed,dt)
 
 
@@ -376,7 +380,13 @@ func act(dt: float) -> void:
 					or (mode!="enemy" and hero.pos.distance_to(u.pos)>reach(hero.cast_slot)+EPS):
 				_cancel(hero)
 			else: hero.aim = u.pos
+	# DOTA 2-style Attack Motion Buffer: once an attack windup has begun, allow the
+	# target to step slightly further (+150u melee / +250u ranged) without cancelling it.
+	var base_range: float = hero.range
+	if team().rogue and hero.windup >= 0.0:
+		hero.range = base_range + (150.0 if loadout.melee else 250.0) * R.SCALE
 	_hero_step(dt)
+	hero.range = base_range
 	hero.attacks += shots-previous_shots
 	if marching:
 		# A melee hit can kill its target inside _hero_step itself.

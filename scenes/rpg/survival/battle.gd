@@ -44,6 +44,7 @@ var roster: Array[int] = []
 var rogue := false
 var rogue_magic := RogueMagic.new()
 var camps := Camps.new()
+var allow_stunned_queue := false
 
 
 class TeamBuild extends Arsenal:
@@ -748,7 +749,29 @@ func _project_views() -> void:
 	exploration.update(self)
 
 
+func _separate() -> void:
+	# Axe Squad 6.83d disables inter-unit pushing so tactical positioning,
+	# kiting and AoE clustering stay unobstructed; terrain & formation slots remain.
+	if rogue: return
+	super()
+
+
+func pick(pos: Vector2) -> int:
+	if not rogue: return super(pos)
+	var choice := -1
+	var nearest := INF
+	for u in enemies:
+		if u.hp <= 0: continue
+		var height := 20.0 if u.kind == "boss" else 14.0
+		var dist := pos.distance_to(u.pos - Vector2(0, height))
+		if dist < nearest and dist <= height + 10.0 and visible_at(u.pos):
+			nearest = dist
+			choice = u.id
+	return choice
+
+
 func _settle_formation() -> void:
+	if rogue: return
 	# A late frontliner can push a faster backliner off an already reached
 	# slot. Let the latter settle back at walking speed after the body passes.
 	var units := command_units()
@@ -819,6 +842,12 @@ func _tick(dt: float) -> void:
 
 
 func can_command_for(h: Dictionary, action: String, point: Vector2, victim: int) -> bool:
+	if allow_stunned_queue and h.stun > 0.0:
+		var saved_stun: float = h.stun
+		h.stun = 0.0
+		var ok := can_command_for(h, action, point, victim)
+		h.stun = saved_stun
+		return ok
 	if blocked() or h.hp<=0: return false
 	if h.get("temporary",false) and (action not in Companions.ACTIONS or not members.has(h.id)): return false
 	if h.kind=="ward" and action not in ["move","guard","stance","stop"]: return false

@@ -10,7 +10,7 @@ func _initialize() -> void:
 	await process_frame
 	_spawn(true)
 	game.set_process_input(true)
-	for test in [_space,_held_pause,_panels,_focus_out]:
+	for test in [_space,_held_pause,_panels,_focus_out,_pause_potions_and_rules]:
 		_check(test.call()==true,test.get_method()+" completed")
 	game.queue_free()
 	await process_frame
@@ -110,3 +110,34 @@ func _focus_out() -> bool:
 	_key(KEY_SPACE)
 	game._process(0.1)
 	return b.clock>0 and not game.tactical_pause
+
+
+func _pause_potions_and_rules() -> bool:
+	var b = _start()
+	var h: Dictionary = b.party[0]
+	h.hp = h.max_hp * 0.5
+	_key(KEY_SPACE)
+	_check(game.tactical_pause, "paused for potion & stun rules test")
+	var dest: Vector2 = h.pos + Vector2(60, 0)
+	game._issue("move", dest, -1, false)
+	_check(game.plans_for(0).size() == 1, "move queued while paused")
+	var hp_before: float = h.hp
+	_key(KEY_D)
+	_check(b.command_queue.queued_potion(0) == "potion" and is_equal_approx(h.hp, hp_before), "2A potion queued as preview without mutating hp")
+	_check(game.plans_for(0).size() == 1, "potion does not overwrite queued move")
+	# Stunned hero can pre-queue order during pause
+	h.stun = 0.25
+	game._issue("move", h.pos + Vector2(40, 0), -1, false)
+	_check(game.plans_for(0).size() == 1, "stunned hero accepts pre-queued order during pause")
+	# Unpause -> potion waits for stun to expire, then heals cleanly
+	b.in_combat = true
+	_key(KEY_SPACE)
+	_check(not game.tactical_pause and game.repause_cd_left > 0.9, "3A starts 1.0s combat re-pause cooldown")
+	_key(KEY_SPACE)
+	_check(not game.tactical_pause, "3A blocks immediate re-pause in combat")
+	for i in 22: game._process(0.05)
+	_check(h.hp > hp_before and game.repause_cd_left <= 0.001, "potion healed after unstun and 3A cooldown expired")
+	_key(KEY_SPACE)
+	_check(game.tactical_pause, "re-pause allowed once 1.0s combat cooldown expires")
+	_key(KEY_SPACE)
+	return not game.tactical_pause

@@ -234,7 +234,7 @@ func _configure_guard(u: Dictionary, code: String, level: int, health: float, of
 	u.base_armor = data.armor
 	u.armor = u.base_armor
 	u.melee = data.reach<=180
-	u.range = data.reach*R.SCALE+(R.HULL if u.melee else 0.0)
+	u.range = (minf(data.reach, 90.0) if u.melee else data.reach)*R.SCALE
 	u.period = data.bat
 	u.attack_point = 0.32
 	u.hit_recovery = 0.16 if u.melee else 0.0

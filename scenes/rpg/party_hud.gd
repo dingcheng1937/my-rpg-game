@@ -299,7 +299,8 @@ func _map(b) -> void:
 		var fog: Texture2D = b.exploration.fog()
 		var scale_factor: Vector2 = fog.get_size() / b.WORLD_SIZE
 		draw_texture_rect_region(fog,MAP,Rect2(area.position*scale_factor,area.size*scale_factor))
-	var cam := Rect2(_map_pos(area, VIEW.position - game.field.position), VIEW.size / area.size * MAP.size)
+	var z: float = maxf(0.01, game.field.scale.x)
+	var cam := Rect2(_map_pos(area, (VIEW.position - game.field.position) / z), (VIEW.size / z) / area.size * MAP.size)
 	cam = cam.intersection(MAP)
 	if cam.has_area():
 		draw_rect(cam, Color("ffffff1c"))

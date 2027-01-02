@@ -39,20 +39,19 @@ foreach ($line in @(
     'Replay spell 0.30 矮人狙击手 榴霰弹',
     'Replay spell 1.53 DOTA 术士 致命连接',
     'Replay offer 2 xp=230 ',
-    'Replay spell 10.57 斧王 狂战士的怒吼',
+    'Replay spell 10.60 斧王 狂战士的怒吼',
     'Replay offer 3 xp=500 ',
-    'Replay spell 17.28 矮人狙击手 离子外壳',
     'Replay offer 4 xp=900 ',
     'Replay offer 5 xp=1400 ',
     'Replay offer 6 xp=2000 cards=["淘汰之刃", "混乱之雨", "战斗专注"]',
-    'Replay spell 65.27 斧王 战斗专注',
+    'Replay spell 65.67 斧王 战斗专注',
     'Replay warning 168.00 影魔',
-    'alive=0 level=6 picks=5 kills=14',
-    'Replay complete 66 inputs, 1600 steps, panel=start team_hp=1685'
+    'alive=0 level=6 picks=5 kills=15',
+    'Replay complete 70 inputs, 1600 steps, panel=start team_hp=1685'
 )) {
     if (!$rogue.Contains($line)) { throw "Missing default release checkpoint $line" }
 }
-Write-Output 'Rogue | five camps (authentic 6.83d) / 2000 XP, Battle Trance at 65.27s, Lv.8 SF pursuit and clean restart'
+Write-Output 'Rogue | five camps (authentic 6.83d) / 2000 XP, Battle Trance at 65.67s, Lv.8 SF pursuit and clean restart'
 
 $full = Invoke-Playback 'replay' ''
 $initial = 'Replay scene start 0.0 gold=625 picks=0 kills=0 chests=0 groups=0 hunts=0 seed=683 bag=1 roles=[1, 3, 4]'

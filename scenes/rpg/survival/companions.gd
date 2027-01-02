@@ -122,7 +122,8 @@ static func step(b, s: Dictionary, dt: float) -> void:
 	var speed: float = s.get("speed",135)*(1.0+s.get("squad_speed",0.0))
 	if s.kind=="ward":
 		if s.order=="move":
-			b._walk(s,waypoint(b,s,s.goal),speed,dt)
+			var wp: Vector2 = s.goal if b.rogue else waypoint(b,s,s.goal)
+			b._walk(s,wp,speed,dt)
 			if s.pos.distance_to(s.goal)<0.05: s.order = "idle"
 		return
 	var foe: Dictionary = b.enemy(s.target_id)
@@ -140,9 +141,11 @@ static func step(b, s: Dictionary, dt: float) -> void:
 			return
 		s.windup = -1.0
 		if s.order in ["attack","attack_move"]:
-			b._walk(s,waypoint(b,s,foe.pos),speed,dt)
+			var wp: Vector2 = foe.pos if b.rogue else waypoint(b,s,foe.pos)
+			b._walk(s,wp,speed,dt)
 			return
 		s.target_id = -1
 	if s.order in ["move","attack_move"]:
-		b._walk(s,waypoint(b,s,s.goal),speed,dt)
+		var wp2: Vector2 = s.goal if b.rogue else waypoint(b,s,s.goal)
+		b._walk(s,wp2,speed,dt)
 		if s.pos.distance_to(s.goal)<0.05: s.order = "idle"

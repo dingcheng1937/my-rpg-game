@@ -159,6 +159,10 @@ func _top(b) -> void:
 	_label("首领",942,30,15,MIST)
 	_label(str(b.boss_kills),987,30,18,RED,true)
 	_button(PAUSE_RECT,"继续  空格" if game.tactical_pause else "时停  空格",true,game.tactical_pause)
+	if not game.tactical_pause and game.repause_cd_left > 0.0:
+		var frac: float = clampf(game.repause_cd_left / game.REPAUSE_COOLDOWN, 0.0, 1.0)
+		draw_rect(Rect2(PAUSE_RECT.position + Vector2(2, 2), Vector2((PAUSE_RECT.size.x - 4) * (1.0 - frac), PAUSE_RECT.size.y - 4)), Color("385950cc"))
+		_label("冷却 %.1fs" % game.repause_cd_left, PAUSE_RECT.get_center().x, PAUSE_RECT.get_center().y, 14, GOLD, true)
 	_button(GUIDE,"帮助  Esc")
 
 
@@ -194,6 +198,15 @@ func _portrait(h: Dictionary, r: Rect2, active: bool, compact: bool) -> void:
 		var start := r.end.x-29 if compact else p.x+30
 		draw_rect(Rect2(start,p.y+3,27,20),INK)
 		_label("+%d" % count,start+14,p.y+13,12,GOLD,true)
+	var ord = game.battle.command_queue
+	if ord != null and ord.has_method("queued_potion"):
+		var pot: String = ord.queued_potion(h.party_index)
+		if not pot.is_empty():
+			var badge := Rect2(r.end.x - 54, r.end.y - 21, 50, 17)
+			var col := Color("6bff9c") if pot == "potion" else Color("7bc8ff")
+			draw_rect(badge, INK)
+			draw_rect(badge, col, false, 1.4)
+			_label("待饮血" if pot == "potion" else "待饮蓝", badge.get_center().x, badge.get_center().y, 11, col, true)
 
 
 func _socket_art(r: Rect2, icon: Texture2D, key: String, tint: Color, cd: float, active: bool, num := "") -> void:
@@ -563,7 +576,7 @@ func _prompt(b) -> void:
 		if target in ["ally","unit"]:
 			hint = "%s  ·  %s或队员头像   双按 %s 对自己施放   右键取消" % [title,NAMES_BY_TYPE[target],game.bindings.label(i)]
 		elif i<4 and VIEW.has_point(game.cursor):
-			var reason: String = b.current().aim_error(i,game.cursor-game.field.position,game.field.hover_id)
+			var reason: String = b.current().aim_error(i,game.screen_to_world(game.cursor),game.field.hover_id)
 			if not reason.is_empty(): hint = title+"  ·  "+reason+"    右键取消"
 	elif (hint.is_empty() or hint==game._opening_hint("survival")) and not b.hero.get("temporary",false) and not game._pointed_loot().is_empty():
 		var source: Dictionary = game._pointed_loot()

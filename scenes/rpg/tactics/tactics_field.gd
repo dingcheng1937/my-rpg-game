@@ -244,7 +244,8 @@ func _draw() -> void:
 	super()
 	var box: Rect2 = get_parent().selection_box()
 	if not box.has_area(): return
-	box.position -= position
+	var z := maxf(0.01, scale.x)
+	box = Rect2((box.position - position) / z, box.size / z)
 	draw_rect(box,Color(FRIEND,0.13))
-	draw_rect(box,Color(DARK,0.8),false,3)
-	draw_rect(box,FRIEND,false,1)
+	draw_rect(box,Color(DARK,0.8),false,3.0 / z)
+	draw_rect(box,FRIEND,false,1.0 / z)

@@ -71,12 +71,12 @@ func release(a, id: int, victim: Dictionary) -> void:
 				u.taunt = h.id
 				u.taunt_until = b.clock+power
 				u.victim = h.id
-			a.cue.emit("earth",h.pos,h.pos,row.radius)
+			a.cue.emit("call",h.pos,h.pos,row.radius)
 		R.BLINK:
 			var start: Vector2 = h.pos
 			h.pos = b._outside(pos,h.pos)
 			a.destination = h.pos
-			a.cue.emit("move",h.pos,start,0.0)
+			a.cue.emit("blink",h.pos,start,0.0)
 		R.SHRAPNEL:
 			if h.get("ammo",3)==3: h.reload_at = a.clock+40.0
 			h.ammo = h.get("ammo",3)-1
@@ -107,12 +107,13 @@ func release(a, id: int, victim: Dictionary) -> void:
 			_interrupt(a,victim)
 			victim.sealed_until = b.clock+2+n
 			victim.seal_amp = power*0.01
+			a.cue.emit("seal",victim.pos,h.pos,0.0)
 		R.VACUUM,R.POLARITY:
 			var center: Vector2 = pos if id==R.VACUUM else h.pos+h.dir*40
 			for u in _around(a,pos,row.radius,id==R.POLARITY):
 				# Keep a little of the incoming angle. Exact coincidence sends
 				# the separator along +X, ejecting a victim from the next AoE.
-				var end := center.move_toward(u.pos,18.0)
+				var end := center.move_toward(u.pos,14.0)
 				if id==R.POLARITY:
 					u.pos = b._outside(end,u.pos)
 					a.stun_enemy(u,power)
@@ -121,11 +122,12 @@ func release(a, id: int, victim: Dictionary) -> void:
 					a.stun_enemy(u,0.5)
 					var e := _event(a,id,n,end,u.id,0.5)
 					e.from = u.pos
-			a.cue.emit("earth",pos,pos,row.radius)
+			a.cue.emit("vacuum" if id==R.VACUUM else "polarity",center,h.pos,row.radius)
 		R.GUSH:
 			victim.gush_until = b.clock+4.0
 			victim.gush_armor = 1+n
 			_hit(a,victim,power)
+			a.cue.emit("gush",victim.pos,h.pos,0.0)
 		R.WORD,R.SHELL:
 			# Reapplying the same effect refreshes its duration.
 			for old in events:
@@ -135,13 +137,15 @@ func release(a, id: int, victim: Dictionary) -> void:
 			if victim.id>0: a._engage(a._by_squad[victim.squad_id])
 		R.GRAVE,R.BLOODLUST:
 			Allies.buff(b,victim,id,n,5.0 if id==R.GRAVE else 30.0)
-			a.cue.emit("block",victim.pos,h.pos,0.0)
+			a.cue.emit("bloodlust" if id==R.BLOODLUST else "block",victim.pos,h.pos,0.0)
 		R.WARD,R.WOLVES:
 			Allies.summon(a,id,n,pos,staff)
+			if id==R.WOLVES: a.cue.emit("wolves",h.pos,h.pos,0.0)
 		R.CULL:
 			var threshold: float = [300,425,550][n-1] if staff else power
 			if victim.hp<=threshold:
 				a.deal(victim,victim.hp,"pure")
+				a.cue.emit("cull_kill",victim.pos,h.pos,0.0)
 				if victim.hp<=0:
 					h.cd[h.cast_slot] = 0
 					for ally in b.command_units():
@@ -149,6 +153,7 @@ func release(a, id: int, victim: Dictionary) -> void:
 							Allies.buff(b,ally,id,n,10.0 if staff else 6.0)
 			else:
 				_hit(a,victim,[150,250,300][n-1])
+				a.cue.emit("cull_hit",victim.pos,h.pos,0.0)
 		R.OFFERING:
 			var e := _event(a,id,n,pos,-1,0.5)
 			e.staff = staff
@@ -156,12 +161,17 @@ func release(a, id: int, victim: Dictionary) -> void:
 			for ally in b.command_units():
 				if ally.hp<=0 or (id==R.ANGEL and not staff and ally.pos.distance_to(h.pos)>row.radius): continue
 				Allies.buff(b,ally,id,n,7.0 if id==R.TRANCE else power+2*int(staff))
-				a.cue.emit("block",ally.pos,h.pos,0.0)
+				a.cue.emit("trance" if id==R.TRANCE else "angel",ally.pos,h.pos,0.0)
 	Allies.refresh(b)
 	var field: int = h.build.skill_rank(R.STATIC_FIELD)
 	if field>0:
+		var sparked := false
 		for u in _around(a,h.pos,1200*SCALE):
-			if b._by_squad[u.squad_id].active: _hit(a,u,u.hp*(3+2*field)*0.01)
+			if b._by_squad[u.squad_id].active:
+				_hit(a,u,u.hp*(3+2*field)*0.01)
+				a.cue.emit("static_spark",u.pos,h.pos,0.0)
+				sparked = true
+		if sparked: a.cue.emit("static_field",h.pos,h.pos,1200*SCALE)
 
 
 func transfer(a, u: Dictionary, amount: float) -> void:
@@ -174,6 +184,7 @@ func transfer(a, u: Dictionary, amount: float) -> void:
 			var other: Dictionary = a.enemy(id)
 			if other.is_empty() or other.hp<=0: continue
 			caster._apply_damage(other,amount*0.25,"bond")
+			a.cue.emit("bond_pulse",other.pos,u.pos,amount*0.25)
 
 
 func counter(a) -> void:
@@ -186,7 +197,7 @@ func counter(a) -> void:
 	h.helix_at = a.clock+0.5-0.05*n
 	for u in _around(a,h.pos,300*SCALE,true):
 		a.deal(u,65+35*n,"physical")
-	a.cue.emit("earth",h.pos,h.pos,300*SCALE)
+	a.cue.emit("helix",h.pos,h.pos,300*SCALE)
 
 
 func attack(a, u: Dictionary, headshot: int) -> void:
@@ -197,6 +208,7 @@ func attack(a, u: Dictionary, headshot: int) -> void:
 	if u.hp>0 and headshot>0 and a._rng.randf()<0.4:
 		u.dazed_until = a.clock+0.5
 		a.deal(u,25*headshot-10,"physical")
+		a.cue.emit("headshot",u.pos,h.pos,0.0)
 
 
 func _resolve(a, e: Dictionary, target: Dictionary) -> void:
@@ -225,10 +237,11 @@ func _resolve(a, e: Dictionary, target: Dictionary) -> void:
 			if e.id==R.ARC:
 				e.visited.append(target.id)
 				_hit(a,target,power)
+				a.cue.emit("arc_bolt",target.pos,e.from,0.0)
 			else:
 				var hero: bool = target.has("hero_id") or target.get("camp_hero",false)
 				_hit(a,target,50 if hero else 50+25*n,1.0 if hero else 5.0)
-			a.cue.emit("chain",e.from,target.pos,0.0)
+				a.cue.emit("cask_hit",target.pos,e.from,0.0)
 			if e.left<=0: return
 			var next := _closest(a,target.pos,row.radius,e.get("visited",[target.id]))
 			if next.is_empty():
@@ -241,7 +254,7 @@ func _resolve(a, e: Dictionary, target: Dictionary) -> void:
 			e.at = a.clock+(0.25 if e.id==R.ARC else 0.1+e.from.distance_to(e.pos)/(1000*SCALE))
 		R.STORM:
 			for u in _around(a,target.pos,row.radius): _hit(a,u,power,2)
-			a.cue.emit("earth",target.pos,target.pos,row.radius)
+			a.cue.emit("storm_hit",target.pos,e.from,row.radius)
 		R.ASSASSINATE:
 			_hit(a,target,power,0.01)
 		R.VACUUM:

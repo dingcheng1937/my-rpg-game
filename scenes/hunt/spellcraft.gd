@@ -188,12 +188,14 @@ func requiem(b, h: Dictionary, on_death: bool) -> void:
 			v.weak_until = b.clock+S.NOVA_SLOW_TIME
 	b.cue.emit("requiem",origin,origin,0.0 if on_death else S.NOVA_DEBUFF)
 	var damage: float = run.skill_rows[B.NOVA].power[rank-1]*(1.0+run.stats.spell)
+	var is_rogue: bool = b.get("rogue") == true or (b.has_method("team") and b.team() != null and b.team().get("rogue") == true)
+	var inner_u: float = 64.0 if is_rogue else float(S.NOVA_INNER[rank-1])
 	for i in count:
 		var angle := deg_to_rad(floorf(360.0/count)*(i+1))
 		effects.append({"owner":h,"action":B.NOVA,"pos":origin,"origin":origin,"born":b.clock,
 			"dest":origin+Vector2.from_angle(angle)*S.NOVA_REACH,"left":S.NOVA_DURATION,
 			"duration":S.NOVA_DURATION,"name":"魂之挽歌","power":damage,"death":on_death,
-			"radius":S.NOVA_INNER[rank-1]*S.SCALE,"end_radius":S.NOVA_OUTER[rank-1]*S.SCALE,"seen":{}})
+			"radius":inner_u*S.SCALE,"end_radius":S.NOVA_OUTER[rank-1]*S.SCALE,"seen":{}})
 
 
 func advance(b, dt: float) -> void:

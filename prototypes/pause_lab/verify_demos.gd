@@ -123,6 +123,7 @@ func _test_pause_lab() -> void:
 	game._action(["lab_potion_mode"])
 	_check(ord.instant_potion_on_pause, "switched to 2B instant potion")
 	b.actors[0].potion_cd = 0.0
+	game.repause_cd_left = 0.0
 	axe.hp = axe.max_hp * 0.4
 	var hp_2b: float = axe.hp
 	game._action(["tactical_pause"])
