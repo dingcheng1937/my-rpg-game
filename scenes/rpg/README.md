@@ -1,5 +1,28 @@
 # 烬林 · 小队追猎 6.83d
 
+## DOTA 1 尺幅手感、去单位碰撞、暂停精细化与 30 技能特效 · 已确认设计
+
+**适用范围与依据**　2027-01-02，用户依次试玩隔离原型（`prototypes/scale_lab/` 与 `prototypes/pause_lab/`），明确选定原版 DOTA 1 比例、近战手感与暂停方案后回复「确认，继续」。本节适用于小队追猎 6.83d 默认斧王小队预设（`battle.rogue == true`）；暂停独立药剂槽、眩晕预排与交战再暂停冷却作用于整个小队追猎模式；`F8` 切换的原混编、烬林三职业及历史 683 回放维持 `1.0×` 原版比例、碰撞与射程零回归，其他独立入口不变。
+
+**替代范围**　本节替代下方旧记录中的 76 px 过大英雄尺寸、旧单位间推挤与友军绕行、旧近战 `+ R.HULL` 补偿射程、暂停喝药覆盖主指令队列、以及暂停无冷却无限逐帧停表。保留下方已确认的 6.83d 原版敌人数值、五营升六、击败追兵全图刷新、无神秘商店全合成、30 招抽牌、开箱拖放跨人合成与金色眩晕星环。
+
+| 冻结项 | 必须保留的效果 |
+| --- | --- |
+| DOTA 1 尺幅与 4 段抬手 | 斧王小队默认采用原版 DOTA 1 视觉比例（`0.50 px/u`，镜头缩放 `ROGUE_ZOOM = 0.50 / 0.292 ≈ 1.712×`，支持滚轮 `1.0×～2.0×` 缩放），290 移速约 `145 px/s`（草鞋 `170 px/s`），视口约 `2,560 × 1,080 u`；英雄屏显高 `48 px`（守卫/野怪按 DOTA 比例 `39～62 px`），字号、血条、脚圈与点选保持 1:1 锐利。角色区分待机、迈步、**抬手蓄力（`windup`）**与挥砍/开火/施法释放（`out`/`cast`）四段清晰动作。 |
+| 去单位间碰撞与近战手感 | 斧王小队关闭所有单位间推挤（跳过 `_separate()`、`_settle_formation()` 与 `Companions.waypoint()` 绕行），保留地形/树石碰撞与编队移动落点散开。近战起手射程采用贴身 `90 u`（屏显 `45 px`，地狱火保留 DOTA 1 原版 `225 u`），叠加 DOTA 2 风格 **Attack Motion Buffer**（抬手后允许目标移动 `+150 u` 近战 / `+250 u` 远程不中断挥砍）；`rogue` 模式下影魔魂之挽歌起点半径按 `64/90 = 0.711`（对标 DOTA 1 `125/176 = 0.710`）校准，避免贴身普攻被反方向魂线首帧瞬杀。 |
+| 暂停精细机制（2A + 3A） | 暂停按 `D / T` 挂入独立药剂预约槽（头像与角色头顶显示「待饮血 / 待饮蓝」），**绝不覆盖**已排好的移动、攻击或施法计划，立刻校验余量/冷却/满值，解停首帧自动执行（受控时延至解控瞬间）。暂停与 `Shift` 追加执行累计蓝耗与重复施法/榴霰弹充能预检，支持给眩晕中队友预排解控后指令，战场直接绘制已排技能的 AoE 虚影、走近虚线与「解控后执行」标签。交战中解停触发 `1.0 秒` 模拟战斗时间再暂停冷却（HUD 暂停钮显示进度）；脱战、选牌、开箱/背包/商店与切窗失焦不受限制。 |
+| 30 技能时钟驱动特效 | 由独立模块 [rogue_vfx.gd](survival/rogue_vfx.gd) 基于 `battle.clock` 渲染全部 30 技能与持续光环（暂停即冻结，不读写 RNG 或战斗数值），重点提供高辨识度的**斧王反击螺旋**双刃赤红流光旋斩、淘汰之刃斩杀红光、怒吼/闪烁/静电场/巨浪/风暴之锤/麻痹药剂/真空/两极反转/嗜血术/战斗专注/守护天使/暗杀准星/治疗守卫与地狱火范围圈。 |
+
+**可调范围与验收**　允许微调滚轮缩放上下限、抬手与挥砍动画幅度、特效颜色与粒子密度，保留 DOTA 1 默认尺幅、零单位推挤、90 u 近战 + 运动缓冲、2A 独立药剂槽与 3A 1.0 秒交战再停冷却规则。验证覆盖 [暂停测试](tests/survival_pause_test.gd)、[战斗与无碰撞测试](tests/survival_rogue_combat_test.gd)、[界面与缩放坐标测试](tests/survival_rogue_ui_test.gd)、十种子五营升六、全部 5 条长局耐力路线、原混编 683 零回归回放与原型自检 [verify_demos.gd](../../prototypes/pause_lab/verify_demos.gd)。
+
+### 本批实测记录（DOTA 1 尺幅、去碰撞、暂停与 30 技能特效）
+
+- **暂停、无碰撞与界面缩放**　[survival_pause_test.gd](tests/survival_pause_test.gd) 35/35 通过（含 2A 独立药剂槽不覆盖主队列、眩晕预排、3A 交战 1.0 秒再停冷却与过期恢复）；[survival_rogue_combat_test.gd](tests/survival_rogue_combat_test.gd) 116/116 通过（含零单位推挤与反击螺旋 `helix` 特效触发）；[survival_rogue_ui_test.gd](tests/survival_rogue_ui_test.gd) 79/79 通过；原型自检 [verify_demos.gd](../../prototypes/pause_lab/verify_demos.gd) 41/41 通过。
+- **五营升六与十轮长局**　[survival_rogue_route_test.gd](tests/survival_rogue_route_test.gd) 50/50 通过（十种子三人 42.0～57.4 秒升六且零倒地）；[survival_rogue_endurance_test.gd](tests/survival_rogue_endurance_test.gd) **26,438/26,438** 全过（三人反击 382.7 秒 2 轮、三人普攻 383.0 秒 2 轮、三人召唤 1,815.6 秒 10 轮仅 1 次减员、单人召唤 1,818.0 秒 10 轮零减员、六人反击 1,811.9 秒 10 轮 7 次减员并救援）。
+- **全套选测与零回归**　其余小队测试全过：`survival_rogue_dota_stats_test`（159）、`survival_rogue_refresh_test`（209）、`survival_rogue_camps_test`（8,295）、`survival_rogue_draft_test`（6,417）、`survival_heroes_test`（1,773）、`survival_forge_test`（847）、`survival_drag_test`（220）、`survival_stun_test`（153）、`survival_ui_test`（122）、`survival_transfer_test`（100）、`survival_controls_test`（96）、`survival_loot_test`（91）、`survival_companions_test`（79）、`survival_shop_test`（28）、`survival_fire_test`（25）、`survival_entry_test`（16）、`survival_selection_test`（16）；跨模式对照 `scenes/hunt/classic/tests/abilities.gd`（91）、`defense_test`（59）、`party_test`（118）全过。新队回放 70 输入 / 1,600 步 65.67 秒施放战斗专注并重开正常；旧混编 683 回放 610 输入 / 2,760 步 554.95 秒全灭（Lv.13 / 74 杀 / 21 箱 / `team_hp=1741`）逐项零回归。Windows `1280×720` 实机截图已核验 48 px 英雄、1:1 字号/血条/篝火、反击螺旋流光、榴霰弹暂停预影与「待饮血」徽章无重叠。未验证项：本次未重新打包独立 Windows EXE 与非 Windows 平台导出。
+
+---
+
 ## DOTA 1 原版数值校准与全图刷新 · 已确认设计
 
 **适用范围与依据**　2027-01-02，用户结合实机试玩明确确认四项要求并批准本批聚焦交付：① 敌人数值与 DOTA 1（6.83d）原版一致，解决过简单问题（前期过渡营保持平稳）；② 暂不引入神秘商店，背包/商店允许随时合成全部装备；③ 以三人小队为主要打磨方向；④ 每次打败追击者后整张地图营地刷新，不再保留低级营地。仅适用于小队追猎 6.83d 新预设（斧王小队）；`F8` 切换的原混编、烬林三职业及历史回放维持原规则。
